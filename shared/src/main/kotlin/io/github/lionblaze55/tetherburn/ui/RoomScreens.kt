@@ -103,5 +103,5 @@ private fun Chat(room: Room) {
 fun BoxScope.RoomResultsScreen(app: AppModel, results: List<Result>) = Sheet("Race results", null) {
     val me = app.room?.myId
     Table(listOf("", "Pilot", "Time", "Best lap", "Wrecks"), results.mapIndexed { i, x -> listOf("${i + 1}", x.name + if (x.netId == null) " (cpu)" else "", x.time?.let { raceTime(it) } ?: "Did not finish", x.bestLap?.let { raceTime(it) } ?: "--", "${x.takedowns}") }, results.indexOfFirst { it.netId != null && it.netId == me })
-    Buttons { HotBtn("Back to lobby", Modifier.weight(1f).padding(top = 10.dp), sound = Effect.TICK) { app.stack.removeLast() } }
+    Buttons { HotBtn("Back to lobby", Modifier.weight(1f).padding(top = 10.dp), sound = Effect.TICK) { app.drop() } }
 }

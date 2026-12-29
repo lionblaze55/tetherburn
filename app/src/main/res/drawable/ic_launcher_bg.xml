@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun rays behind the pod. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M0,0h512v512H0z" android:fillColor="#ffd23f" />
+    <path android:pathData="M256,300L166,-212L397,-201zM256,300L600,-90L735,98zM256,300L775,326L713,549zM256,300L560,722L346,812zM256,300L115,801L-88,690zM256,300L-223,502L-263,274zM256,300L-201,51L-48,-122z" android:fillColor="#ff8f3c" android:fillAlpha="0.55" />
+</vector>

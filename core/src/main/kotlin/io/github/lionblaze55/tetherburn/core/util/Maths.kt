@@ -124,7 +124,7 @@ object Colour {
 fun raceTime(t: Double?): String {
     if (t == null || !t.isFinite()) return "--:--.--"
     val hundredths = roundInt(t * 100)
-    return "%d:%02d.%02d".format(hundredths / 6000, hundredths / 100 % 60, hundredths % 100)
+    return "%d:%02d.%02d".format(java.util.Locale.US, hundredths / 6000, hundredths / 100 % 60, hundredths % 100)
 }
 
 /** 1st, 2nd, 3rd, 4th... */

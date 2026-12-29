@@ -119,7 +119,7 @@ fun BoxScope.CreateScreen(app: AppModel, s: Screen.Create) = Sheet(if (s.edit) "
     Buttons { HotBtn(if (s.edit) "Save pilot" else "Create pilot", Modifier.weight(1f), sound = null) {
         val p = d.copy(name = d.name.trim()); val play = app::play
         if (p.name == "") app.say("Give your pilot a name")
-        else if (s.edit) { app.profile.pilot = p; app.changed(); play(Effect.OK); app.sendLook(); app.stack.removeLast() }
+        else if (s.edit) { app.profile.pilot = p; app.changed(); play(Effect.OK); app.sendLook(); app.drop() }
         else { app.data.profiles += Profile(p); app.data.current = app.data.profiles.size - 1; app.changed(); play(Effect.BUY); app.home(); if (s.first) app.say("Story mode is a good place to start") }
     } }
 }

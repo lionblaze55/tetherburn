@@ -127,6 +127,8 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
         when (s) { is Screen.Create -> draft = if (s.edit) profile.pilot else Pilot(name = ""); Screen.Characters -> picked = data.current.coerceAtLeast(0); Screen.Workshop -> engine.drift(); is Screen.Done -> engine.drift(); else -> {} }
         stack += s; if (s == Screen.Title) engine.drift(0.9)
     }
+    /** Leaves the screen on top. (removeLast() would crash on phones before Android 15.) */
+    fun drop() { stack.removeAt(stack.size - 1) }
     /** Back to the title, then on to [then]. */
     fun home(vararg then: Screen) { stack.clear(); open(Screen.Title); then.forEach(::open) }
 
@@ -142,9 +144,9 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
             phase == Phase.RACING -> pause(!paused)
             quitting -> quitting = false
             screen is Screen.Talk || screen is Screen.Ask -> {}
-            screen == Screen.Lobby -> { leaveRoom(); stack.removeLast() }
+            screen == Screen.Lobby -> { leaveRoom(); drop() }
             stack.size <= 1 -> return false
-            else -> { if (screen == Screen.Workshop) preview = null; stack.removeLast(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
+            else -> { if (screen == Screen.Workshop) preview = null; drop(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
         }
         return true
     }

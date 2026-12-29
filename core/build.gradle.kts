@@ -9,7 +9,10 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.add("-Xjdk-release=17")   // nothing newer than phones have, whatever Java builds this
+    }
 }
 
 dependencies {
@@ -27,6 +30,4 @@ tasks.test {
     }
     // -Ptetherburn.audio=<folder> makes SoundTest write every effect and tune there as WAV files
     (findProperty("tetherburn.audio") as String?)?.let { systemProperty("tetherburn.audio", it); outputs.upToDateWhen { false } }
-    // -Ptetherburn.balance=1 makes BalanceTest print how each driving habit and difficulty does
-    (findProperty("tetherburn.balance") as String?)?.let { systemProperty("tetherburn.balance", it); outputs.upToDateWhen { false } }
 }

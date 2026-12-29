@@ -68,10 +68,11 @@ object Payout {
     }
 
     private fun career(p: Profile, o: Outcome) {
-        val c = p.career; val me = o.me; val league = LEAGUES[o.setup.league]; val key = key(league, o.setup.fixture); val fitted = p.build; val lines = o.lines
+        val c = p.career; val me = o.me; val league = LEAGUES[o.setup.league]; val key = key(league, o.setup.fixture); val lines = o.lines
         lines += BillLine("Prize for ${ordinal(me.place)}", money(purse(CAREER, me.place) * league.pay)); if (me.takedowns > 0) lines += BillLine("Takedown bounty x${me.takedowns}", money(me.takedowns * 120 * league.pay))
         o.setup.wager?.let { bet(p, it, o.race.racers[it.rival], me, lines) }
-        // wear: harder on engines, and damage taken shows on whatever took it
+        // wear: harder on engines, and damage taken shows on whatever took it (what is fitted now: the bet may have cost a part)
+        val fitted = p.build
         for (s in Slot.entries) {
             val id = fitted[s]; var wear = (2.0 + league.tier) * (if (s == Slot.ENGINE || s == Slot.INJECTOR || s == Slot.NOZZLE || s == Slot.INTAKE) 1.3 else 0.5)
             if (s == Slot.ENGINE || s == Slot.PLATING || s == Slot.COCKPIT || s == Slot.RAM) wear += me.damageTaken * 13; if (s == Slot.ENGINE || s == Slot.NOZZLE) wear += me.blowups * 22; if (s == Slot.INJECTOR) wear += min(10, me.tetherburns)
@@ -79,7 +80,7 @@ object Payout {
         }
         val stunts = me.nears + me.drifts; if (stunts > 0) lines += BillLine("Crowd money for stunts x$stunts", money(stunts * 6 * league.pay))
         val pit = money((me.damageTaken * 220 + me.blowups * 380) * (1 + league.tier * 0.5)); if (pit > 0) lines += BillLine("Pit crew and towing", -pit)
-        val net = lines.sumOf { it.amount }; p.credits += net
+        val net = lines.sumOf { it.amount }; p.credits += net; if (me.place == 1 && o.setup.league == 0) c.blacklisted = false
         // the loan office
         if (c.debt > 0) {
             val pay = min(c.debt, max(0, p.credits)); if (pay > 0) { c.debt -= pay; p.credits -= pay; lines += BillLine("Paid toward your debt", -pay) }
@@ -87,7 +88,7 @@ object Payout {
         }
         if (p.credits < 0) { c.debt -= p.credits; lines += BillLine("Short by ${grouped(-p.credits)} cr. The loan office covered it"); p.credits = 0 }
         if (c.debt > 0 && (c.debt > max(2500, league.fee * 4) || c.debtRaces >= 4)) repossess(p, lines)
-        c.races++; if (me.place == 1) { c.wins++; if (o.setup.league == 0) c.blacklisted = false }; c.takedowns += me.takedowns; c.earned += max(0, net)
+        c.races++; if (me.place == 1) c.wins++; c.takedowns += me.takedowns; c.earned += max(0, net)
         if (me.place <= 3) c.cleared += key; c.medals[key] = min(me.place, c.medals[key] ?: 99)
     }
 
