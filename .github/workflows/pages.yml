@@ -1,5 +1,5 @@
 # Builds the website (site/build.py) and publishes it to the gh-pages branch, which GitHub Pages
-# serves at https://lionblaze55.github.io/tetherburn/. Runs when the site, the wiki (docs/), the
+# serves at https://joshfaber.com/tetherburn/. Runs when the site, the wiki (docs/), the
 # changelog or the README change, and after every release.
 name: Website
 

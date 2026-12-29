@@ -3,9 +3,9 @@
 A podracing game for Android and Linux. You ride in a small cockpit, dragged behind two or more very large
 engines, around twelve courses full of rock, ice, lava and other racers.
 
-**[Website](https://lionblaze55.github.io/tetherburn/)** ·
-**[Download](https://lionblaze55.github.io/tetherburn/download.html)** ·
-**[Wiki](https://lionblaze55.github.io/tetherburn/wiki/)**
+**[Website](https://joshfaber.com/tetherburn/)** ·
+**[Download](https://joshfaber.com/tetherburn/download.html)** ·
+**[Wiki](https://joshfaber.com/tetherburn/wiki/)**
 
 ![A race through Undercity Loop](site/assets/shots/neon.webp)
 
@@ -30,7 +30,7 @@ engines, around twelve courses full of rock, ice, lava and other racers.
 
 ## Install
 
-Both versions are on the [download page](https://lionblaze55.github.io/tetherburn/download.html) and in
+Both versions are on the [download page](https://joshfaber.com/tetherburn/download.html) and in
 the [releases](https://github.com/lionblaze55/tetherburn/releases/latest).
 
 - **Android** (8.0 or newer): download the APK on your phone and open it.

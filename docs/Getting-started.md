@@ -4,7 +4,7 @@
 
 This page is about the Android version. For computers, see [Linux](Linux.md).
 
-1. Download the latest APK from the [download page](https://lionblaze55.github.io/tetherburn/download.html)
+1. Download the latest APK from the [download page](https://joshfaber.com/tetherburn/download.html)
    or the [GitHub releases](https://github.com/lionblaze55/tetherburn/releases) on your phone.
 2. Open it. Android asks once whether your browser may install apps; allow it.
 3. Open Tetherburn. It runs in landscape.

@@ -5,7 +5,7 @@ The same game as on Android, with the same characters, courses and rooms.
 ## Running it
 
 Get `Tetherburn-<version>-linux-x64.tar.gz` from the
-[download page](https://lionblaze55.github.io/tetherburn/download.html), unpack it and run
+[download page](https://joshfaber.com/tetherburn/download.html), unpack it and run
 `tetherburn/bin/tetherburn`. Java comes with it, so there's nothing to install.
 
 It needs a 64-bit Intel or AMD computer whose graphics can do OpenGL ES 3.0, which covers Intel graphics
