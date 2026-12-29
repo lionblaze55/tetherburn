@@ -17,6 +17,12 @@ import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.util.Rng
 import kotlin.math.max
 
+/** How fast a race is: [of] is the share of full speed. The story and the career are always [FAST]. */
+enum class Speed(val label: String, val of: Double) { SLOW("Slow", 0.65), MEDIUM("Medium", 0.8), FAST("Fast", 1.0) }
+
+/** What best laps on a course are kept under, with a list of their own for each speed. Time trials add the number of laps. */
+fun recordKey(course: Course, reverse: Boolean, speed: Speed) = course.id + (if (reverse) "-r" else "") + (if (speed == Speed.FAST) "" else "-" + speed.name.lowercase())
+
 enum class Mode { QUICK, TRIAL, STORY, CAREER, ROOM }
 
 /** A bet on finishing ahead of [rival] (a place in the grid): credits, or [mine] against [theirs]. */
@@ -33,7 +39,7 @@ class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolea
 /** [skill] is the slowest rival's, and [spread] how much better the best one is. [seed] settles who turns up. */
 class RaceSetup(
     val mode: Mode, val course: Course, val reverse: Boolean = false, val laps: Int = 3, val kind: RaceKind = RaceKind.RACE, val rivals: Int = 7, val tier: Int = 1, val skill: Double = 0.84, val spread: Double = 0.09,
-    val fights: Boolean = true, val seed: Int = 1234, /** Item boxes on the course. */ val items: Boolean = false,
+    val fights: Boolean = true, val seed: Int = 1234, /** Item boxes on the course. */ val items: Boolean = false, val speed: Speed = Speed.FAST,
     /** Story: which chapter, and whether Tobin Rusk has it in for you. */
     val chapter: Int? = null, val feud: Boolean = false,
     /** Career: which league and race. */
@@ -43,6 +49,8 @@ class RaceSetup(
     /** Rooms: everyone, already chosen by the host. */
     val entries: List<Entry>? = null,
 ) {
+    val record get() = recordKey(course, reverse, speed); val trialRecord get() = "$record:$laps"
+
     /** Everyone but the player. The same setup always gives the same grid. */
     fun grid(): List<Entry> {
         val rng = Rng(seed + course.seed); val out = ArrayList<Entry>(); val names = Rivals.NAMES.toMutableList(); for (i in names.size - 1 downTo 1) { val j = rng.int(0, i); val t = names[i]; names[i] = names[j]; names[j] = t }

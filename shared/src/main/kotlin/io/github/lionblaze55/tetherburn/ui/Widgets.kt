@@ -5,6 +5,8 @@ package io.github.lionblaze55.tetherburn.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -35,8 +37,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -49,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,6 +66,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -82,9 +90,9 @@ import kotlin.math.roundToInt
 /** This much of the width there is, up to [most]. */
 fun Modifier.share(part: Float, most: Dp) = layout { m, c -> val w = (c.maxWidth * part).toInt().coerceAtMost(most.roundToPx()); val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) } }
 
-/** A panel over the right half of the screen (or all of it, when [full]) with a title bar. */
+/** A panel over the right half of the screen (or all of it, when [full]) with a title bar. The buttons in [footer] stay at the bottom while the rest scrolls. */
 @Composable
-fun BoxScope.Sheet(title: String, onBack: (() -> Unit)?, right: String = "", full: Boolean = false, tabs: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+fun BoxScope.Sheet(title: String, onBack: (() -> Unit)?, right: String = "", full: Boolean = false, tabs: @Composable () -> Unit = {}, footer: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val shown = remember { Animatable(0f) }; LaunchedEffect(Unit) { shown.animateTo(1f, tween(200)) }
     Column(
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(if (full) 1f else 0.54f).graphicsLayer { alpha = shown.value; translationX = if (full) 0f else (1 - shown.value) * 60.dp.toPx() }
@@ -99,9 +107,10 @@ fun BoxScope.Sheet(title: String, onBack: (() -> Unit)?, right: String = "", ful
             Say(title, Modifier.weight(1f), 21, loud = true, colour = Look.ink, lines = 1); if (right != "") Say(right, size = 18, heavy = true, colour = Look.ink)
         }
         tabs()
-        Column(Modifier.weight(1f).fillMaxWidth().imePadding().focusArea().verticalScroll(rememberScrollState()).then(if (full) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier).padding(start = 17.dp, end = 13.dp, top = 11.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth().imePadding().focusArea().verticalScroll(rememberScrollState()).then(if (full) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier).padding(start = 17.dp, end = 13.dp, top = 11.dp, bottom = if (footer != null) 4.dp else 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 1240.dp).fillMaxWidth(), content = content)
         }
+        if (footer != null) Row(Modifier.fillMaxWidth().drawBehind { drawRect(Look.ink, size = Size(size.width, 3.dp.toPx())) }.then(if (full) inset else Modifier).padding(start = 17.dp, end = 17.dp, top = 8.dp, bottom = 11.dp), Arrangement.spacedBy(9.dp), content = footer)
     }
 }
 
@@ -160,8 +169,47 @@ fun Chip(text: String, on: Boolean, enabled: Boolean = true, note: String? = nul
 /** A row of choices for [value], one lit. */
 @Composable
 fun <T> Pick(value: T, options: List<Pair<T, String>>, enabled: Boolean = true, onPick: (T) -> Unit) = Chips { for ((v, name) in options) Chip(name, v == value, enabled) { onPick(v) } }
+
+// --- settings that fold away ---
+
+/** A list of [Fold]s, of which one is open at a time. */
+class Folds(first: String? = null) { var open by mutableStateOf(first) }
 @Composable
-fun OnOff(value: Boolean, on: String = "On", off: String = "Off", enabled: Boolean = true, onPick: (Boolean) -> Unit) = Pick(value, listOf(true to on, false to off), enabled, onPick)
+fun rememberFolds(first: String? = null) = remember { Folds(first) }
+
+/** The top line of a fold, or all of a switch: a name, what it is set to, and what is drawn at the end. */
+@Composable
+private fun SettingRow(name: String, shown: String, colours: List<Int>, enabled: Boolean, lit: Boolean, onClick: () -> Unit, end: @Composable () -> Unit) {
+    val src = remember { MutableInteractionSource() }; val play = LocalPlay.current
+    Row(Modifier.fillMaxWidth().focusOutline(src).clickable(src, null, enabled) { play(Effect.TICK); onClick() }.heightIn(min = 38.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Say(name, size = 17, heavy = true, lines = 1); Say(shown, Modifier.weight(1f), bold = true, colour = if (lit) Look.yellow else Look.muted, align = TextAlign.End, lines = 1)
+        if (colours.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (c in colours) Box(Modifier.size(20.dp).inked(rgb(c), 6.dp, 2.dp)) }; end()
+    }
+}
+
+/** One of [all]: a line saying what it is set to, [shown] in words or [colours], which opens to change it and closes the others. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Fold(all: Folds, name: String, shown: String = "", colours: List<Int> = emptyList(), content: @Composable ColumnScope.() -> Unit) {
+    val open = all.open == name; val view = remember { BringIntoViewRequester() }; LaunchedEffect(open) { if (open) { withFrameMillis {}; view.bringIntoView() } }
+    Column(Modifier.padding(bottom = 5.dp).fillMaxWidth().bringIntoViewRequester(view).inked(if (open) Look.panel else Look.panel2, 10.dp, 2.5.dp, edge = if (open) Look.aside else Look.ink)) {
+        SettingRow(name, shown, colours, true, true, { all.open = if (open) null else name }) {
+            Canvas(Modifier.size(12.dp, 7.dp)) { val y = if (open) size.height else 0f; val tip = size.height - y; val w = 3.dp.toPx(); drawLine(Look.cream, Offset(0f, y), Offset(size.width / 2, tip), w, StrokeCap.Round); drawLine(Look.cream, Offset(size.width / 2, tip), Offset(size.width, y), w, StrokeCap.Round) }
+        }
+        if (open) Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), content = content)
+    }
+}
+/** A [Fold] with one choice in it. */
+@Composable
+fun <T> FoldPick(all: Folds, name: String, value: T, options: List<Pair<T, String>>, enabled: Boolean = true, onPick: (T) -> Unit) = Fold(all, name, options.firstOrNull { it.first == value }?.second.orEmpty()) { Pick(value, options, enabled, onPick) }
+
+/** Something with two sides. A tap flips it. */
+@Composable
+fun Switch(name: String, value: Boolean, on: String = "On", off: String = "Off", enabled: Boolean = true, onFlip: (Boolean) -> Unit) = Box(Modifier.padding(bottom = 5.dp).alpha(if (enabled) 1f else 0.7f).inked(Look.panel2, 10.dp, 2.5.dp)) {
+    SettingRow(name, if (value) on else off, emptyList(), enabled, value, { onFlip(!value) }) {
+        Canvas(Modifier.size(32.dp, 18.dp)) { val r = size.height / 2; drawRoundRect(Look.ink, cornerRadius = CornerRadius(r)); drawCircle(if (value) Look.yellow else Look.muted, r - 3.dp.toPx(), Offset(if (value) size.width - r else r, r)) }
+    }
+}
 
 /** A band of colour down the left edge. */
 private fun Modifier.stripe(c: Color?, w: Dp) = if (c == null) this else drawBehind { val i = 2.5.dp.toPx(); drawRoundRect(c, Offset(i, i), Size(w.toPx() * 2, size.height - 2 * i), CornerRadius(7.dp.toPx())); drawRect(Look.ink, Offset(w.toPx() + i, i), Size(2.dp.toPx(), size.height - 2 * i)); drawRect(Look.panel2, Offset(w.toPx() + i + 2.dp.toPx(), i), Size(w.toPx(), size.height - 2 * i)) }
@@ -177,21 +225,21 @@ fun Item(onClick: (() -> Unit)?, on: Boolean = false, bright: Boolean = false, e
 }
 /** A course in a list. */
 @Composable
-fun CourseItem(name: String, note: String, on: Boolean = false, done: Boolean = false, enabled: Boolean = true, edge: Color? = null, onClick: () -> Unit) = Item(onClick, on, true, enabled, edge) {
-    val ink = if (on) Look.ink else Look.cream; Row { Say(name, size = 18, heavy = true, colour = ink, line = 1.1); if (done) Say(" ✓", size = 18, heavy = true, colour = if (on) Color(0xFF0A6D64) else Look.teal, line = 1.1) }; Say(note, size = 14.5, colour = if (on) Look.ink else Look.muted)
+fun CourseItem(name: String, note: String, on: Boolean = false, done: Boolean = false, enabled: Boolean = true, edge: Color? = null, lines: Int = 2, onClick: () -> Unit) = Item(onClick, on, true, enabled, edge) {
+    val ink = if (on) Look.ink else Look.cream; Row { Say(name, size = 18, heavy = true, colour = ink, line = 1.1); if (done) Say(" ✓", size = 18, heavy = true, colour = if (on) Color(0xFF0A6D64) else Look.teal, line = 1.1) }; Say(note, size = if (lines == 1) 12 else 14.5, colour = if (on) Look.ink else Look.muted, lines = lines)
 }
 
 // --- sliders, colours and text ---
 
-/** A slider, with [shown] as its value in words. [rainbow] paints its track with every hue. */
+/** A slider on one line with its [name], and [shown] as its value in words. [rainbow] paints its track with every hue. */
 @Composable
 fun Dial(name: String, value: Double, from: Double, to: Double, shown: String? = null, note: String? = null, step: Double = 0.01, rainbow: Boolean = false, onDone: () -> Unit = {}, onChange: (Double) -> Unit) {
     val src = remember { MutableInteractionSource() }; val set by rememberUpdatedState(onChange); val done by rememberUpdatedState(onDone); val now by rememberUpdatedState(value)
     fun snap(v: Double) = ((v / step).roundToInt() * step).coerceIn(from, to)
-    Column(Modifier.padding(bottom = 7.dp)) {
-        if (name != "" || shown != null) Row { Say(name, Modifier.weight(1f), 16.5, bold = true); if (shown != null) Say(shown, size = 15.5, bold = true, colour = Look.yellow) }
+    Column { Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Say(name, Modifier.width(112.dp), 16, bold = true, line = 1.0)
         Box(
-            Modifier.fillMaxWidth().height(34.dp).focusOutline(src).onKeyEvent {
+            Modifier.weight(1f).height(34.dp).focusOutline(src).onKeyEvent {
                 val way = when (it.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
                 if (way != 0 && it.type == KeyEventType.KeyDown) { set(snap(now + way * maxOf(step, (to - from) / 20))); done() }; way != 0
             }.focusable(interactionSource = src).pointerInput(from, to) {
@@ -206,6 +254,7 @@ fun Dial(name: String, value: Double, from: Double, to: Double, shown: String? =
                 drawCircle(Look.ink, t, Offset(x, size.height / 2)); drawCircle(Look.yellow, t - 3.dp.toPx(), Offset(x, size.height / 2))
             },
         )
+        if (shown != null) Say(shown, Modifier.width(50.dp), 15.5, bold = true, colour = Look.yellow, align = TextAlign.End, lines = 1) }
         if (note != null) Say(note, size = 14, colour = Look.muted)
     }
 }

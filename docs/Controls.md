@@ -4,15 +4,15 @@ You always accelerate by yourself. You steer, boost and drift.
 
 ## Touch
 
-There are three ways to steer, chosen in **Settings**:
+There are three ways to steer, chosen in **Settings › Steering**:
 
 | Steering | How |
 |---|---|
 | Thumb drag | Put your left thumb down anywhere on the left side and slide it. Where it lands is the middle. |
-| Tilt phone | Lean the phone to either side. **Tilt direction** flips it if it feels backwards. |
-| Left and right buttons | Two buttons, all the way or nothing. |
+| Tilt phone | Lean the phone to either side. **Flip tilt** turns it round if it feels backwards. |
+| Two buttons | Left and right, all the way or nothing. |
 
-**Boost** and **Drift** sit under your right thumb. **Controls side** swaps everything over for
+**Boost** and **Drift** sit under your right thumb. **Steer with** swaps everything over for
 left-handed play. The ring round Boost shows how much Burn you have, and Drift changes colour as a
 drift builds up. In races with items, the round button above them shows the one you hold: tap it to use it.
 
@@ -44,5 +44,5 @@ stick scrolls.
 ## Making it easier
 
 **Steering help** decides how much the pod follows bends for you, eases off walls and leans away from
-rocks. Off is all you; Lots is forgiving. **Steering sensitivity** makes every way of steering stronger
+rocks. Off is all you; Lots is forgiving. **Sensitivity**, under Steering, makes every way of steering stronger
 or softer.

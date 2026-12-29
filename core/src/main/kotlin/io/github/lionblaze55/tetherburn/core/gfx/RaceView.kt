@@ -29,7 +29,6 @@ import io.github.lionblaze55.tetherburn.core.util.sgn
 import io.github.lionblaze55.tetherburn.core.util.smoothstep
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min

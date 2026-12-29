@@ -32,7 +32,6 @@ import io.github.lionblaze55.tetherburn.core.save.SaveJson
 import io.github.lionblaze55.tetherburn.core.save.Settings
 import io.github.lionblaze55.tetherburn.core.save.Steering
 import io.github.lionblaze55.tetherburn.core.sim.Race
-import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.game.Engine
 import io.github.lionblaze55.tetherburn.game.Stage
 import io.github.lionblaze55.tetherburn.game.Start
@@ -178,7 +177,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     fun race(setup: RaceSetup, vararg then: Screen) {
         preview = null; last = setup; stack.clear(); stack += Screen.Title; stack += then; val p = data.profile; loading = setup.course.name + if (setup.reverse) " Reverse" else ""; phase = Phase.LOADING; flush()
         val me = if (setup.entries == null) Entry(p.pilot.name, p.build, p.pilot, ai = false, upkeep = p.upkeep(setup.mode == Mode.CAREER)) else null
-        val ghost = if (setup.mode == Mode.TRIAL) p.ghosts[ghostKey(setup)] else null; val start = Start(setup, me, room.takeIf { setup.mode == Mode.ROOM }, ghost, p.seen.toSet()); engine.post { load(start) }
+        val ghost = if (setup.mode == Mode.TRIAL) p.ghosts[setup.trialRecord] else null; val start = Start(setup, me, room.takeIf { setup.mode == Mode.ROOM }, ghost, p.seen.toSet()); engine.post { load(start) }
     }
     fun again() { last?.let { race(it, *stack.drop(1).filter { s -> s !is Screen.Done }.toTypedArray()) } }
 
@@ -265,6 +264,3 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     /** Closes the game down. */
     fun close() { room?.close(); flush(); store.close() }
 }
-
-/** Where a time trial's best run is kept. */
-fun ghostKey(s: RaceSetup) = s.course.id + (if (s.reverse) "-r" else "") + ":" + s.laps

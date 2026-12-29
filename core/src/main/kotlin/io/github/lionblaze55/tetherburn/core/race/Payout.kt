@@ -45,9 +45,9 @@ object Payout {
 
     /** Settles a race with [p]. [path] is what a time trial recorded. */
     fun settle(p: Profile, o: Outcome, path: IntArray) {
-        val me = o.me; val key = o.race.track.key; if (!o.race.rules.items && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
+        val me = o.me; val key = o.setup.record; if (!o.race.rules.items && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
         when (o.setup.mode) {
-            Mode.TRIAL -> if (me.finished) { val k = "$key:${o.setup.laps}"; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
+            Mode.TRIAL -> if (me.finished) { val k = o.setup.trialRecord; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
             Mode.QUICK -> {
                 o.lines += BillLine("Prize for ${ordinal(me.place)}", money(purse(QUICK, me.place) * 0.4 * (1 + o.setup.tier * 0.6))); if (me.takedowns > 0) o.lines += BillLine("Takedown bounty x${me.takedowns}", me.takedowns * 40)
                 val stunts = me.nears + me.drifts; if (stunts > 0) o.lines += BillLine("Crowd money for stunts x$stunts", stunts * 4); p.credits += o.lines.sumOf { it.amount }

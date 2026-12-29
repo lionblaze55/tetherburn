@@ -106,22 +106,26 @@ fun RestoreScreen(app: AppModel, b: SaveJson.Backup) = Dialog("Load backup") {
 }
 
 @Composable
-fun BoxScope.CreateScreen(app: AppModel, s: Screen.Create) = Sheet(if (s.edit) "Your pilot" else if (s.first) "Create your pilot" else "New character", if (s.first) null else ({ app.back(); Unit })) {
-    val d = app.draft; val sp = Species.of(d.species); fun set(p: Pilot) { app.draft = p }
-    @Composable fun colours(name: String, now: Int, choices: List<Int>, use: (Int) -> Pilot) { Head(name); Swatches(choices.distinct().let { if (choices === Liveries.SWATCHES) it else it.take(10) }, now) { set(use(it)) } }
-    if (s.first) Buttons { Btn("Load a backup from another device", Modifier.weight(1f)) { app.loadBackup() } }
-    Say("Name", size = 16.5, bold = true); Field(d.name, "Pilot name", Modifier.padding(top = 4.dp, bottom = 7.dp), 16) { set(d.copy(name = it)) }
-    Head("Species"); Pick(d.species, Species.ALL.map { it.id to it.name }) { id -> val n = Species.of(id); set(d.copy(species = id, skin = n.skins[0], eyes = n.eyes[0], hair = n.hair[0])) }
-    Blurb(sp.blurb); Blurb(sp.perk, Look.teal, bold = true)
-    colours("Skin", d.skin, sp.skins + Liveries.SWATCHES.take(10)) { d.copy(skin = it) }; colours("Eyes", d.eyes, sp.eyes + EYES) { d.copy(eyes = it) }; colours(sp.hairName, d.hair, sp.hair + HAIR) { d.copy(hair = it) }; colours("Suit", d.suit, Liveries.SWATCHES) { d.copy(suit = it) }; colours("Suit trim", d.trim, Liveries.SWATCHES) { d.copy(trim = it) }
-    Head("Headgear"); Pick(d.headgear, Pilot.HEADGEAR) { set(d.copy(headgear = it)) }
-    Dial(sp.featureName, d.feature, 0.0, 1.0) { set(d.copy(feature = it)) }; Dial("Build", d.build, 0.0, 1.0, if (d.build < 0.35) "Slight" else if (d.build > 0.65) "Heavy" else "Medium", "Heavier pilots add weight to the pod") { set(d.copy(build = it)) }
-    Buttons { HotBtn(if (s.edit) "Save pilot" else "Create pilot", Modifier.weight(1f), sound = null) {
-        val p = d.copy(name = d.name.trim()); val play = app::play
+fun BoxScope.CreateScreen(app: AppModel, s: Screen.Create) {
+    val d = app.draft; val sp = Species.of(d.species); val folds = rememberFolds(if (s.edit) null else "Species"); fun set(p: Pilot) { app.draft = p }
+    fun done() {
+        val p = d.copy(name = d.name.trim())
         if (p.name == "") app.say("Give your pilot a name")
-        else if (s.edit) { app.profile.pilot = p; app.changed(); play(Effect.OK); app.sendLook(); app.drop() }
-        else { app.data.profiles += Profile(p); app.data.current = app.data.profiles.size - 1; app.changed(); play(Effect.BUY); app.home(); if (s.first) app.say("Story mode is a good place to start") }
-    } }
+        else if (s.edit) { app.profile.pilot = p; app.changed(); app.play(Effect.OK); app.sendLook(); app.drop() }
+        else { app.data.profiles += Profile(p); app.data.current = app.data.profiles.size - 1; app.changed(); app.play(Effect.BUY); app.home(); if (s.first) app.say("Story mode is a good place to start") }
+    }
+    @Composable fun colours(name: String, now: Int, choices: List<Int>, use: (Int) -> Pilot) { Say(name, Modifier.padding(bottom = 4.dp), bold = true); Swatches(choices.distinct().let { if (choices === Liveries.SWATCHES) it else it.take(10) }, now) { set(use(it)) } }
+    Sheet(if (s.edit) "Your pilot" else if (s.first) "Create your pilot" else "New character", if (s.first) null else ({ app.back(); Unit }), footer = { HotBtn(if (s.edit) "Save pilot" else "Create pilot", Modifier.weight(1f), sound = null) { done() }; if (s.first) Btn("Load a backup") { app.loadBackup() } }) {
+        Field(d.name, "Pilot name", Modifier.padding(bottom = 8.dp), 16) { set(d.copy(name = it)) }
+        Fold(folds, "Species", sp.name) {
+            Pick(d.species, Species.ALL.map { it.id to it.name }) { id -> val n = Species.of(id); set(d.copy(species = id, skin = n.skins[0], eyes = n.eyes[0], hair = n.hair[0])) }
+            Blurb(sp.blurb); Blurb(sp.perk, Look.teal, bold = true)
+        }
+        Fold(folds, "Face", colours = listOf(d.skin, d.eyes, d.hair)) { colours("Skin", d.skin, sp.skins + Liveries.SWATCHES.take(10)) { d.copy(skin = it) }; colours("Eyes", d.eyes, sp.eyes + EYES) { d.copy(eyes = it) }; colours(sp.hairName, d.hair, sp.hair + HAIR) { d.copy(hair = it) }; Dial(sp.featureName, d.feature, 0.0, 1.0) { set(d.copy(feature = it)) } }
+        Fold(folds, "Suit", colours = listOf(d.suit, d.trim)) { colours("Suit", d.suit, Liveries.SWATCHES) { d.copy(suit = it) }; colours("Trim", d.trim, Liveries.SWATCHES) { d.copy(trim = it) } }
+        FoldPick(folds, "Headgear", d.headgear, Pilot.HEADGEAR) { set(d.copy(headgear = it)) }
+        val build = if (d.build < 0.35) "Slight" else if (d.build > 0.65) "Heavy" else "Medium"; Fold(folds, "Build", build) { Dial("Weight", d.build, 0.0, 1.0, note = "Heavier pilots add weight to the pod") { set(d.copy(build = it)) } }
+    }
 }
 
 private val EYES = listOf(0x202020, 0x3A6A9A, 0xE8B020, 0xC02818, 0x30C0A0, 0xF0F0A0)

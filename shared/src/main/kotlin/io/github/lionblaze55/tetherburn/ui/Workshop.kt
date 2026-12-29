@@ -50,7 +50,6 @@ import io.github.lionblaze55.tetherburn.core.race.grouped
 import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.save.ShareCode
 import io.github.lionblaze55.tetherburn.core.util.Colour
-import io.github.lionblaze55.tetherburn.core.util.clamp
 import io.github.lionblaze55.tetherburn.core.util.roundInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,15 +73,15 @@ private fun signed(n: Int) = if (n > 0) "+$n" else "$n"
 fun BoxScope.WorkshopScreen(app: AppModel) {
     val p = app.profile; val b = p.build; var tab by remember { mutableStateOf(Tab.PARTS) }; var slot by remember { mutableStateOf(Slot.ENGINE) }
     Ratings(p, app.preview)
-    Sheet("Workshop", { app.back() }, credits(p.credits), tabs = { Tabs(tab) { tab = it; app.preview = null } }) {
+    Sheet("Workshop", { app.back() }, credits(p.credits), tabs = { Tabs(tab) { tab = it; app.preview = null } }, footer = if (tab == Tab.PARTS && (app.preview != null || p.level(slot, b[slot]) < 2)) ({ PartAction(app, p, slot, Modifier.weight(1f)) }) else null) {
         when (tab) { Tab.PARTS -> Parts(app, p, slot) { slot = it; app.preview = null }; Tab.TUNE -> Tune(app, b); Tab.BODY -> Body(app, b); Tab.SHAPE -> Shape(app, b); Tab.PAINT -> Paints(app, b); Tab.EFFECTS -> Effects(app, b); Tab.BUILDS -> Builds(app, p) }
     }
 }
 
 @Composable
-private fun Tabs(now: Tab, onPick: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().background(Look.ink).horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 6.dp, top = 5.dp), Arrangement.spacedBy(3.dp)) {
+private fun Tabs(now: Tab, onPick: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().background(Look.ink).horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 6.dp, top = 5.dp), Arrangement.spacedBy(2.dp)) {
     val play = LocalPlay.current
-    for (t in Tab.entries) { val src = remember { MutableInteractionSource() }; val on = t == now; Say(t.label, Modifier.then(if (on) Modifier.background(Look.panel, RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)) else Modifier).focusOutline(src).clickable(src, null) { play(Effect.TICK); onPick(t) }.padding(horizontal = 12.dp, vertical = 9.dp), 17, bold = true, colour = if (on) Look.cream else Look.muted) }
+    for (t in Tab.entries) { val src = remember { MutableInteractionSource() }; val on = t == now; Say(t.label, Modifier.then(if (on) Modifier.background(Look.panel, RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)) else Modifier).focusOutline(src).clickable(src, null) { play(Effect.TICK); onPick(t) }.padding(horizontal = 8.dp, vertical = 9.dp), 17, bold = true, colour = if (on) Look.cream else Look.muted) }
 }
 
 /** The pod's name and its stats, with what [preview] would change. */
@@ -105,67 +104,82 @@ private fun BoxScope.Ratings(p: Profile, preview: Pair<Slot, String>?) = Column(
 
 // --- parts ---
 
+private fun spend(app: AppModel, p: Profile, f: () -> Unit) { f(); app.preview = null; app.play(Effect.BUY); app.build(p.build) }
+
+/** Buys the part being tried, or upgrades the one that is fitted. */
+@Composable
+private fun PartAction(app: AppModel, p: Profile, slot: Slot, modifier: Modifier) {
+    val fitted = p.build.part(slot); val trying = app.preview?.takeIf { it.first == slot }?.let { slot.part(it.second) }
+    if (trying != null) { val short = trying.price - p.credits; HotBtn(if (short <= 0) "Buy and fit ${trying.name} for ${credits(trying.price)}" else "Need ${grouped(short)} more cr for ${trying.name}", modifier, short <= 0, null) { spend(app, p) { p.buy(slot, trying) } } }
+    else { val next = p.level(slot, fitted.id) + 1; if (next > 2) return; val cost = Profile.upgradeCost(fitted, next); Btn("Upgrade to ${Profile.LEVELS[next]} for ${credits(cost)}", modifier, Look.yellow, p.credits >= cost, 19, note = "${fitted.name}. Adds 12% to its bonuses", sound = null) { spend(app, p) { p.upgrade(slot, fitted) } } }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Parts(app: AppModel, p: Profile, slot: Slot, onSlot: (Slot) -> Unit) {
-    val b = p.build; val fitted = b.part(slot); val trying = app.preview?.takeIf { it.first == slot }?.let { slot.part(it.second) }; val wide = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 12.dp)
-    fun spend(f: () -> Unit) { f(); app.preview = null; app.play(Effect.BUY); app.build(p.build) }
+    val b = p.build; val fitted = b.part(slot); val trying = app.preview?.takeIf { it.first == slot }?.let { slot.part(it.second) }
+    fun spend(f: () -> Unit) = spend(app, p, f)
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 9.dp), Arrangement.spacedBy(7.dp)) { for (s in Slot.entries) { val c = p.condition(s, b[s]); Chip(s.label, s == slot, note = b.part(s).name + if (c < 60) " ${roundInt(c)}%" else "", noteColour = if (c < 60 && s != slot) Look.bad else null) { onSlot(s) } } }
-    Blurb(slot.blurb)
-    if (trying != null) { val short = trying.price - p.credits; HotBtn(if (short <= 0) "Buy and fit ${trying.name} for ${credits(trying.price)}" else "Need ${grouped(short)} more cr for ${trying.name}", wide, short <= 0, null) { spend { p.buy(slot, trying) } } }
-    else {
-        val level = p.level(slot, fitted.id); val service = p.serviceCost(slot, fitted.id); val all = Slot.entries.sumOf { p.serviceCost(it, b[it]) }
-        if (level < 2) { val cost = Profile.upgradeCost(fitted, level + 1); HotBtn("Upgrade ${fitted.name} to ${Profile.LEVELS[level + 1]} for ${credits(cost)}", wide, p.credits >= cost, null) { spend { p.upgrade(slot, fitted) } }; Blurb("Each upgrade adds 12% to this part's bonuses.") }
-        if (service > 0) Btn("Service ${fitted.name} back to 100% for ${credits(service)}", wide, Look.teal, p.credits >= service, 19, sound = null) { spend { p.service(slot, fitted.id) } }
-        if (all > 0) Btn("Service every fitted part for ${credits(all)}", wide, enabled = p.credits >= all, sound = null) { spend { for (s in Slot.entries) p.service(s, b[s]) } }
+    if (trying == null) {
+        val service = p.serviceCost(slot, fitted.id); val all = Slot.entries.sumOf { p.serviceCost(it, b[it]) }
+        if (all > 0) Buttons {
+            if (service > 0) Btn("Service this for ${credits(service)}", Modifier.weight(1f), Look.teal, p.credits >= service, sound = null) { spend { p.service(slot, fitted.id) } }
+            Btn("Service all for ${credits(all)}", Modifier.weight(1f), enabled = p.credits >= all, sound = null) { spend { for (s in Slot.entries) p.service(s, b[s]) } }
+        }
     }
     val now = Stats.of(b, p.pilot, p.upkeep())
     for (part in slot.parts) {
         val own = part.id in p.owned.getValue(slot); val on = b[slot] == part.id; val level = p.level(slot, part.id); val condition = p.condition(slot, part.id)
         Item({ if (own) { app.preview = null; app.build(b.with(slot, part.id)) } else app.preview = if (trying === part) null else slot to part.id }, on, border = if (trying === part) Look.teal else null) {
-            Row { Say(part.name + if (level > 0) " ${Profile.LEVELS[level]}" else "", Modifier.weight(1f), 18, heavy = true); Say(if (on) "Fitted" else if (own) "Owned" else credits(part.price), size = 16, heavy = !own, colour = if (own) Look.muted else Look.yellow) }
-            Say(part.about, size = 15, colour = Look.muted, line = 1.25)
-            if (own && condition < 100) { Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).drawBehind { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Look.ink, cornerRadius = r); drawRoundRect(if (condition < 35) Look.coral else if (condition < 65) Look.yellow else Look.teal, size = Size(size.width * (condition / 100).toFloat(), size.height), cornerRadius = r) }); Say("Condition ${roundInt(condition)}%", size = 13, colour = Look.muted) }
+            Row { Say(part.name + if (level > 0) " ${Profile.LEVELS[level]}" else "", Modifier.weight(1f), 18, heavy = true); Say(if (own) (if (on) "Fitted" else "Owned") + (if (condition < 100) ", ${roundInt(condition)}%" else "") else credits(part.price), size = 16, heavy = !own, colour = if (own) Look.muted else Look.yellow) }
+            if (on || trying === part) Say(part.about, size = 15, colour = Look.muted, line = 1.25)
+            if (own && condition < 100) { Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).drawBehind { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Look.ink, cornerRadius = r); drawRoundRect(if (condition < 35) Look.coral else if (condition < 65) Look.yellow else Look.teal, size = Size(size.width * (condition / 100).toFloat(), size.height), cornerRadius = r) }) }
             if (!on) { val s = Stats.of(b.with(slot, part.id), p.pilot, p.upkeep()); val kg = s.kg - now.kg; FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (k in Stat.entries) { val d = roundInt(s[k]) - roundInt(now[k]); if (d != 0) Say("${signed(d)} ${k.short}", size = 15, bold = true, colour = if (d > 0) Look.good else Look.bad) }; if (kg != 0) Say("${signed(kg)} kg", size = 15, bold = true, colour = Look.muted)
             } }
         }
     }
+    Blurb(slot.blurb)
 }
 
 // --- the free tabs ---
 
 @Composable
-private fun Slide(app: AppModel, b: Build, d: Setting, name: String, note: String? = null, step: Double = 0.01, words: (Double) -> String = ::percent) = Dial(name, b[d], d.lo, d.hi, words(b[d]), note, step) { app.build(app.profile.build.with(d, it)) }
+private fun Slide(app: AppModel, b: Build, d: Setting, name: String, step: Double = 0.01, words: (Double) -> String = ::percent, onUse: () -> Unit = {}) = Dial(name, b[d], d.lo, d.hi, words(b[d]), step = step) { onUse(); app.build(app.profile.build.with(d, it)) }
 @Composable
-private fun Options(app: AppModel, b: Build, l: Style, onPicked: (Build) -> Unit = {}) { Head(l.label); Pick(b[l], l.options.toList()) { val n = b.with(l, it); app.build(n); onPicked(n) } }
+private fun Options(app: AppModel, b: Build, l: Style) = Pick(b[l], l.options.toList()) { app.build(b.with(l, it)) }
+/** The name of what [b] has for [l]. */
+private fun chosen(b: Build, l: Style) = l.options.toList().first { it.first == b[l] }.second
+@Composable
+private fun OptionsFold(app: AppModel, b: Build, folds: Folds, l: Style, more: @Composable () -> Unit = {}) = Fold(folds, l.label, chosen(b, l)) { Options(app, b, l); more() }
 
 @Composable
 private fun Tune(app: AppModel, b: Build) {
-    Blurb("Free tuning. Every setting trades one strength for another. Center is neutral.")
-    for (t in TUNING) Slide(app, b, t.dial, t.label, t.about, 0.05) { roundInt(it * 100).let { n -> if (n == 0) "Neutral" else signed(n) } }
+    var about by remember { mutableStateOf("Every slider trades one strength for another. The middle is neutral.") }; Blurb(about)
+    for (t in TUNING) Slide(app, b, t.dial, t.label, 0.05, { roundInt(it * 100).let { n -> if (n == 0) "Neutral" else signed(n) } }) { about = t.about }
     Buttons { Btn("Reset tuning") { app.build(TUNING.fold(b) { x, t -> x.with(t.dial, 0.0) }) } }
 }
 
 @Composable
 private fun Shape(app: AppModel, b: Build) {
-    Blurb("Every slider changes the pod you see and how it drives. Change how many engines you run with a Frame in Parts.")
-    for ((d, name, note) in SHAPE) Slide(app, b, d, name, note)
+    var about by remember { mutableStateOf("Every slider changes how the pod looks and drives.") }; Blurb(about)
+    for ((d, name, note) in SHAPE) Slide(app, b, d, name) { about = note }
     Buttons { Btn("Reset shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, 1.0) }) }; Btn("Random shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, d.lo + Math.random() * (d.hi - d.lo)) }) } }
 }
 
 @Composable
 private fun Body(app: AppModel, b: Build) {
-    Blurb("Bolt-ons are free. Most have a tiny effect on your stats."); Options(app, b, Style.NOSE); Options(app, b, Style.GREEBLE); Options(app, b, Style.SPOILER)
-    Head("Race number"); Dial("Number", b.number.toDouble(), 0.0, 99.0, "${b.number}", step = 1.0) { app.build(app.profile.build.copy(number = roundInt(it))) }; Pick(b[Style.FONT], Style.FONT.options.toList()) { app.build(b.with(Style.FONT, it)) }
-    Options(app, b, Style.DECAL); Slide(app, b, Setting.DECAL_PLACE, "Decal position", "Slides the number and decal along the engine", 0.05) { "%.1f".format(java.util.Locale.US, it) }; Slide(app, b, Setting.DECAL_SIZE, "Decal size")
+    val folds = rememberFolds(); for (l in listOf(Style.NOSE, Style.GREEBLE, Style.SPOILER)) OptionsFold(app, b, folds, l)
+    Fold(folds, "Race number", "${b.number}") { Dial("Number", b.number.toDouble(), 0.0, 99.0, "${b.number}", step = 1.0) { app.build(app.profile.build.copy(number = roundInt(it))) }; Options(app, b, Style.FONT) }
+    OptionsFold(app, b, folds, Style.DECAL) { Slide(app, b, Setting.DECAL_PLACE, "Position", 0.05, { "%.1f".format(java.util.Locale.US, it) }); Slide(app, b, Setting.DECAL_SIZE, "Size") }
+    Blurb("All free. Most have a tiny effect on your stats.")
 }
 
 /** Picks which of [paints] to change, and its colour. */
 @Composable
-private fun Colours(app: AppModel, b: Build, title: String, paints: List<Paint>) {
+private fun Colours(app: AppModel, b: Build, paints: List<Paint>) {
     var chosen by remember { mutableStateOf(paints[0]) }; val k = chosen.takeIf { it in paints } ?: paints[0]; val c = b[k]
-    Head(title); Chips { for (x in paints) Chip(x.label, x == k, edge = rgb(b[x])) { chosen = x } }
+    Chips { for (x in paints) Chip(x.label, x == k, edge = rgb(b[x])) { chosen = x } }
     // the sliders remember where they were: black and white have no hue of their own
     var mix by remember(k) { mutableStateOf(Colour.toHsl(c)) }; if (Colour.fromHsl(mix.first, mix.second, mix.third) != c) mix = Colour.toHsl(c)
     fun set(m: Triple<Double, Double, Double>) { mix = m; app.build(app.profile.build.with(k, Colour.fromHsl(m.first, m.second, m.third))) }
@@ -175,12 +189,13 @@ private fun Colours(app: AppModel, b: Build, title: String, paints: List<Paint>)
 
 @Composable
 private fun Paints(app: AppModel, b: Build) {
-    val play = LocalPlay.current
-    Head("Ready-made schemes"); Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 9.dp), Arrangement.spacedBy(7.dp)) { for (l in Liveries.ALL) Chip(l.name, false, edge = rgb(l.paints.getValue(Paint.MAIN))) { app.build(b.with(l)) }; Chip("Surprise me", false) { play(Effect.OK); app.build(Liveries.surprise(b)) } }
-    Head("Cockpit paint"); OnOff(!b.splitPaint, "Same as engines", "Its own scheme") { app.build(b.copy(splitPaint = !it)) }
-    Colours(app, b, "Colours", listOf(Paint.MAIN, Paint.SECOND, Paint.TRIM, Paint.CANOPY, Paint.HELMET) + if (b.splitPaint) listOf(Paint.COCKPIT, Paint.COCKPIT_SECOND) else emptyList())
-    Options(app, b, Style.PATTERN); if (b.splitPaint) { Head("Cockpit pattern"); Pick(b.cockpitPattern, Style.PATTERN.options.toList()) { app.build(b.copy(cockpitPattern = it)) } }
-    Slide(app, b, Setting.PATTERN_SIZE, "Pattern size"); Slide(app, b, Setting.PATTERN_ANGLE, "Pattern angle", step = 1.0) { "${roundInt(it)}°" }; Options(app, b, Style.FINISH); Slide(app, b, Setting.WEAR, "Scratches"); Slide(app, b, Setting.GRIME, "Grime")
+    val folds = rememberFolds(); val play = LocalPlay.current; val paints = listOf(Paint.MAIN, Paint.SECOND, Paint.TRIM, Paint.CANOPY, Paint.HELMET) + if (b.splitPaint) listOf(Paint.COCKPIT, Paint.COCKPIT_SECOND) else emptyList()
+    Fold(folds, "Ready-made schemes") { Chips { for (l in Liveries.ALL) Chip(l.name, false, edge = rgb(l.paints.getValue(Paint.MAIN))) { app.build(b.with(l)) }; Chip("Surprise me", false) { play(Effect.OK); app.build(Liveries.surprise(b)) } } }
+    Fold(folds, "Colours", colours = paints.map { b[it] }) { Colours(app, b, paints) }
+    OptionsFold(app, b, folds, Style.PATTERN) { Slide(app, b, Setting.PATTERN_SIZE, "Size"); Slide(app, b, Setting.PATTERN_ANGLE, "Angle", 1.0, { "${roundInt(it)}°" }) }
+    if (b.splitPaint) FoldPick(folds, "Cockpit pattern", b.cockpitPattern, Style.PATTERN.options.toList()) { app.build(b.copy(cockpitPattern = it)) }
+    OptionsFold(app, b, folds, Style.FINISH) { Slide(app, b, Setting.WEAR, "Scratches"); Slide(app, b, Setting.GRIME, "Grime") }
+    Switch("Cockpit paint", b.splitPaint, "Its own scheme", "Same as engines") { app.build(b.copy(splitPaint = it)) }
 }
 
 @Composable
@@ -188,9 +203,10 @@ private fun Effects(app: AppModel, b: Build) {
     fun rev(x: Build = app.profile.build) = app.scope.launch {
         val synth = app.sound.synth; synth.startEngine(x); var t = 0.0; while (t < 1.3) { t += 0.05; synth.engine((if (t < 0.7) t / 0.7 else max(0.0, 1 - (t - 0.7) / 0.6)) * 0.95, false, false, false); delay(50) }; if (app.phase == Phase.MENU) synth.stopEngine()
     }
-    Colours(app, b, "Glow colours", listOf(Paint.GLOW, Paint.FLAME, Paint.TETHER, Paint.TRAIL, Paint.UNDERGLOW, Paint.DECAL)); Head("Underglow"); OnOff(b.underglow) { app.build(b.copy(underglow = it)) }
-    Options(app, b, Style.FLAME); Slide(app, b, Setting.FLAME_LENGTH, "Flame length"); Options(app, b, Style.TRAIL); Blurb("Trails show up once you are moving in a race.")
-    Options(app, b, Style.VOICE) { rev(it) }; Slide(app, b, Setting.PITCH, "Pitch"); Buttons { Btn("Rev the engine", sound = null) { rev() } }
+    val folds = rememberFolds(); val glows = listOf(Paint.GLOW, Paint.FLAME, Paint.TETHER, Paint.TRAIL, Paint.UNDERGLOW, Paint.DECAL)
+    OptionsFold(app, b, folds, Style.FLAME) { Slide(app, b, Setting.FLAME_LENGTH, "Length") }; OptionsFold(app, b, folds, Style.TRAIL) { Blurb("Trails show up once you are moving in a race.") }
+    Fold(folds, "Glow colours", colours = glows.map { b[it] }) { Colours(app, b, glows) }; Switch("Underglow", b.underglow) { app.build(b.copy(underglow = it)) }
+    Fold(folds, Style.VOICE.label, chosen(b, Style.VOICE)) { Pick(b[Style.VOICE], Style.VOICE.options.toList()) { val n = b.with(Style.VOICE, it); app.build(n); rev(n) }; Slide(app, b, Setting.PITCH, "Pitch"); Buttons { Btn("Rev the engine", sound = null) { rev() } } }
 }
 
 // --- saved pods ---
@@ -198,14 +214,18 @@ private fun Effects(app: AppModel, b: Build) {
 @Composable
 private fun Builds(app: AppModel, p: Profile) {
     val b = p.build; var code by remember { mutableStateOf("") }; val mine = ShareCode.of(b)
-    Head("Saved pods"); p.builds.forEachIndexed { i, x -> Item({ p.active = i; app.build(x) }, i == p.active) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { TwoTone(x[Paint.MAIN], x[Paint.SECOND]); Column { Say(x.name, size = 18, heavy = true); Say("${x.part(Slot.FRAME).name}. ${if (i == p.active) "In use" else "Tap to use"}", size = 14.5, colour = Look.muted) } } } }
-    Buttons {
-        Btn("Copy this pod to a new slot", Modifier.weight(1f), enabled = p.builds.size < Profile.MOST_BUILDS, sound = Effect.OK) { p.builds += b.copy(name = "${b.name} copy".take(20)); p.active = p.builds.size - 1; app.build(p.build) }
-        SureBtn("Delete this pod", "Tap again to delete", Modifier.weight(1f), p.builds.size > 1) { p.builds.removeAt(p.active); p.active = 0; app.build(p.build) }
+    val folds = rememberFolds()
+    Fold(folds, "Saved pods", "${p.builds.size} of ${Profile.MOST_BUILDS}") {
+        p.builds.forEachIndexed { i, x -> Item({ p.active = i; app.build(x) }, i == p.active) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { TwoTone(x[Paint.MAIN], x[Paint.SECOND]); Column { Say(x.name, size = 18, heavy = true); Say("${x.part(Slot.FRAME).name}. ${if (i == p.active) "In use" else "Tap to use"}", size = 14.5, colour = Look.muted) } } } }
+        Buttons {
+            Btn("Copy this pod to a new slot", Modifier.weight(1f), enabled = p.builds.size < Profile.MOST_BUILDS, sound = Effect.OK) { p.builds += b.copy(name = "${b.name} copy".take(20)); p.active = p.builds.size - 1; app.build(p.build) }
+            SureBtn("Delete this pod", "Tap again to delete", Modifier.weight(1f), p.builds.size > 1) { p.builds.removeAt(p.active); p.active = 0; app.build(p.build) }
+        }
     }
-    Head("Name"); Field(b.name, "Pod", longest = 20) { app.build(app.profile.build.copy(name = it)) }
-    Head("Share a look"); Blurb("Send this code to a friend. It copies paint, shape, decals and bolt-ons, but never parts.")
-    Field(mine, "", Modifier.padding(bottom = 6.dp), size = 13, lines = 3, readOnly = true); Buttons { Btn("Copy code") { app.platform.clipboard = mine; app.say("Copied") } }
-    Field(code, "Paste a code here", Modifier.padding(bottom = 6.dp), size = 13, lines = 2) { code = it }
-    Buttons { Btn("Paste") { code = app.platform.clipboard.orEmpty() }; Btn("Apply code", enabled = code != "", sound = null) { val n = ShareCode.apply(code, b); if (n == null) { app.play(Effect.NO); app.say("That code is not valid. Check it was pasted in full.") } else { app.play(Effect.OK); app.build(n); app.say("Look applied") } } }
+    Fold(folds, "Name", b.name) { Field(b.name, "Pod", Modifier.padding(bottom = 7.dp), 20) { app.build(app.profile.build.copy(name = it)) } }
+    Fold(folds, "Share this look") { Blurb("Send this code to a friend. It copies paint, shape, decals and bolt-ons, but never parts."); Field(mine, "", Modifier.padding(bottom = 6.dp), size = 13, lines = 3, readOnly = true); Buttons { Btn("Copy code") { app.platform.clipboard = mine; app.say("Copied") } } }
+    Fold(folds, "Use a friend's look") {
+        Field(code, "Paste a code here", Modifier.padding(bottom = 6.dp), size = 13, lines = 2) { code = it }
+        Buttons { Btn("Paste") { code = app.platform.clipboard.orEmpty() }; Btn("Apply code", enabled = code != "", sound = null) { val n = ShareCode.apply(code, b); if (n == null) { app.play(Effect.NO); app.say("That code is not valid. Check it was pasted in full.") } else { app.play(Effect.OK); app.build(n); app.say("Look applied") } } }
+    }
 }

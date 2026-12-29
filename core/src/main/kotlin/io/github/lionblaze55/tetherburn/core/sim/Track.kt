@@ -73,8 +73,6 @@ class Placed(@JvmField val type: Feature, @JvmField val s: Double, @JvmField val
 class Track(val course: Course, val reverse: Boolean = false) {
     val biome: Biome get() = course.biome
     val name = course.name + if (reverse) " Reverse" else ""
-    /** What best times and ghosts are kept under. */
-    val key = course.id + if (reverse) "-r" else ""
 
     /** How many samples, and the length of a lap in metres. */
     @JvmField val count: Int

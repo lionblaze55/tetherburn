@@ -15,10 +15,10 @@ import io.github.lionblaze55.tetherburn.core.data.Upkeep
 import io.github.lionblaze55.tetherburn.core.data.partKey
 import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.Speed
 import io.github.lionblaze55.tetherburn.core.save.buildFrom
 import io.github.lionblaze55.tetherburn.core.save.flag
 import io.github.lionblaze55.tetherburn.core.save.int
-import io.github.lionblaze55.tetherburn.core.save.list
 import io.github.lionblaze55.tetherburn.core.save.num
 import io.github.lionblaze55.tetherburn.core.save.obj
 import io.github.lionblaze55.tetherburn.core.save.pilotFrom
@@ -51,8 +51,8 @@ data class Member(val id: String, val pilot: Pilot, val build: Build, val levels
 }
 
 /** What the host has chosen. [difficulty] is one of [RaceSetup.DIFFICULTIES]. With [stock] everyone races starter parts. */
-data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 2, val difficulty: Int = 1, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false) {
-    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("rivals", rivals); put("difficulty", difficulty); put("fights", fights); put("stock", stock); put("items", items) }
+data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 2, val difficulty: Int = 1, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false, val speed: Speed = Speed.FAST) {
+    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("rivals", rivals); put("difficulty", difficulty); put("fights", fights); put("stock", stock); put("items", items); put("speed", speed.name) }
 
     /** Who races: the game's own racers in front, then [people]. */
     fun grid(people: List<Member>, seed: Int): List<Entry> {
@@ -64,7 +64,7 @@ data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean
     companion object {
         fun from(e: JsonElement?): RoomRules {
             val o = e.obj ?: return RoomRules(); val u = RoomRules()
-            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), (o["rivals"].int ?: u.rivals).coerceIn(0, MOST_PODS), (o["difficulty"].int ?: u.difficulty).coerceIn(0, 3), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items)
+            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), (o["rivals"].int ?: u.rivals).coerceIn(0, MOST_PODS), (o["difficulty"].int ?: u.difficulty).coerceIn(0, 3), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items, Speed.entries.firstOrNull { it.name == o["speed"].text } ?: u.speed)
         }
     }
 }

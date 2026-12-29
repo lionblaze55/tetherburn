@@ -17,7 +17,7 @@ others' Multiplayer screens. If it doesn't, type the address from the host's scr
 
 ## In the lobby
 
-The host picks the course, laps, computer racers, whether wrecking and items are on, and whether everyone races
+Under **Match settings** the host picks the course, speed, laps, computer racers, whether wrecking and items are on, and whether everyone races
 their own parts or the same stock ones. Changing anything asks everyone to say they're ready again. The
 race starts when all are ready and the host says so.
 

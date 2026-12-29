@@ -141,7 +141,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
         val grid = rules.grid(members, (1..1_000_000_000).random()); racing = true; hands.clear(); loading += members.filter { !it.host }.map { it.id }; loadBy = clock() + 15
         broadcast(message("start") { put("rules", rules.toJson()); put("grid", buildJsonArray { grid.forEach { add(it.toJson()) } }) }); app.onStart(setup(rules, grid))
     }
-    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, entries = grid)
+    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, speed = r.speed, entries = grid)
 
     /** The race the host ran is over. */
     fun finish(race: Race) { racing = false; val l = race.order.map(::Result); broadcast(message("end") { put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); members = members.map { it.copy(ready = it.host) }; tellAll(); app.onResults(l) }

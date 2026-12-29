@@ -1,10 +1,10 @@
 # Troubleshooting
 
-**It's choppy.** Try Settings › Render sharpness › Fast, then Shadows and scenery › Lower. Battery saver
+**It's choppy.** Try Settings › Picture › Fast, then Shadows and scenery › Lower. Battery saver
 modes also slow games down.
 
 **Tilt steering doesn't respond.** If the phone gives no tilt readings the game says so and goes back to
-thumb steering. If it steers the wrong way, use Tilt direction in Settings.
+thumb steering. If it steers the wrong way, turn on Flip tilt in Settings › Steering.
 
 **"The host has Tetherburn …"** The two of you have different versions. Whoever is named needs to update.
 

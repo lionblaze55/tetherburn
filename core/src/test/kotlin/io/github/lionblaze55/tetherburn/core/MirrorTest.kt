@@ -31,15 +31,15 @@ import kotlin.math.abs
 import kotlin.math.max
 
 class MirrorTest {
-    @Test fun aGuestSeesTheSameRace() = race(false)
-    @Test fun aGuestSeesTheSameItems() = race(true)
+    @Test fun aGuestSeesTheSameRace() = race(false, 1.0)
+    @Test fun aGuestSeesTheSameItems() = race(true, 0.65)
 
-    private fun race(items: Boolean) {
+    private fun race(items: Boolean, speed: Double) {
         val people = listOf(Member("host", Pilot("Hana"), Build(), host = true), Member("p1", Pilot("Gus"), Build(), mapOf("engine:scrapjet" to 2)))
         val grid = RoomRules(rivals = 7).grid(people, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
         val track = Track(Course.ALL[0]); val news = ArrayList<JsonElement>()
-        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
-        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items)); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
+        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
+        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items, speed = speed)); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
         host.racers.zip(guest.racers).forEach { (a, b) -> assertEquals(a.stats.top, b.stats.top, 1e-9); assertEquals(a.name, b.name) }
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)

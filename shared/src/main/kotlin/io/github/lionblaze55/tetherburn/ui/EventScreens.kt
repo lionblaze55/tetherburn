@@ -40,7 +40,9 @@ import io.github.lionblaze55.tetherburn.core.race.Goals
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.Payout
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.Speed
 import io.github.lionblaze55.tetherburn.core.race.Wager
+import io.github.lionblaze55.tetherburn.core.race.recordKey
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.util.Colour
 import io.github.lionblaze55.tetherburn.core.util.ordinal
@@ -137,26 +139,31 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
 // --- quick races ---
 
 enum class QuickEvent(val label: String, val blurb: String) { RACE("Race", "First across the line wins."), KNOCKOUT("Knockout", "Whoever is last when the clock runs out is eliminated. Outlast everyone."), TRIAL("Time trial", "You against the clock and the ghost of your best run.") }
-data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false) {
-    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, (Math.random() * 1e6).toInt(), items && event != QuickEvent.TRIAL)
+data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false, val speed: Speed = Speed.FAST) {
+    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, (Math.random() * 1e6).toInt(), items && event != QuickEvent.TRIAL, speed)
 }
 
 private fun counts(vararg n: Int) = n.map { it to "$it" }
 
 @Composable
-fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, credits(app.profile.credits), full = true) {
-    val q = app.quick; val p = app.profile; fun set(n: QuickChoice) { app.quick = n }
+fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, credits(app.profile.credits), full = true, footer = { HotBtn("Start race", Modifier.weight(1f)) { app.race(app.quick.setup(), Screen.Quick) } }) {
+    val q = app.quick; val p = app.profile; val folds = rememberFolds(); fun set(n: QuickChoice) { app.quick = n }
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(2f)) { Head("Course"); Grid(2, Course.ALL) { c ->
-            val key = c.id + if (q.reverse) "-r" else ""; val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { ". Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { ". Best lap ${raceTime(it)}" }
-            CourseItem(c.name, c.place + (run ?: lap ?: ""), c === q.course, edge = remember(c) { val m = Scenery.of(c.biome).middle; rgb(Colour.of(m.x, m.y, m.z)) }) { set(q.copy(course = c)) }
+        Column(Modifier.weight(1.75f)) { Grid(3, Course.ALL) { c ->
+            val key = recordKey(c, q.reverse, q.speed); val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { "Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { "Best lap ${raceTime(it)}" }
+            CourseItem(c.name, run ?: lap ?: c.place, c === q.course, lines = 1, edge = remember(c) { val m = Scenery.of(c.biome).middle; rgb(Colour.of(m.x, m.y, m.z)) }) { set(q.copy(course = c)) }
         } }
         Column(Modifier.weight(1f)) {
-            Head("Event"); Pick(q.event, QuickEvent.entries.map { it to it.label }) { set(q.copy(event = it)) }; Blurb(q.event.blurb); Head("Direction"); OnOff(!q.reverse, "Normal", "Reverse") { set(q.copy(reverse = !it)) }
-            if (q.event != QuickEvent.KNOCKOUT) { Head("Laps"); Pick(q.laps, counts(1, 2, 3, 5, 7)) { set(q.copy(laps = it)) } }
-            if (q.event == QuickEvent.RACE) { Head("Rivals"); Pick(q.rivals, counts(1, 3, 5, 7)) { set(q.copy(rivals = it)) } }
-            if (q.event != QuickEvent.TRIAL) { Head("Rival skill"); Pick(q.difficulty, RaceSetup.DIFFICULTIES.mapIndexed { i, d -> i to d }) { set(q.copy(difficulty = it)) }; Head("Wrecking"); OnOff(q.fights) { set(q.copy(fights = it)) }; Head("Items"); OnOff(q.items) { set(q.copy(items = it)) } }
-            Buttons { HotBtn("Start race", Modifier.weight(1f).padding(top = 10.dp)) { app.race(q.setup(), Screen.Quick) } }
+            Fold(folds, "Event", q.event.label) { Pick(q.event, QuickEvent.entries.map { it to it.label }) { set(q.copy(event = it)) }; Blurb(q.event.blurb) }
+            FoldPick(folds, "Speed", q.speed, Speed.entries.map { it to it.label }) { set(q.copy(speed = it)) }
+            val laps = q.event != QuickEvent.KNOCKOUT; val way = if (q.reverse) "Reverse" else "Normal"
+            Fold(folds, if (laps) "Laps and direction" else "Direction", if (laps) "${q.laps}, $way" else way) { if (laps) Pick(q.laps, counts(1, 2, 3, 5, 7)) { set(q.copy(laps = it)) }; Switch("Reverse", q.reverse) { set(q.copy(reverse = it)) } }
+            if (q.event != QuickEvent.TRIAL) {
+                val race = q.event == QuickEvent.RACE; val skill = RaceSetup.DIFFICULTIES
+                Fold(folds, "Rivals", "${if (race) q.rivals else 7}, ${skill[q.difficulty]}") { if (race) Pick(q.rivals, counts(1, 3, 5, 7)) { set(q.copy(rivals = it)) }; Pick(q.difficulty, skill.mapIndexed { i, d -> i to d }) { set(q.copy(difficulty = it)) } }
+                Switch("Wrecking", q.fights) { set(q.copy(fights = it)) }; Switch("Items", q.items) { set(q.copy(items = it)) }
+            }
         }
     }
+
 }

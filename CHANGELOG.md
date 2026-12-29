@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.2.0
+
+- **Three speeds** for quick races, time trials and rooms: Slow, Medium and Fast. Fast is the speed the game
+  has always had, and what the story and the career use.
+- Best laps and time trial ghosts are kept separately for each speed. The ones you have count as Fast.
+- **Tidier screens.** Quick race fits on one screen. Match settings, the workshop, your pilot and the settings
+  are lists that show what each thing is set to and open when you tap them. Sliders are on one line, and the main
+  button stays at the bottom.
+
 ## 5.1.0
 
 - **Items**, a new option for quick races and rooms. Drive into a box to pick one up: a Burn cell, an

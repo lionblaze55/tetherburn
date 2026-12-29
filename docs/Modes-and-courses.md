@@ -5,7 +5,12 @@
 - **Race:** first across the line wins. One to seven laps, one to seven rivals.
 - **Knockout:** eight pods and a clock. Whoever is last when it runs out is eliminated, until one is left.
   The first goes after 22 seconds, then one every 13.
-- **Time trial:** just you and the ghost of your best run at that course, direction and number of laps.
+- **Time trial:** just you and the ghost of your best run at that course, direction, speed and
+  number of laps.
+
+**Speed** sets how fast everyone goes. Slow is 65% of full speed, Medium is 80%, and Fast is what the story
+and the career are raced at. Slower races give you more time to see bends and rocks coming. Jumps carry you just
+as far at any speed. Best laps are kept separately for each.
 
 Rival skill goes from Relaxed to Brutal. Brutal rivals drift well, save up for Tetherburns and don't
 wait for you. Harder races pay more. With **Wrecking** off, nobody can damage anybody.

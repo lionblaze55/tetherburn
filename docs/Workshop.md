@@ -31,7 +31,7 @@ Weight counts too. Heavy pods hit harder and turn slower.
 
 **Tune** and **Shape** are free, and every slider is a trade: longer engines are faster and turn worse,
 a short tether turns quicker and swings less. **Body** has noses, add-ons, spoilers, numbers and decals.
-**Paint** and **Effects** cover colours, twenty patterns, finishes, wear, flames, trails, underglow and
+Each row shows what you have now; tap it to change it, and the pod changes as you watch. **Paint** and **Effects** cover colours, twenty patterns, finishes, wear, flames, trails, underglow and
 how the engine sounds.
 
 **Builds** keeps up to eight pods for each character. It also has a code you can send to a friend, which
