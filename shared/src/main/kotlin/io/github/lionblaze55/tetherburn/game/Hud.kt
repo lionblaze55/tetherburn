@@ -7,6 +7,7 @@ import io.github.lionblaze55.tetherburn.core.data.DIAL_SPEED
 import io.github.lionblaze55.tetherburn.core.data.Paint
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.sim.Track
@@ -36,6 +37,8 @@ data class HudFrame(
     val burn: Float = 0f, val full: Boolean = false, val tetherburn: Boolean = false, /** The drift tier, 1 to 3. */ val tier: Int = 0,
     val clock: String? = null, val clockHot: Boolean = false, val goal: String = "", val count: String = "", val message: Message? = null, val pops: List<Pop> = emptyList(),
     val map: TrackMap? = null, val dots: List<Dot> = emptyList(), val me: Pair<Float, Float>? = null, /** Show which keys do what. */ val keys: Boolean = true,
+    /** Races with items: what you hold, and whether using it now would do anything. */
+    val items: Boolean = false, val item: Power? = null, val itemReady: Boolean = false,
 )
 
 fun hudOf(setup: RaceSetup, race: Race, map: TrackMap): HudFrame {
@@ -46,5 +49,6 @@ fun hudOf(setup: RaceSetup, race: Race, map: TrackMap): HudFrame {
         hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, tier = if (p.drift != 0.0) p.tier else 0,
         clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map,
         dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14,
+        items = race.powers != null && !p.finished, item = p.power, itemReady = when (p.power) { null -> false; Power.HARPOON -> race.powers?.target(p) != null; Power.CELL, Power.OVERCHARGE -> p.tetherburn <= 0; else -> true },
     )
 }

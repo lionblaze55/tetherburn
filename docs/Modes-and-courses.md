@@ -10,6 +10,9 @@
 Rival skill goes from Relaxed to Brutal. Brutal rivals drift well, save up for Tetherburns and don't
 wait for you. Harder races pay more. With **Wrecking** off, nobody can damage anybody.
 
+**Items** puts boxes on the course; see [Driving](Driving.md#items). They're for races and knockouts, never
+time trials, the story or the career. Lap records don't count in races with items.
+
 Every course can be driven in reverse, which moves its set pieces around too.
 
 ## Courses

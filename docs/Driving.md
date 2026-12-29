@@ -44,6 +44,24 @@ blow up within a few seconds of your last hit, that's a takedown.
 
 Some rivals will try this on you.
 
+## Items
+
+Quick races and rooms can have items. It's off unless you turn it on. Each lap has two rows of teal boxes
+across the road and one gold box somewhere harder to reach: in the tight lane of a fork, or right beside a
+rock. You hold one item at a time. A box you hit with an item in hand gives a little Burn instead.
+
+| Item | Does | Mostly for |
+|---|---|---|
+| Burn cell | Fills half the Burn bar. A gold box always has one. | Everyone |
+| Overcharge | Fills the whole bar | The back |
+| Harpoon | Hooks the pod in front, up to 95 metres away, and flings you past it | The back |
+| Patch kit | Mends 35% of the hull and shields you for two seconds | The front |
+| Mine | Drops behind you. Whoever hits it loses half their speed and up to a third of a hull. | The front |
+
+**Getting out of trouble:** swerve or drift to snap a harpoon. Mines blink red and can be steered round. A
+Tetherburn or a patch kit's shield shrugs off both. After being hit, nobody can use an item on you for a
+couple of seconds. With wrecking off, mines only slow you down.
+
 ## Launches and pads
 
 Press Boost in the last moment before Go for a perfect launch. Pressing much earlier spoils it. Yellow

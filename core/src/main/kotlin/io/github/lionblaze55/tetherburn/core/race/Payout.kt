@@ -45,7 +45,7 @@ object Payout {
 
     /** Settles a race with [p]. [path] is what a time trial recorded. */
     fun settle(p: Profile, o: Outcome, path: IntArray) {
-        val me = o.me; val key = o.race.track.key; if (me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
+        val me = o.me; val key = o.race.track.key; if (!o.race.rules.items && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
         when (o.setup.mode) {
             Mode.TRIAL -> if (me.finished) { val k = "$key:${o.setup.laps}"; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
             Mode.QUICK -> {

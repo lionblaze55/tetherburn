@@ -100,6 +100,13 @@ enum class Effect(val seconds: Double, val takes: Int, private val make: Clip.()
         layer(0.55) { thump(165.0, 48.0, 0.13, 1.0) }.snap(0.3, 2000.0).layer(0.8, highpass = 140.0, drive = 1.5) { for (f in listOf(C, FIFTH, OCTAVE, C * 3)) synth(f, 0.0, 0.36, 0.3) }
             .layer(0.35, 300.0, 5200.0) { noise(0.0, 0.6, 600.0, 2600.0, 0.9, 1.0, attack = 0.02) }.drive(1.4).done(0.78)
     }),
+    /** A harpoon leaving, and its cable going tight. */
+    HOOK(0.6, 2, {
+        layer(0.5) { thump(170.0, 60.0, 0.06, 1.0) }.snap(0.4, 2400.0).layer(0.5, 400.0, 5200.0, 1.8) { noise(0.0, 0.3, 2400.0, 700.0, 1.4, 1.0, attack = 0.004) }
+            .layer(0.5, highpass = 200.0, drive = 1.6) { ring(METAL.of(1.7, 1.3), 1.0, 0.16, 0.05).grit(12, 0.02, 0.2, 900.0, 2600.0, 0.005, 0.5) }.drive(1.4).done(0.66)
+    }),
+    /** A mine let go: a clunk, then it arms. */
+    DROP(0.42, 1, { layer(0.5) { thump(150.0, 80.0, 0.05, 1.0) }.layer(0.5, highpass = 200.0, drive = 1.4) { ring(METAL.of(1.2), 1.0) }.layer(0.35) { bell(C, 0.16, 0.05, 0.6).bell(C, 0.27, 0.05, 0.6) }.done(0.5) }),
     /** Buttons: moving, choosing, paying, and not allowed. */
     TICK(0.06, 3, { ring(WOOD.of(2.1, 0.4), 0.6, 0.0, 0.05).lowpass(4600.0).done(0.24) }),
     OK(0.3, 1, { ring(WOOD, 0.3, 0.0, 0.02).bell(C, 0.0, 0.07, 0.5).bell(FIFTH, 0.06, 0.11, 0.5).lowpass(4400.0).done(0.36) }),

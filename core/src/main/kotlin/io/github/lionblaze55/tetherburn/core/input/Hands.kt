@@ -24,8 +24,11 @@ class Hands {
     @Volatile var lean = 0.0; @Volatile var leanAt = 0L
     /** Keys have no halfway, so they swing over in a moment. */
     private var swing = 0.0
+    /** Using an item is one press, which lasts a moment so a guest's host is sure to hear of it. */
+    @Volatile private var pressed = false; private var itemFor = 0.0
+    fun useItem() { pressed = true }
 
-    fun letGo() { touch.letGo(); keys.letGo(); pad.letGo() }
+    fun letGo() { touch.letGo(); keys.letGo(); pad.letGo(); pressed = false }
 
     /** Puts what they add up to, [dt] seconds on, in [out]. */
     fun read(dt: Double, s: Settings, out: Input) {
@@ -33,6 +36,7 @@ class Hands {
         val phone = if (s.steering == Steering.TILT) lean * (if (s.invertTilt) -1 else 1) else touch.steer
         val x = clamp(swing + pad.steer + phone, -1.0, 1.0)
         out.steer = sgn(x) * abs(x).pow(1.2) * min(1.2, s.sensitivity); out.boost = touch.boost || keys.boost || pad.boost; out.drift = touch.drift || keys.drift || pad.drift
+        if (pressed) { pressed = false; itemFor = 0.15 }; out.item = itemFor > 0; itemFor -= dt
     }
 
     companion object {

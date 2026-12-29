@@ -22,10 +22,10 @@ import kotlin.math.max
  * @param racing whether a race is on, rather than a menu.
  * @param menuKey presses or lets go of a key (GLFW's number for it) in the menus.
  * @param scroll scrolls the menu on screen by that many notches of a mouse wheel (down is positive).
- * @param onStart the Start button was pressed. @param onBack B was pressed in a menu.
+ * @param onStart the Start button was pressed. @param onBack B was pressed in a menu. @param onItem Y or the left bumper was pressed in a race.
  */
 class Gamepad(
-    private val pad: Hands.Device, private val racing: () -> Boolean, private val menuKey: (key: Int, down: Boolean) -> Unit, private val scroll: (Float) -> Unit, private val onStart: () -> Unit, private val onBack: () -> Unit, private val say: (String) -> Unit,
+    private val pad: Hands.Device, private val racing: () -> Boolean, private val menuKey: (key: Int, down: Boolean) -> Unit, private val scroll: (Float) -> Unit, private val onStart: () -> Unit, private val onBack: () -> Unit, private val onItem: () -> Unit, private val say: (String) -> Unit,
 ) {
     private val state = GLFWGamepadState.create(); private val on = BooleanArray(GLFW_GAMEPAD_BUTTON_LAST + 1); private val was = BooleanArray(on.size); private val axes = FloatArray(GLFW_GAMEPAD_AXIS_LAST + 1)
     private var hadOne = false; private var last = 0.0
@@ -67,6 +67,7 @@ class Gamepad(
             hold(0, now); fun squeezed(axis: Int) = (axes[axis] + 1) / 2 > 0.3
             pad.steer = if (held(GLFW_GAMEPAD_BUTTON_DPAD_LEFT)) -1.0 else if (held(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT)) 1.0 else Hands.stick(axes[GLFW_GAMEPAD_AXIS_LEFT_X].toDouble())
             pad.boost = held(GLFW_GAMEPAD_BUTTON_A) || squeezed(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER); pad.drift = held(GLFW_GAMEPAD_BUTTON_B) || held(GLFW_GAMEPAD_BUTTON_X) || held(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER) || squeezed(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER)
+            if (pressed(GLFW_GAMEPAD_BUTTON_Y) || pressed(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)) onItem()
         } else {
             pad.letGo(); val x = axes[GLFW_GAMEPAD_AXIS_LEFT_X]; val y = axes[GLFW_GAMEPAD_AXIS_LEFT_Y]
             hold(when {

@@ -75,8 +75,8 @@ private fun race(shot: Shot, r: Renderer, screen: Headless) {
     val track = Track(Course.of(shot.what)!!, "reverse" in shot); r.loadWorld(track, 1); val rng = Rng(4)
     val rivals = List(7) { i -> Racer("AI$i", Rivals.build(rng, 2, "AI$i"), Rivals.pilot(rng, "x"), ai = true, skill = 0.86 + i * 0.015, aggro = if (i % 3 > 0) 0.0 else 0.5) }
     val me = Racer("P", Build().with(Slot.ENGINE, "ramscoop").with(Slot.COCKPIT, "dart"), Pilot(), ai = false, local = true)
-    val race = Race(track, rivals + me, RaceRules(), Rng(9)::next); val view = RaceView(r, race, ViewOptions(quality = if ("low" in shot) 0 else 1, farCamera = "far" in shot)); race.listener = io.github.lionblaze55.tetherburn.core.sim.RaceListener(view::on)
-    val stop = shot["feature"]?.let { f -> track.features.first { it.type == Feature.valueOf(f.uppercase()) }.s + shot.number("at", -60.0) }
+    val race = Race(track, rivals + me, RaceRules(items = "items" in shot), Rng(9)::next); val view = RaceView(r, race, ViewOptions(quality = if ("low" in shot) 0 else 1, farCamera = "far" in shot)); race.listener = io.github.lionblaze55.tetherburn.core.sim.RaceListener(view::on)
+    val stop = shot["feature"]?.let { f -> (if (f == "box") track.boxes[0].s else track.features.first { it.type == Feature.valueOf(f.uppercase()) }.s) + shot.number("at", -60.0) }
     while (race.t < 200 && if (stop != null) me.s !in stop..stop + 400 else race.t < shot.number("at", 10.0)) {
         me.ai = true; me.skill = 0.95; race.think(me); me.skill = 1.0; me.ai = false; race.step(); view.update(STEP)
     }

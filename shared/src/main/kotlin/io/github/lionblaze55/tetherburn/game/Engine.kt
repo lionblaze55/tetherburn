@@ -109,7 +109,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
     private fun begin(s: Start, r: Renderer) {
         val setup = s.setup; val track = Track(setup.course, setup.reverse); r.loadWorld(track, settings.quality)
         val racers = setup.entries?.map { it.racer(it.netId == s.room?.myId) } ?: (setup.grid().map { it.racer() } + s.me!!.racer(local = true))
-        val rules = RaceRules(setup.laps, setup.kind, listOf(0.15, 0.5, 0.8)[settings.assist], setup.fights, remote = s.room?.hosting == false, untilAllFinish = s.room != null, rubberBand = s.room == null)
+        val rules = RaceRules(setup.laps, setup.kind, listOf(0.15, 0.5, 0.8)[settings.assist], setup.fights, remote = s.room?.hosting == false, untilAllFinish = s.room != null, rubberBand = s.room == null, items = setup.items)
         val run = Running(s, Race(track, racers, rules)); running = run; run.show(r)
         paused = false; sharpness = settings.sharpness; frames = 0; framesT = 0.0; hud = hudOf(setup, run.race, run.map); hands.letGo()
         sound.synth.startEngine(run.me.build); sound.synth.play(track); s.room?.loaded(); platform.post { onReady() }
@@ -137,7 +137,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
 
     private fun play(run: Running, dt: Double, now: Double) {
         val race = run.race; val me = run.me; val room = run.start.room
-        hands.read(dt, settings, read); if (!me.finished) { me.input.steer = read.steer; me.input.boost = read.boost; me.input.drift = read.drift }
+        hands.read(dt, settings, read); if (!me.finished) { me.input.steer = read.steer; me.input.boost = read.boost; me.input.drift = read.drift; me.input.item = read.item }
         if (run.mirror != null) follow(run, run.mirror, room!!, dt, now) else {
             run.behind += dt; var n = 0
             while (run.behind >= STEP && n < 6) { if (room != null) host(run, room); if (driveItself) autopilot(race, me); race.step(); run.behind -= STEP; n++; if (room != null && ++run.steps % 3 == 0) { room.broadcast(snapshot(race, run.news)); run.news.clear() } }
@@ -151,12 +151,12 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
         if (race.over) { run.overT += dt; if (run.overT > 3.2) { val path = run.recorder?.path() ?: IntArray(0); stop(); platform.post { onFinish(race, path) } } }
     }
 
-    private fun autopilot(race: Race, me: Racer) { me.ai = true; me.skill = 0.97; race.think(me); me.skill = 1.0; me.ai = false }
+    private fun autopilot(race: Race, me: Racer) { val item = me.input.item; me.ai = true; me.skill = 0.97; race.think(me); if (item) me.input.item = true; me.skill = 1.0; me.ai = false }
 
     /** Before a step on the host: wait for everyone to load, and drive the guests' pods with what they sent. */
     private fun host(run: Running, room: Room) {
         if (room.waiting()) run.race.t = -3.6
-        for (r in run.race.racers) if (!r.ai) room.hands(r.netId ?: continue)?.let { r.input.steer = it.steer; r.input.boost = it.boost; r.input.drift = it.drift }
+        for (r in run.race.racers) if (!r.ai) room.hands(r.netId ?: continue)?.let { r.input.steer = it.steer; r.input.boost = it.boost; r.input.drift = it.drift; r.input.item = it.item }
     }
 
     private fun follow(run: Running, m: Mirror, room: Room, dt: Double, now: Double) {

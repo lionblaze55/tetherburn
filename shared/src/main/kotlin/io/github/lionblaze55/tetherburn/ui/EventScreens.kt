@@ -137,8 +137,8 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
 // --- quick races ---
 
 enum class QuickEvent(val label: String, val blurb: String) { RACE("Race", "First across the line wins."), KNOCKOUT("Knockout", "Whoever is last when the clock runs out is eliminated. Outlast everyone."), TRIAL("Time trial", "You against the clock and the ghost of your best run.") }
-data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true) {
-    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, (Math.random() * 1e6).toInt())
+data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false) {
+    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, (Math.random() * 1e6).toInt(), items && event != QuickEvent.TRIAL)
 }
 
 private fun counts(vararg n: Int) = n.map { it to "$it" }
@@ -155,7 +155,7 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
             Head("Event"); Pick(q.event, QuickEvent.entries.map { it to it.label }) { set(q.copy(event = it)) }; Blurb(q.event.blurb); Head("Direction"); OnOff(!q.reverse, "Normal", "Reverse") { set(q.copy(reverse = !it)) }
             if (q.event != QuickEvent.KNOCKOUT) { Head("Laps"); Pick(q.laps, counts(1, 2, 3, 5, 7)) { set(q.copy(laps = it)) } }
             if (q.event == QuickEvent.RACE) { Head("Rivals"); Pick(q.rivals, counts(1, 3, 5, 7)) { set(q.copy(rivals = it)) } }
-            if (q.event != QuickEvent.TRIAL) { Head("Rival skill"); Pick(q.difficulty, RaceSetup.DIFFICULTIES.mapIndexed { i, d -> i to d }) { set(q.copy(difficulty = it)) }; Head("Wrecking"); OnOff(q.fights) { set(q.copy(fights = it)) } }
+            if (q.event != QuickEvent.TRIAL) { Head("Rival skill"); Pick(q.difficulty, RaceSetup.DIFFICULTIES.mapIndexed { i, d -> i to d }) { set(q.copy(difficulty = it)) }; Head("Wrecking"); OnOff(q.fights) { set(q.copy(fights = it)) }; Head("Items"); OnOff(q.items) { set(q.copy(items = it)) } }
             Buttons { HotBtn("Start race", Modifier.weight(1f).padding(top = 10.dp)) { app.race(q.setup(), Screen.Quick) } }
         }
     }

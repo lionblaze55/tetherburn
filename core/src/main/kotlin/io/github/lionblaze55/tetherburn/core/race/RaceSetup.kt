@@ -33,7 +33,7 @@ class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolea
 /** [skill] is the slowest rival's, and [spread] how much better the best one is. [seed] settles who turns up. */
 class RaceSetup(
     val mode: Mode, val course: Course, val reverse: Boolean = false, val laps: Int = 3, val kind: RaceKind = RaceKind.RACE, val rivals: Int = 7, val tier: Int = 1, val skill: Double = 0.84, val spread: Double = 0.09,
-    val fights: Boolean = true, val seed: Int = 1234,
+    val fights: Boolean = true, val seed: Int = 1234, /** Item boxes on the course. */ val items: Boolean = false,
     /** Story: which chapter, and whether Tobin Rusk has it in for you. */
     val chapter: Int? = null, val feud: Boolean = false,
     /** Career: which league and race. */

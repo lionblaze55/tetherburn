@@ -77,7 +77,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
 
     // --- used by the race loop, on its own thread ---
 
-    class RemoteHands(val steer: Double, val boost: Boolean, val drift: Boolean)
+    class RemoteHands(val steer: Double, val boost: Boolean, val drift: Boolean, val item: Boolean)
     private val hands = ConcurrentHashMap<String, RemoteHands>(); private val loading = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var loadBy = 0.0
     /** Snapshots from the host, and when each came. */
@@ -88,7 +88,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
     /** The host holds the countdown until everyone has loaded, or for 15 seconds. */
     fun waiting() = loading.isNotEmpty() && clock() < loadBy
     fun broadcast(o: JsonObject) { host?.broadcast(o) }
-    fun sendHands(i: Input) { client?.send(message("i") { put("s", Math.round(i.steer * 1000) / 1000.0); put("b", i.boost); put("d", i.drift) }) }
+    fun sendHands(i: Input) { client?.send(message("i") { put("s", Math.round(i.steer * 1000) / 1000.0); put("b", i.boost); put("d", i.drift); if (i.item) put("u", true) }) }
     fun loaded() { client?.send(message("loaded")) }
 
     // --- hosting ---
@@ -99,7 +99,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
         val events = object : HostEvents {
             override fun onReady(address: String) = ui { this@Room.address = address }
             override fun onJoin(id: String) {}
-            override fun onMessage(id: String, o: JsonObject) { when (o["k"].text) { "i" -> hands[id] = RemoteHands(clamp(o["s"].num ?: 0.0, -1.4, 1.4), o["b"].flag ?: false, o["d"].flag ?: false); "ping" -> host?.send(id, message("pong") { put("t", o["t"].num) }); "loaded" -> loading -= id; else -> ui { hear(id, o) } } }
+            override fun onMessage(id: String, o: JsonObject) { when (o["k"].text) { "i" -> hands[id] = RemoteHands(clamp(o["s"].num ?: 0.0, -1.4, 1.4), o["b"].flag ?: false, o["d"].flag ?: false, o["u"].flag ?: false); "ping" -> host?.send(id, message("pong") { put("t", o["t"].num) }); "loaded" -> loading -= id; else -> ui { hear(id, o) } } }
             override fun onLeave(id: String) = ui { left(id) }
             override fun onError(message: String) = ui { if (address == null) end(message) else news("Lost the matchmaking server. Players already here can keep racing, but nobody new can join.") }
         }
@@ -141,7 +141,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
         val grid = rules.grid(members, (1..1_000_000_000).random()); racing = true; hands.clear(); loading += members.filter { !it.host }.map { it.id }; loadBy = clock() + 15
         broadcast(message("start") { put("rules", rules.toJson()); put("grid", buildJsonArray { grid.forEach { add(it.toJson()) } }) }); app.onStart(setup(rules, grid))
     }
-    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, entries = grid)
+    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, entries = grid)
 
     /** The race the host ran is over. */
     fun finish(race: Race) { racing = false; val l = race.order.map(::Result); broadcast(message("end") { put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); members = members.map { it.copy(ready = it.host) }; tellAll(); app.onResults(l) }

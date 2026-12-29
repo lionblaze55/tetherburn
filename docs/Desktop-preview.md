@@ -11,8 +11,8 @@ The pictures land in `desktop/out/`.
 
 | Shot | Shows |
 |---|---|
-| `race:<course>,at=<seconds>` | A race driven by the game. Add `reverse`, `far` (the far camera) or `low` (low detail). |
-| `race:<course>,feature=<set piece>` | The same, on reaching `slot`, `fork`, `jump`, `pillars`, `tunnel`, `basin`, `mover`, `geyser` or `crates` |
+| `race:<course>,at=<seconds>` | A race driven by the game. Add `reverse`, `far` (the far camera), `low` (low detail) or `items`. |
+| `race:<course>,feature=<set piece>` | The same, on reaching `slot`, `fork`, `jump`, `pillars`, `tunnel`, `basin`, `mover`, `geyser`, `crates` or `box` |
 | `pod` | A pod in the paddock. Add `seed=3` for a rival's, `species=quill`, `stand` or `yaw=1.1`. |
 | `pilot:<species>` | One pilot. Add `gear=full`, `mood=cheer` or `yaw=0.4`. |
 | `lineup` | All ten kinds of pilot |

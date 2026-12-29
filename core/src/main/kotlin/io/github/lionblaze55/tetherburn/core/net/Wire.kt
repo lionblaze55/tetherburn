@@ -51,8 +51,8 @@ data class Member(val id: String, val pilot: Pilot, val build: Build, val levels
 }
 
 /** What the host has chosen. [difficulty] is one of [RaceSetup.DIFFICULTIES]. With [stock] everyone races starter parts. */
-data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 2, val difficulty: Int = 1, val fights: Boolean = true, val stock: Boolean = false) {
-    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("rivals", rivals); put("difficulty", difficulty); put("fights", fights); put("stock", stock) }
+data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 2, val difficulty: Int = 1, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false) {
+    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("rivals", rivals); put("difficulty", difficulty); put("fights", fights); put("stock", stock); put("items", items) }
 
     /** Who races: the game's own racers in front, then [people]. */
     fun grid(people: List<Member>, seed: Int): List<Entry> {
@@ -64,7 +64,7 @@ data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean
     companion object {
         fun from(e: JsonElement?): RoomRules {
             val o = e.obj ?: return RoomRules(); val u = RoomRules()
-            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), (o["rivals"].int ?: u.rivals).coerceIn(0, MOST_PODS), (o["difficulty"].int ?: u.difficulty).coerceIn(0, 3), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock)
+            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), (o["rivals"].int ?: u.rivals).coerceIn(0, MOST_PODS), (o["difficulty"].int ?: u.difficulty).coerceIn(0, 3), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items)
         }
     }
 }
@@ -88,8 +88,9 @@ fun snapshot(race: Race, events: List<JsonElement>) = message("s") {
     put("t", n(race.t, 1000.0)); if (events.isNotEmpty()) put("e", buildJsonArray { events.forEach(::add) })
     put("r", buildJsonArray { for (r in race.racers) add(buildJsonArray {
         add(n(r.s, 100.0)); add(n(r.d, 100.0)); add(n(r.yaw, 1000.0)); add(n(r.drive, 1000.0)); add(n(r.v, 10.0)); add(n(r.y, 100.0)); add(n(r.steer, 100.0)); add(n(r.hp, 1000.0)); add(n(r.drift * (1 + r.tier), 1.0)); add(n(r.burn, 1000.0))
-        add(JsonPrimitive(Flag.of(r))); add(JsonPrimitive(r.lap)); add(JsonPrimitive(r.place)); add(JsonPrimitive(r.takedowns)); add(n(r.respawn, 100.0)); add(JsonPrimitive(r.finishPlace)); add(n(r.finishTime, 100.0)); add(JsonPrimitive(r.blowups)); add(n(r.air, 100.0))
+        add(JsonPrimitive(Flag.of(r))); add(JsonPrimitive(r.lap)); add(JsonPrimitive(r.place)); add(JsonPrimitive(r.takedowns)); add(n(r.respawn, 100.0)); add(JsonPrimitive(r.finishPlace)); add(n(r.finishTime, 100.0)); add(JsonPrimitive(r.blowups)); add(n(r.air, 100.0)); add(JsonPrimitive((r.power?.ordinal ?: -1) + 1)); add(JsonPrimitive((r.hook?.id ?: -1) + 1))
     }) })
+    race.powers?.let { p -> put("m", buildJsonArray { for (m in p.mines) add(buildJsonArray { add(n(m.s, 10.0)); add(n(m.d, 100.0)) }) }) }
 }
 
 /** The yes-or-no parts of a racer, as bits of one number. */

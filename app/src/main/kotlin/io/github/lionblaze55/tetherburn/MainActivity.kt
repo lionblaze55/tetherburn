@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         val k = e.keyCode; val down = e.action == KeyEvent.ACTION_DOWN; if (k == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e)
         if (k == KeyEvent.KEYCODE_BUTTON_START || k == KeyEvent.KEYCODE_ESCAPE) { if (down && e.repeatCount == 0) app.back(); return true }
         if (!racing && k !in held) { Nav.byKeys = true; if (k == KeyEvent.KEYCODE_BUTTON_B) { if (down && e.repeatCount == 0) app.back(); return true }; return super.dispatchKeyEvent(e) }
+        if (k in ITEM) { if (down && e.repeatCount == 0) hands.useItem(); return true }
         if (k !in LEFT + RIGHT + BOOST + DRIFT) return super.dispatchKeyEvent(e)
         if (down) held += k else held -= k
         fun on(l: Set<Int>) = held.any { it in l }
@@ -92,5 +93,6 @@ class MainActivity : ComponentActivity() {
         val LEFT = setOf(KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_DPAD_LEFT); val RIGHT = setOf(KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_DPAD_RIGHT)
         val BOOST = setOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A)
         val DRIFT = setOf(KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_R1)
+        val ITEM = setOf(KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L1)
     }
 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.min
 import io.github.lionblaze55.tetherburn.core.input.Hands
 import io.github.lionblaze55.tetherburn.core.save.Settings
 import io.github.lionblaze55.tetherburn.core.save.Steering
+import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.util.ordinalEnding
 import io.github.lionblaze55.tetherburn.game.HudFrame
 import io.github.lionblaze55.tetherburn.game.Message
@@ -78,7 +79,7 @@ fun BoxScope.RaceScreen(app: AppModel) {
         TopLeft(h); MapView(h, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 70.dp).size(if (touch) 104.dp else 126.dp)); Btn("II", Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp), Look.cream, size = 18, drop = 0.dp, sound = null) { app.pause(true) }
         if (h.clock != null) Say(h.clock, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), if (h.clockHot) 26 else 21, heavy = true, colour = if (h.clockHot) Look.coral else Look.cream, outline = 5.dp, lines = 1)
         else if (h.goal != "") Say(h.goal, Modifier.align(Alignment.TopCenter).padding(top = 10.dp).fillMaxWidth(0.36f).wrapped().inked(Look.cream).padding(horizontal = 14.dp, vertical = 6.dp), 16, bold = true, colour = Look.ink, line = 1.15, align = TextAlign.Center)
-        Speed(h, flash); if (!touch && h.keys) KeyHelp()
+        Speed(h, flash); if (!touch && h.keys) KeyHelp(h.items); if (!touch && h.items) ItemSlot(h, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp))
         h.message?.let { key(it.id) { MessageView(it) } }; if (h.count != "") key(h.count) { Slam(Modifier.align(BiasAlignment(0f, -0.36f))) { Say(h.count, size = 120, loud = true, colour = Look.yellow, outline = 20.dp, line = 1.0) } }
     }
 }
@@ -127,8 +128,29 @@ private fun BoxScope.Speed(h: HudFrame, flash: Boolean) = Column(Modifier.align(
 }
 
 @Composable
-private fun BoxScope.KeyHelp() = Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 14.dp)) {
-    for ((key, what) in listOf("A, D" to "steer", "Shift" to "drift, brake", "Space" to "boost", "Esc" to "pause")) Row { Say(key, Modifier.width(58.dp), 16, heavy = true, colour = Look.yellow, outline = 4.dp, lines = 1); Say(what, size = 16, bold = true, outline = 4.dp, lines = 1) }
+private fun BoxScope.KeyHelp(items: Boolean) = Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 14.dp)) {
+    for ((key, what) in listOf("A, D" to "steer", "Shift" to "drift, brake", "Space" to "boost") + (if (items) listOf("E" to "use item") else emptyList()) + ("Esc" to "pause")) Row { Say(key, Modifier.width(58.dp), 16, heavy = true, colour = Look.yellow, outline = 4.dp, lines = 1); Say(what, size = 16, bold = true, outline = 4.dp, lines = 1) }
+}
+
+/** The item in hand, dimmed when using it now would do nothing. */
+@Composable
+private fun ItemSlot(h: HudFrame, modifier: Modifier) = Column(modifier.graphicsLayer { alpha = if (h.itemReady) 1f else 0.6f }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(74.dp).drawBehind { drawCircle(Look.ink); drawCircle(if (h.item == null) SIDE else Look.yellow, size.minDimension / 2 - 4.dp.toPx()) }, Alignment.Center) { h.item?.let { ItemIcon(it, Modifier.size(46.dp)) } }
+    Say(h.item?.label ?: "No item", Modifier.padding(top = 2.dp), 16, heavy = true, outline = 5.dp, lines = 1)
+}
+
+@Composable
+private fun ItemIcon(p: Power, modifier: Modifier) = Canvas(modifier) {
+    val k = size.minDimension
+    fun shape(c: Color, vararg xy: Float) { val path = Path().apply { for (i in xy.indices step 2) if (i == 0) moveTo(xy[0] * k, xy[1] * k) else lineTo(xy[i] * k, xy[i + 1] * k); close() }; drawPath(path, Look.ink, style = Stroke(k * 0.14f, join = StrokeJoin.Round)); drawPath(path, c) }
+    fun line(x: Float, y: Float, x2: Float, y2: Float, w: Float, c: Color) = drawLine(c, Offset(x * k, y * k), Offset(x2 * k, y2 * k), w * k, androidx.compose.ui.graphics.StrokeCap.Round)
+    when (p) {
+        Power.CELL -> shape(Look.orange, 0.5f, 0.06f, 0.8f, 0.5f, 0.5f, 0.94f, 0.2f, 0.5f)
+        Power.OVERCHARGE -> shape(Look.pink, 0.6f, 0.04f, 0.18f, 0.56f, 0.46f, 0.56f, 0.38f, 0.96f, 0.82f, 0.42f, 0.54f, 0.42f)
+        Power.PATCH -> shape(Look.good, 0.36f, 0.08f, 0.64f, 0.08f, 0.64f, 0.36f, 0.92f, 0.36f, 0.92f, 0.64f, 0.64f, 0.64f, 0.64f, 0.92f, 0.36f, 0.92f, 0.36f, 0.64f, 0.08f, 0.64f, 0.08f, 0.36f, 0.36f, 0.36f)
+        Power.MINE -> { for (i in 0 until 4) { val a = i * Math.PI / 4; val x = (Math.cos(a) * 0.44).toFloat(); val y = (Math.sin(a) * 0.44).toFloat(); line(0.5f - x, 0.5f - y, 0.5f + x, 0.5f + y, 0.1f, Look.ink) }; drawCircle(Look.ink, k * 0.32f); drawCircle(Look.coral, k * 0.15f) }
+        Power.HARPOON -> { line(0.1f, 0.9f, 0.62f, 0.38f, 0.15f, Look.ink); line(0.1f, 0.9f, 0.62f, 0.38f, 0.05f, Look.cream); shape(Look.teal, 0.94f, 0.06f, 0.82f, 0.62f, 0.62f, 0.38f, 0.38f, 0.18f) }
+    }
 }
 
 // --- words ---
@@ -169,7 +191,10 @@ private fun BoxScope.TouchControls(app: AppModel, h: HudFrame, flash: Boolean) {
     Box(Modifier.align(pressSide).padding(horizontal = 16.dp, vertical = 14.dp)) {
         val boost = @Composable { Hold(app, if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY) { hands.boost = it } }
         val drift = @Composable { Hold(app, "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22) { hands.drift = it } }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) { if (left) { drift(); boost() } else { boost(); drift() } }
+        Column(horizontalAlignment = if (left) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (h.items) ItemSlot(h, Modifier.pointerInput(Unit) { follow({ app.hands.useItem(); if (app.settings.vibration) app.platform.buzz(8) }) {} })
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) { if (left) { drift(); boost() } else { boost(); drift() } }
+        }
     }
 }
 

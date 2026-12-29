@@ -10,11 +10,13 @@ import io.github.lionblaze55.tetherburn.core.data.Paint
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.gfx.world.Scenery
 import io.github.lionblaze55.tetherburn.core.gfx.world.Thing
+import io.github.lionblaze55.tetherburn.core.sim.Box
 import io.github.lionblaze55.tetherburn.core.sim.Cell
 import io.github.lionblaze55.tetherburn.core.sim.Crate
 import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Item
 import io.github.lionblaze55.tetherburn.core.sim.Obstacle
+import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.Track
@@ -134,10 +136,18 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             Event.PAD, Event.BOOST, Event.PERFECT -> spawn(p.mad(d.forward, d.shape.tail), going(0.9), 0.3, 1.6, d.flame, Shape.RING, grow = 12.0)
             Event.TETHERBURN -> { spawn(p, going(1.0), 0.45, 3.0, V3(1.0, 0.85, 0.25), Shape.RING, grow = 34.0); spawn(p, going(1.0), 0.3, 5.0, V3(1.0, 1.0, 0.8), Shape.STAR, grow = 20.0); jolt(0.7) }
             Event.FIX -> burst(p, 8, 14.0, 0.6, 0.5, listOf(V3(0.4, 1.0, 0.65)), Shape.STAR, going(0.95).up(5.0))
+            Event.BOX -> if (mine) { val at = track.at(item!!.s, item.d, 1.8); val c = if ((item as Box).gold) V3(1.0, 0.78, 0.2) else V3(0.3, 0.95, 0.88); spawn(at, going(0.96), 0.25, 1.8, c, Shape.RING, grow = 12.0); burst(at, 8, 26.0, 0.4, 0.45, listOf(c, WHITE), Shape.STAR, going(0.9)) }
+            Event.USE -> when (Power.entries[value.toInt()]) {
+                Power.CELL, Power.OVERCHARGE -> { spawn(p, going(1.0), 0.35, 2.0, V3(1.0, 0.85, 0.25), Shape.RING, grow = 16.0); burst(p, 8, 20.0, 0.4, 0.5, listOf(V3(1.0, 0.95, 0.6)), Shape.STAR, going(0.95)) }
+                Power.PATCH -> { spawn(p, going(1.0), 0.45, 2.0, V3(0.4, 1.0, 0.65), Shape.RING, grow = 12.0); burst(p, 8, 14.0, 0.6, 0.5, listOf(V3(0.4, 1.0, 0.65)), Shape.STAR, going(0.95).up(5.0)) }
+                Power.MINE -> burst(p.mad(d.forward, -8.0), 4, 12.0, 0.4, 0.7, dusty, drift = going(0.1), grow = 3.0); Power.HARPOON -> { other?.let { drawn[it.id].hullT = 2.2 }; spawn(p.mad(d.forward, d.shape.nose), going(1.0), 0.2, 1.6, V3(1.0, 0.85, 0.25), Shape.STAR, grow = 8.0) }
+            }
+            Event.MINED -> { spawn(p, going(0.5), 0.35, 4.0, V3(1.0, 0.7, 0.2), Shape.STAR, grow = 16.0); burst(p, 9, 28.0, 0.8, 1.6, listOf(V3(1.0, 0.55, 0.16), V3(1.0, 0.82, 0.28), V3(0.3, 0.24, 0.32)), drift = going(0.4).up(4.0), grow = 4.0, inked = true); burst(p, 14, 60.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.6), fall = 25.0, long = 2.0) }
+            Event.UNHOOKED -> if (value > 0) burst(p.mad(d.forward, d.shape.tail), 8, 40.0, 0.35, 0.12, SPARKS, Shape.SOLID, going(0.8), fall = 20.0, long = 1.6)
             Event.RESPAWN -> spawn(p, going(0.8), 0.4, 2.0, WHITE, Shape.RING, grow = 18.0)
             else -> {}
         }
-        if (e == Event.LAND || e == Event.HIT || e == Event.WALL || e == Event.RAM) d.bump = 1.0
+        if (e == Event.LAND || e == Event.HIT || e == Event.WALL || e == Event.RAM || e == Event.MINED) d.bump = 1.0
     }
 
     // --- each frame ---
@@ -263,7 +273,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         for (d in drawn) if (shown(d, 24.0)) { r.pods.flash = if (d.racer.shield > 0 && sin(race.t * 40) > 0) 0.55 else 0.0; r.pods.pod(d.racer.build, d.racer.pilot, d.pose!!, (1 - d.racer.hp) * 0.8) }
         ghost?.let { if (it.pose != null && !it.racer.gone && (it.at - r.eye).length > 7 && r.visible(it.at, 24.0)) { r.pods.flash = 0.6; r.pods.pod(it.racer.build, null, it.pose!!) } }
         r.drawWorld(); r.beginThings(scenery); things(); r.drawSky(scenery)
-        r.fx.begin(); geysers(); for (d in drawn) if (shown(d, 30.0)) effects(d); startLights()
+        r.fx.begin(); geysers(); for (d in drawn) if (shown(d, 30.0)) effects(d); if (race.powers != null) items(); startLights()
         for (a in particles) {
             val k = a.left / a.life
             if (a.shape == Shape.SOLID) r.fx.beam(Shape.SOLID, a.p, a.p.mad(a.v.norm(), -a.long * (0.4 + 0.6 * k)), a.size * k, a.size * k * 0.2, a.c, 1.0)
@@ -274,12 +284,14 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         r.finish.hurt = clamp(hurt + if (me != null && me.hp < 0.3 && !me.finished && me.respawn <= 0) 0.35 + 0.2 * sin(race.t * 8) else 0.0, 0.0, 1.0); r.finish(scenery, target, x, y, w, h)
     }
 
+    /** [o] taken by [me] on the lap they would be on when they get there. */
+    private fun taken(me: Racer, o: Item) = me.touched[o.id] == floor((me.s + track.ahead(o.s, track.wrap(me.s))) / track.length).toInt() + 1
+
     /** Rocks, movers, crates and cells near the player, for the picture and for the shadows. */
     private fun things() {
         val meshes = r.loaded!!.things; val me = race.player ?: race.racers[0]; val w = track.wrap(me.s); val t = race.t; val shadow = r.inShadow; val ahead = if (shadow) 3 else 12; var number = 0
         fun gone(o: Item) = broken[o]?.let { t - it < 14 } ?: false
-        /** [o] taken by the player on the lap they would be on when they get there. */
-        fun taken(o: Item) = me.touched[o.id] == floor((me.s + track.ahead(o.s, w)) / track.length).toInt() + 1
+        fun taken(o: Item) = taken(me, o)
         fun put(thing: Thing, p: V3, f: Track.Frame, sx: Double, sy: Double, sz: Double, yaw: Double, id: Int) { val c = cos(yaw); val s = sin(yaw); r.thing(meshes.getValue(thing), Mat4().basis((f.n * c + f.t * s) * sx, f.u * sy, (f.t * c - f.n * s) * sz, p), id) }
         track.obstaclesNear(w, 1, ahead) { o ->
             if (!gone(o)) {
@@ -296,6 +308,10 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             if (!gone(o) && !taken(o)) { val p = track.at(o.s, o.d, 0.0); if (shadow || r.visible(p, 3.0)) { number = (number + 7) % 60; put(Thing.CRATE, p, track.frame(o.s), 1.05, 1.05, 1.05, (o.index % 5 - 2) * 0.14, number) } }
         }
         track.cellsNear(w, 1, ahead - 2) { o -> if (!taken(o)) { val p = track.at(o.s, o.d, o.h + sin(t * 3 + o.s) * 0.18); if (shadow || r.visible(p, 2.0)) put(Thing.CELL, p, track.frame(o.s), 0.85, 0.85, 0.85, t * 2.6 + o.s * 0.1, 30) } }
+        race.powers?.let { l ->
+            for (o in track.boxes) { val ds = track.ahead(o.s, w); if (ds > -30 && ds < ahead * 40 && !taken(o)) { val p = track.at(o.s, o.d, 2.3 + sin(t * 2.6 + o.d) * 0.22); if (shadow || r.visible(p, 3.0)) put(if (o.gold) Thing.GOLD_BOX else Thing.BOX, p, track.frame(o.s), 1.6, 1.6, 1.6, t * 1.6 + o.index, 31) } }
+            for (m in l.mines) { val ds = track.ahead(m.s, w); if (ds > -30 && ds < ahead * 40) { val p = track.at(m.s, m.d, 0.1); if (shadow || r.visible(p, 3.0)) put(Thing.MINE, p, track.frame(m.s), 1.35, 1.35, 1.35, t * 0.8, 32) } }
+        }
         if (!shadow) for (a in wreckage) r.thing(meshes.getValue(a.thing), Mat4().translate(a.p.x, a.p.y, a.p.z).scale(a.size).rotate(a.rx, a.ry, 0.0), 40)
     }
 
@@ -309,6 +325,16 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 else if (cycle > 0.36) for (q in 0 until 2) r.fx.sprite(Shape.PUFF, p + V3(sin(t * 9 + q * 3) * 0.8, 0.4 + ((t * 3 + q * 0.5) % 1) * 1.4, cos(t * 7 + q) * 0.8), 0.5, light, 0.8, inked = true)
             }
         }
+    }
+
+    /** Harpoon cables, and rings on the road under boxes and mines. */
+    private fun items() {
+        val fx = r.fx; val t = race.t; val me = race.player ?: race.racers[0]; val w = track.wrap(me.s)
+        for (d in drawn) { val o = d.racer.hook ?: continue; val b = drawn[o.id]; if (b.pose == null || d.pose == null) continue
+            val from = d.at.mad(d.forward, d.shape.nose); val to = b.cockpit.mad(b.up, 0.2); fx.beam(Shape.SOLID, from, to, 0.2, 0.2, scenery.ink, 1.0); fx.beam(Shape.SOLID, from, to, 0.1, 0.1, V3(1.0, 0.85, 0.3), 1.0); fx.sprite(Shape.STAR, to, 1.1, V3(1.0, 0.95, 0.7), 1.0, inked = true, turn = t * 5)
+        }
+        for (o in track.boxes) { val ds = track.ahead(o.s, w); if (ds > 0 && ds < 420 && !taken(me, o)) { val p = track.at(o.s, o.d, 0.2); val c = if (o.gold) V3(1.0, 0.75, 0.15) else V3(0.25, 0.95, 0.9); val f = track.frame(o.s); fx.flat(Shape.RING, p, f.n * 2.6, f.t * 2.6, c, 0.8) } }
+        for (m in race.powers!!.mines) { val ds = track.ahead(m.s, w); if (ds > -20 && ds < 260) { val f = track.frame(m.s); val k = 2.4 + 0.7 * sin(t * 9); fx.flat(Shape.RING, track.at(m.s, m.d, 0.15), f.n * k, f.t * k, V3(1.0, 0.3, 0.3), 0.9); fx.sprite(Shape.GLOW, track.at(m.s, m.d, 1.0), 1.6 + sin(t * 9) * 0.5, V3(1.0, 0.3, 0.25), 0.8) } }
     }
 
     private fun effects(d: Drawn) {

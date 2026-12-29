@@ -75,7 +75,7 @@ class RoomTest {
         onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.set(h.rules.copy(laps = 1, rivals = 4)) }; wait("a new race to need a new yes") { !h.canStart && g.me?.ready == false && g.rules.laps == 1 }
         onUi { g.setReady(true) }; wait("ready again") { h.canStart }; onUi { h.start() }; wait("the start") { guestApp.setup != null }
         val a = hostApp.setup!!.entries!!; val b = guestApp.setup!!.entries!!; assertEquals(6, b.size); assertEquals(a.map { it.name }, b.map { it.name }); assertTrue(h.waiting()); g.loaded(); wait("everyone to load") { !h.waiting() }
-        g.sendHands(Input().apply { steer = -0.5; boost = true }); wait("the guest's hands") { h.hands(g.myId)?.let { it.steer == -0.5 && it.boost && !it.drift } == true }
+        g.sendHands(Input().apply { steer = -0.5; boost = true; item = true }); wait("the guest's hands") { h.hands(g.myId)?.let { it.steer == -0.5 && it.boost && it.item && !it.drift } == true }
         val race = Race(Track(hostApp.setup!!.course), a.map { it.racer(it.netId == "host") }, RaceRules()); onUi { h.finish(race) }; wait("the results") { guestApp.results?.size == 6 }; assertNotNull(guestApp.results!!.firstOrNull { it.netId == g.myId }); assertFalse(onUi { h.racing || g.racing || h.canStart })
     }
 

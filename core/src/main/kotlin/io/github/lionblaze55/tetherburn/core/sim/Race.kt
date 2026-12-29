@@ -31,6 +31,8 @@ enum class Event {
     /** Hit a wall [how hard]. */ WALL, SCRAPE, /** Hit an obstacle. */ HIT, /** Went through one in a Tetherburn. */ SMASH,
     PAD, FIX, CELL, CRATE, /** Near miss [chain so far]. */ NEAR, JUMP, /** [seconds in the air] */ LAND,
     BLOWUP, /** The first racer wrecked the other. */ TAKEDOWN, RAM, BUMP,
+    /** Drove into an item box. */ BOX, /** Used an item [which one, as a [Power]'s number], on the other if it was a harpoon. */ USE,
+    /** Ran over the other's mine [1, or 0 if it did nothing]. */ MINED, /** Off the other's harpoon [1 if it was shaken off]. */ UNHOOKED,
 }
 
 fun interface RaceListener { fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) }
@@ -46,6 +48,8 @@ class RaceRules(
     val untilAllFinish: Boolean = false,
     /** Rivals ease off when far ahead and push when far behind. */
     val rubberBand: Boolean = true,
+    /** Item boxes on the course (Powers.kt). */
+    val items: Boolean = false,
 )
 
 class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, private val random: () -> Double = { Math.random() }, var listener: RaceListener = RaceListener { _, _, _, _, _ -> }) {
@@ -60,6 +64,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     val order = racers.toMutableList()
     /** Who wrecked whom. */
     val wrecks = ArrayList<Pair<Racer, Racer>>()
+    /** Null when items are off. */
+    val powers = if (rules.items) Powers(this, random) else null
     private var finishers = 0
     private var firstHumanT = -1.0
 
@@ -74,7 +80,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         }
     }
 
-    private fun tell(e: Event, r: Racer? = null, value: Double = 0.0, other: Racer? = null, item: Item? = null) = listener.on(e, r, other, item, value)
+    internal fun tell(e: Event, r: Racer? = null, value: Double = 0.0, other: Racer? = null, item: Item? = null) = listener.on(e, r, other, item, value)
 
     fun step(dt: Double = STEP) {
         val before = t; t += dt
@@ -105,7 +111,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (!go || t < knockoutAt) return
         val left = order.filter { !it.out && !it.gone }; if (left.size <= 1) return
         knockoutAt = t + KNOCKOUT_EVERY
-        val last = left.last(); last.out = true; last.finishPlace = left.size; last.finishTime = t; last.respawn = 1e9; last.v = 0.0; tell(Event.OUT, last)
+        val last = left.last(); last.out = true; last.hook = null; last.finishPlace = left.size; last.finishTime = t; last.respawn = 1e9; last.v = 0.0; tell(Event.OUT, last)
         if (left.size == 2) { val w = left[0]; w.finished = true; w.finishPlace = 1; w.finishTime = t; tell(Event.FINISH, w) }
     }
 
@@ -168,20 +174,24 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         var cellAt = 0.0; var cellD = 0.0
         track.cellsNear(w, 0, 2) { c -> val ds = track.ahead(c.s, w); if (ds > 8 && ds < r.v * 0.8 && abs(c.d - r.d) < 7 && (cellAt == 0.0 || ds < cellAt)) { cellAt = ds; cellD = c.d } }
         if (cellAt > 0 && r.skill > 0.8) target = lerp(target, cellD, 0.6)
+        if (powers != null) { target = powers.steer(r, target); r.input.item = powers.wants(r, dt) }
         // steer round what is on the floor
         var dodgeAt = NONE; var dodgeD = 0.0
+        fun avoid(ds: Double, eta: Double, od: Double, size: Double) {
+            val gap = size + r.stats.halfWidth + 1.5 + (1 - r.skill) * 1.5; val here = r.d + r.slideV * min(eta, 0.35)
+            if (abs(target - od) < gap || (ds < r.v * 0.6 && abs(here - od) < gap)) {
+                var side = if ((if (abs(here - od) > 1) here else target) >= od) 1 else -1
+                if (abs(od + side * gap) > edge + 0.6) side = -side
+                if (dodgeAt == NONE || ds < dodgeAt) { dodgeAt = ds; dodgeD = od + side * (gap + 0.6) }
+            }
+        }
         track.obstaclesNear(w, 0, 4) { o ->
             val ds = track.ahead(o.s, w); val eta = ds / max(30.0, r.v)
             val quiet = o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0 && o.erupting(t + eta + 0.15) == 0.0
-            if (ds >= -1 && ds <= r.v * 1.45 + 16 && !quiet && !(dodgeAt != NONE && ds > dodgeAt + 18)) {
-                val od = o.dAt(t + eta); val gap = o.r + r.stats.halfWidth + 1.5 + (1 - r.skill) * 1.5; val here = r.d + r.slideV * min(eta, 0.35)
-                if (abs(target - od) < gap || (ds < r.v * 0.6 && abs(here - od) < gap)) {
-                    var side = if ((if (abs(here - od) > 1) here else target) >= od) 1 else -1
-                    if (abs(od + side * gap) > edge + 0.6) side = -side
-                    if (dodgeAt == NONE || ds < dodgeAt) { dodgeAt = ds; dodgeD = od + side * (gap + 0.6) }
-                }
-            }
+            if (ds >= -1 && ds <= r.v * 1.45 + 16 && !quiet && !(dodgeAt != NONE && ds > dodgeAt + 18)) avoid(ds, eta, o.dAt(t + eta), o.r)
         }
+        // mines are small: the better the driver, the sooner it sees one
+        powers?.mines?.forEach { m -> val ds = track.ahead(m.s, w); if (ds > 0 && ds < r.v * lerp(0.1, 1.0, clamp((r.skill - 0.75) / 0.25, 0.0, 1.0)) && ds < dodgeAt) avoid(ds, ds / max(30.0, r.v), m.d, Powers.MINE_SIZE) }
         val dodging = dodgeAt != NONE
         if (dodging) target = dodgeD
         // pick a lane at a fork and stay in it
@@ -208,7 +218,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     // --- one racer, one step ---
 
-    private fun gain(r: Racer, x: Double) { if (r.tetherburn <= 0 && !r.finished) r.burn = min(1.0, r.burn + x * r.stats.burnGain) }
+    internal fun gain(r: Racer, x: Double) { if (r.tetherburn <= 0 && !r.finished) r.burn = min(1.0, r.burn + x * r.stats.burnGain) }
     private fun link(r: Racer) { r.chain++; r.chainT = 3.2; r.maxChain = max(r.maxChain, r.chain) }
 
     fun stepRacer(r: Racer, dt: Double = STEP) {
@@ -245,8 +255,9 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (r.pad > 0) { r.pad -= dt; top *= 1.24 }
         r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < 44 && abs(it.d - r.d) < 4.5 }
         if (r.drafting) { top *= 1.05; gain(r, 0.05 * dt) }
+        if (powers != null) { if (r.hook != null) top *= 1.2; if (powers.hookedBy(r) != null) top *= 0.88 }
         if (r.finished) top = st.top * 0.7
-        val pull = st.accel * (if (r.tetherburn > 0) 3.0 else if (r.boosting || r.kick > 0 || r.pad > 0) 2.1 else 1.0)
+        val pull = st.accel * (if (r.tetherburn > 0) 3.0 else if (r.boosting || r.kick > 0 || r.pad > 0) 2.1 else if (r.hook != null) 1.8 else 1.0)
         if (r.v < top) r.v += pull * min(1.0, 1.25 - r.v / top) * dt else r.v -= (r.v - top) * 0.95 * dt
 
         // --- steering and drifting ---
@@ -267,7 +278,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.yaw += (r.drive + lean - r.yaw) * min(1.0, dt * (if (r.drift != 0.0) 7 else 11))
         val dd = r.v * sin(r.drive); r.s += ds * dt; r.d += dd * dt; r.slideV = dd
 
-        walls(r); floor(r)
+        walls(r); floor(r); powers?.step(r, dt)
         if (r.safeT > 3.2 && r.hp < 1) r.hp = min(1.0, r.hp + st.repairRate * dt)
         settle(r, dt, ds)
         if (!rules.remote) countLap(r)
@@ -292,7 +303,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.y = track.heightAt(r.s, r.d) + 2; tell(Event.RESPAWN, r)
     }
 
-    private fun endDrift(r: Racer, reward: Boolean) {
+    internal fun endDrift(r: Racer, reward: Boolean) {
         val tier = r.tier; r.drift = 0.0; r.charge = 0.0; r.tier = 0
         if (reward && tier > 0) { r.kick = max(r.kick, DRIFT_KICK[tier - 1]); gain(r, DRIFT_BURN[tier - 1]); r.drifts++; link(r); tell(Event.KICK, r, tier.toDouble()) }
     }
@@ -332,7 +343,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     }
 
     /** True the first time this lap that [r] touches [o]. */
-    private fun fresh(r: Racer, o: Item) = r.touched[o.id] != lapNow(r)
+    internal fun fresh(r: Racer, o: Item) = r.touched[o.id] != lapNow(r)
     private fun touch(r: Racer, o: Item) { r.touched[o.id] = lapNow(r) }
     private fun lapNow(r: Racer) = floor(r.s / track.length).toInt() + 1
 
@@ -353,6 +364,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         track.cratesNear(w) { c ->
             if (abs(track.ahead(c.s, w)) < 2.6 && abs(c.d - r.d) < st.halfWidth + 1.1 && h < 4 && fresh(r, c)) { touch(r, c); gain(r, 0.03); tell(Event.CRATE, r, item = c) }
         }
+        if (powers != null && h < 5) for (b in track.boxes) if (abs(track.ahead(b.s, w)) < 3 && abs(b.d - r.d) < st.halfWidth + 1.9 && fresh(r, b)) { touch(r, b); powers.open(r, b) }
     }
 
     /** [r] is [ds] metres short of [o]: hit it, smash it, or shave past it. */
@@ -390,7 +402,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     // --- damage ---
 
-    private fun hurt(r: Racer, amount: Double, by: Racer? = null) {
+    internal fun hurt(r: Racer, amount: Double, by: Racer? = null) {
         if (rules.remote || r.respawn > 0 || r.shield > 0 || r.tetherburn > 0 || r.finished || r.out) return
         r.damageTaken += amount; r.safeT = 0.0; if (by != null) { r.attacker = by; r.attackedAt = t }
         r.hp -= amount; if (r.hp <= 0) wreck(r)
@@ -398,7 +410,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     private fun wreck(r: Racer) {
         if (r.respawn > 0) return
-        r.hp = 0.0; r.respawn = 1.7; r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15, r.burn * 0.6); tell(Event.BLOWUP, r)
+        r.hp = 0.0; r.hook = null; r.respawn = 1.7; r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15, r.burn * 0.6); tell(Event.BLOWUP, r)
         val by = r.attacker; if (by != null && t - r.attackedAt < 3.5) { by.takedowns++; gain(by, 0.35); link(by); wrecks += by to r; tell(Event.TAKEDOWN, by, other = r) }
     }
 

@@ -14,6 +14,8 @@ class Input {
     @JvmField var steer = 0.0
     @JvmField var drift = false
     @JvmField var boost = false
+    /** Using the item in hand. */
+    @JvmField var item = false
 }
 
 /**
@@ -79,6 +81,15 @@ class Racer(
     /** Seconds since last taking damage. */
     @JvmField var safeT = 0.0
 
+    // --- items, in races that have them ---
+    @JvmField var power: Power? = null
+    /** Who this racer has harpooned, for how many more seconds, and how much they have pulled at it. */
+    @JvmField var hook: Racer? = null
+    @JvmField var hookT = 0.0
+    @JvmField var strain = 0.0
+    /** Seconds until items can be used on this racer again. */
+    @JvmField var itemT = 0.0
+
     // --- the race so far ---
     @JvmField var lap = 0
     @JvmField var place = 0
@@ -107,6 +118,7 @@ class Racer(
     internal var passedAt = -9.0
     internal var bumpedAt = 0.0
     internal var held = false
+    internal var itemHeld = false
     internal var launchReady = true
     /** The lap each item on the course was last touched on, by its id. */
     internal var touched = IntArray(0)
@@ -118,4 +130,7 @@ class Racer(
     internal var aiSpeed = 1.0
     internal var aiSaving = false
     internal var aiLane = 1
+    /** Seconds it has had its item, and how long it waits before using one. */
+    internal var aiHold = 0.0
+    internal var aiUseAt = 0.0
 }

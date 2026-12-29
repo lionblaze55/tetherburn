@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.1.0
+
+- **Items**, a new option for quick races and rooms. Drive into a box to pick one up: a Burn cell, an
+  Overcharge, a harpoon, a patch kit or a mine. The front of the race mostly gets ones to defend with and
+  the back gets ones to catch up with. Rivals use them too.
+- Use an item with the round button above Boost, with E on a keyboard, or with Y or the left bumper on a
+  controller.
+- Items are off unless you turn them on, and never appear in the story, the career or time trials. Racing
+  without them is exactly as it was.
+
 ## 5.0.0
 
 Tetherburn is now a native game, written from scratch in Kotlin, for Android and for Linux. It plays

@@ -171,7 +171,13 @@ private val CONTAINERS = listOf(V3(0.78, 0.36, 0.2), V3(0.25, 0.55, 0.58), V3(0.
 private val JUNK = listOf(V3(0.7, 0.38, 0.24), V3(0.4, 0.42, 0.5), V3(0.85, 0.68, 0.28), V3(0.3, 0.5, 0.52))
 
 /** Things on the road that move or break. They are drawn one at a time, each where it is now. */
-enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** The paddock's own scenery. */ PADDOCK, PODIUM }
+enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** Item boxes, plain and gold. */ BOX, GOLD_BOX, MINE, /** The paddock's own scenery. */ PADDOCK, PODIUM }
+
+/** An item box: a glowing drum between two [caps]. Few parts, so it still reads from far off. */
+private fun WorldMesh.box(caps: V3, light: V3) {
+    paint(light, PLAIN, 106, glow = 1.0); column(V3(0.0, -0.6, 0.0), 0.0 to 0.8, 1.2 to 0.8, n = 8)
+    paint(caps, PLAIN, 107, glow = 0.35); for (y in doubleArrayOf(-1.05, 0.4)) column(V3(0.0, y, 0.0), 0.0 to 0.86, 0.16 to 1.0, 0.5 to 1.0, 0.65 to 0.86, n = 8)
+}
 
 /** Every loose thing, in the colours of [b]. */
 fun things(b: Scenery): Map<Thing, WorldMesh> {
@@ -202,6 +208,12 @@ fun things(b: Scenery): Map<Thing, WorldMesh> {
         Thing.CELL to make {
             paint(V3(1.0, 0.86, 0.2), CRYSTAL, 102, glow = 0.8); column(up(-0.95), 0.0 to 0.05, 0.95 to 0.72, 1.9 to 0.05, n = 6)
             paint(V3(1.0, 1.0, 0.92), PLAIN, 103, glow = 1.0); column(up(-0.45), 0.0 to 0.04, 0.45 to 0.76, 0.9 to 0.04, n = 6, yaw = 0.52)
+        },
+        Thing.BOX to make { box(V3(0.16, 0.86, 0.82), V3(0.92, 1.0, 0.96)) }, Thing.GOLD_BOX to make { box(V3(1.0, 0.7, 0.1), V3(1.0, 0.97, 0.75)) },
+        Thing.MINE to make {
+            paint(V3(0.26, 0.2, 0.34), METAL, 110); column(up(0.0), 0.0 to 1.0, 0.3 to 1.0, 0.55 to 0.6, n = 8); paint(V3(1.0, 0.8, 0.2), PLAIN, 111); column(up(0.16), 0.0 to 1.06, 0.12 to 1.06, n = 8)
+            for (q in 0 until 8) { val a = q / 8.0 * TAU; val d = V3(cos(a), 0.35, sin(a)); paint(V3(0.85, 0.85, 0.92), METAL, 112); tube(up(0.2).mad(d, 0.85), up(0.2).mad(d, 1.45), 0.13, 0.01, 5) }
+            paint(V3(1.0, 0.25, 0.25), PLAIN, 113, glow = 1.0); blob(up(0.6), 0.36, 0.34, 0.36, 8, 5)
         },
         Thing.VENT to make {
             val hot = b.liquid?.kind == Liquid.Kind.LAVA; paint(b.wall, ROCK, 104); column(up(-0.2), 0.0 to 1.25, 0.45 to 0.85, n = 8)

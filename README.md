@@ -15,6 +15,7 @@ engines, around twelve courses full of rock, ice, lava and other racers.
   at once in a Tetherburn that goes straight through things.
 - **Wreck your rivals.** Swerve into them hard enough and they come apart. They'll try the same.
 - **Twelve courses**, each drivable in reverse, with races, knockouts and time trials against your own ghost.
+- **Items**, if you want them: harpoons, mines, patch kits and Burn, in quick races and rooms.
 - **A story** in twelve chapters, with a choice that changes how it ends.
 - **A career you can lose:** entry fees, repairs, worn parts, bets, pink slips and a loan office that takes
   your engines.

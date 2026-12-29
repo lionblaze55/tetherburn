@@ -35,9 +35,11 @@ class SoundTest {
     }
 
     @Test fun effectsMatchTheOriginal() {
-        val all = Json.parseToJsonElement(javaClass.getResource("/original/sounds.json")!!.readText()).obj!!; assertEquals(all.size, Effect.entries.size)
+        val all = Json.parseToJsonElement(javaClass.getResource("/original/sounds.json")!!.readText()).obj!!; assertTrue(Effect.entries.map { it.name.lowercase() }.containsAll(all.keys))
         for (e in Effect.entries) {
-            val o = all[e.name.lowercase()].obj!!; val b = e.render(o["take"].int!!); assertEquals(e.name, o["length"].int, b.size)
+            // the ones added since have nothing to match
+            val o = all[e.name.lowercase()].obj; if (o == null) { val b = e.render(0); assertTrue("$e", b.all { it.isFinite() && abs(it) <= 1f } && b.any { abs(it) > 0.2f }); save(e.name.lowercase(), b, Effect.RATE, 1); continue }
+            val b = e.render(o["take"].int!!); assertEquals(e.name, o["length"].int, b.size)
             assertEquals("$e energy", o["energy"].num!!, b.sumOf { it.toDouble() * it }, 0.02 + o["energy"].num!! * 1e-3); val step = max(1, b.size / 60)
             o["at"].list.forEachIndexed { i, v -> assertEquals("$e at $i", v.num!!, b[i * step].toDouble(), 2e-3) }; save(e.name.lowercase(), b, Effect.RATE, 1)
         }

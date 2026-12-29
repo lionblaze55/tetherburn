@@ -11,6 +11,8 @@ import io.github.lionblaze55.tetherburn.core.save.num
 import io.github.lionblaze55.tetherburn.core.save.text
 import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Item
+import io.github.lionblaze55.tetherburn.core.sim.Mine
+import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
 import io.github.lionblaze55.tetherburn.core.sim.Racer
@@ -41,11 +43,13 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
     fun hear(o: JsonObject, now: Double) {
         val rows = o["r"].list.map { r -> r.list.map { it.num ?: 0.0 }.toDoubleArray() }; if (rows.size != race.racers.size || rows.any { it.size < ROW }) return
         shots += Shot(o["t"].num ?: return, now, rows); if (shots.size > 30) shots.removeAt(0); o["e"].list.forEach(::replay)
+        race.powers?.mines?.let { l -> l.clear(); o["m"].list.forEach { m -> l += Mine(m.list.getOrNull(0).num ?: 0.0, m.list.getOrNull(1).num ?: 0.0, null, race.t) } }
     }
 
     private fun replay(o: JsonElement) {
         val l = o.list; val e = Event.entries.firstOrNull { it.name == l.getOrNull(0).text } ?: return; val r = race.racers.getOrNull(l.getOrNull(1).int ?: -1); if (r === me && e in MINE) return
-        listener.on(e, r, race.racers.getOrNull(l.getOrNull(2).int ?: -1), race.track.items.getOrNull(l.getOrNull(3).int ?: -1), l.getOrNull(4).num ?: 0.0)
+        val x = l.getOrNull(4).num ?: 0.0; if (r === me) race.powers?.let { p -> if (e == Event.USE) p.feel(r, Power.entries[x.toInt()]) else if (e == Event.MINED && x > 0) p.jolt(r) }
+        listener.on(e, r, race.racers.getOrNull(l.getOrNull(2).int ?: -1), race.track.items.getOrNull(l.getOrNull(3).int ?: -1), x)
     }
 
     /** Moves everyone [dt] on. [trip] is how long a message takes to get there and back. */
@@ -67,6 +71,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
     /** What only the host decides. */
     private fun keepUp(r: Racer, now: DoubleArray) {
         val f = now[10].toInt(); r.hp = now[7]; r.lap = now[11].toInt(); r.place = now[12].toInt(); r.takedowns = now[13].toInt(); r.finishPlace = now[15].toInt(); r.finishTime = now[16]; r.blowups = now[17].toInt(); r.finished = Flag.FINISHED on f; r.gone = Flag.GONE on f
+        r.power = Power.entries.getOrNull(now[19].toInt() - 1); r.hook = race.racers.getOrNull(now[20].toInt() - 1)
     }
 
     private fun drive(host: DoubleArray, late: Double, dt: Double) {
@@ -82,13 +87,13 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
     companion object {
         /** How far in the past the others are shown, in seconds. */
         private const val BEHIND = 0.11
-        private const val ROW = 19
+        private const val ROW = 21
         /** What a guest feels at once on their own pod, without waiting for the host. */
         private val MINE = setOf(
-            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT,
+            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT, Event.BOX,
         )
         /** Too small to be worth telling everyone about. */
-        private val SMALL = setOf(Event.SCRAPE, Event.CELL, Event.CRATE, Event.NEAR, Event.TIER, Event.DRIFT, Event.TETHERBURN_END, Event.GO)
+        private val SMALL = setOf(Event.SCRAPE, Event.CELL, Event.CRATE, Event.NEAR, Event.TIER, Event.DRIFT, Event.TETHERBURN_END, Event.GO, Event.BOX)
 
         /** An event for the next [snapshot], or null if guests don't need it. */
         fun event(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double): JsonArray? = if (e in SMALL) null else buildJsonArray { add(JsonPrimitive(e.name)); add(JsonPrimitive(r?.id ?: -1)); add(JsonPrimitive(other?.id ?: -1)); add(JsonPrimitive(item?.id ?: -1)); add(JsonPrimitive(value)) }

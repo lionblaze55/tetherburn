@@ -31,26 +31,33 @@ import kotlin.math.abs
 import kotlin.math.max
 
 class MirrorTest {
-    @Test fun aGuestSeesTheSameRace() {
+    @Test fun aGuestSeesTheSameRace() = race(false)
+    @Test fun aGuestSeesTheSameItems() = race(true)
+
+    private fun race(items: Boolean) {
         val people = listOf(Member("host", Pilot("Hana"), Build(), host = true), Member("p1", Pilot("Gus"), Build(), mapOf("engine:scrapjet" to 2)))
         val grid = RoomRules(rivals = 7).grid(people, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
         val track = Track(Course.ALL[0]); val news = ArrayList<JsonElement>()
-        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
-        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true)); val heard = ArrayList<Event>(); val mirror = Mirror(guest, RaceListener { e, _, _, _, _ -> heard += e })
+        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
+        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items)); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
         host.racers.zip(guest.racers).forEach { (a, b) -> assertEquals(a.stats.top, b.stats.top, 1e-9); assertEquals(a.name, b.name) }
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)
         // 40 ms each way, give or take 15
-        val down = ArrayDeque<Pair<Double, JsonObject>>(); val up = ArrayDeque<Pair<Double, Triple<Double, Boolean, Boolean>>>(); var now = 0.0; var worst = 0.0; var total = 0.0; var n = 0; var step = 0
+        val down = ArrayDeque<Pair<Double, JsonObject>>(); val up = ArrayDeque<Pair<Double, Input>>(); var now = 0.0; var worst = 0.0; var total = 0.0; var n = 0; var step = 0
         fun drive(race: Race, i: Int, into: Input) { val r = race.racers[i]; r.ai = true; race.think(r); r.ai = false; if (r.input !== into) error("") }
         while (host.t < 45) {
-            drive(host, 6, hana.input); while (up.isNotEmpty() && up.first().first <= now) { val (s, b, d) = up.removeAt(0).second; gus.input.steer = s; gus.input.boost = b; gus.input.drift = d }
+            drive(host, 6, hana.input); while (up.isNotEmpty() && up.first().first <= now) { val i = up.removeAt(0).second; gus.input.steer = i.steer; gus.input.boost = i.boost; gus.input.drift = i.drift; gus.input.item = i.item }
             host.step(); if (++step % 3 == 0) { down += (now + hands.range(0.025, 0.055)) to Json.parseToJsonElement(snapshot(host, news).toString()).obj!!; news.clear() }
             now += STEP; while (down.isNotEmpty() && down.first().first <= now) mirror.hear(down.removeAt(0).second, now)
-            drive(guest, 7, me.input); mirror.frame(STEP, now, 0.08); up += (now + hands.range(0.025, 0.055)) to Triple(me.input.steer, me.input.boost, me.input.drift)
+            drive(guest, 7, me.input); mirror.frame(STEP, now, 0.08); up += (now + hands.range(0.025, 0.055)) to Input().apply { steer = me.input.steer; boost = me.input.boost; drift = me.input.drift; item = me.input.item }
             if (host.t > 1 && gus.respawn <= 0 && me.respawn <= 0) { val off = abs(me.s - gus.s) + abs(me.d - gus.d); worst = max(worst, off); total += off; n++ }
             // everyone else is where the host had them a moment ago
             if (host.t > 1) for (i in 0..6) { val a = host.racers[i]; if (a.respawn <= 0 && guest.racers[i].respawn <= 0) assertTrue("${a.name} ${a.s} ${guest.racers[i].s}", a.s - guest.racers[i].s in -60.0..60.0) }
+        }
+        if (items) {
+            assertTrue(heard.containsAll(listOf(Event.BOX, Event.USE, Event.MINED))); assertTrue("the guest used some of its own", used > 0); assertEquals(host.racers.map { it.power }, guest.racers.map { it.power })
+            assertEquals(host.powers!!.mines.size, guest.powers!!.mines.size); assertEquals(host.racers.map { it.hook?.id }, guest.racers.map { it.hook?.id })
         }
         println("a guest's own pod is %.1f m from where the host has it, %.0f m at worst".format(total / n, worst))
         assertTrue(total / n < 9); assertTrue(worst < 60); assertEquals(1, heard.count { it == Event.GO }); assertTrue(heard.count { it == Event.BLOWUP } >= host.racers.sumOf { it.blowups } - 1)

@@ -32,6 +32,9 @@ on that release or newer.
   scenery, and twelve whole races, step by step.
 - **CareerTest** does the same for money, wear, bets, debt and who turns up on the grid, and loads an old
   backup.
+- **ItemsTest** checks where item boxes stand, what each item does and what it's worth in seconds, and runs
+  the same races with items off and on to see that the best driver wins about as often. After changing an
+  item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
 - **SoundTest** compares every effect with the original's, and drives the mixer hard to check it never clips.
 - **MirrorTest** runs a host and a guest side by side with a slow network between them.
 

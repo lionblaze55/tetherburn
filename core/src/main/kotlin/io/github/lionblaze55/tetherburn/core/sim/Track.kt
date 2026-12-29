@@ -38,6 +38,8 @@ sealed class Item(@JvmField var s: Double, @JvmField val d: Double) {
 /** [h] is how far off the ground it floats. */
 class Cell(s: Double, d: Double, @JvmField val h: Double) : Item(s, d)
 class Crate(s: Double, d: Double) : Item(s, d)
+/** Holds an item, in races that have them. A [gold] one is somewhere risky and always holds a Burn cell. */
+class Box(s: Double, d: Double, @JvmField val gold: Boolean) : Item(s, d)
 /** A strip to drive over. [w] is half its width. A [boost] pad speeds you up; the other kind mends the hull. */
 class Pad(s: Double, d: Double, @JvmField val w: Double, @JvmField val boost: Boolean) : Item(s, d)
 
@@ -96,6 +98,7 @@ class Track(val course: Course, val reverse: Boolean = false) {
     val pads = ArrayList<Pad>()
     val cells = ArrayList<Cell>()
     val crates = ArrayList<Crate>()
+    val boxes = ArrayList<Box>()
     val islands = ArrayList<Island>()
     val tunnels = ArrayList<Span>()
     val gaps = ArrayList<Span>()
@@ -216,7 +219,21 @@ class Track(val course: Course, val reverse: Boolean = false) {
             l.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = all.size; all += o; out[floor(o.s / 40).toInt() % buckets] += o }
             @Suppress("UNCHECKED_CAST") return out as Array<List<T>>
         }
-        obstaclesNear = bucket(obstacles); padsNear = bucket(pads); cellsNear = bucket(cells); cratesNear = bucket(crates); items = all
+        obstaclesNear = bucket(obstacles); padsNear = bucket(pads); cellsNear = bucket(cells); cratesNear = bucket(crates)
+        placeBoxes(); boxes.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = all.size; all += o }; items = all
+    }
+
+    /** Two rows of boxes a lap, wherever the road is straight and clear, and a gold one in the tight lane of a fork or right beside a rock. */
+    private fun placeBoxes() {
+        fun clear(s: Double) = gapAt(s) == null && gapAt(s + 25) == null && gapAt(s - 25) == null && island(s) == null && !inTunnel(s) && (obstacles + pads + crates).none { abs(ahead(it.s, s)) < 16 }
+        for (third in 1..2) {
+            val want = length * third / 3
+            val s = (-20..20).map { want + it * 12.0 }.minByOrNull { (if (clear(it)) 0.0 else 1e4) + (0..5).maxOf { q -> abs(bendAt(it - q * 10)) } * 2e4 + abs(it - want) }!!; val hw = halfAt(s)
+            for (x in doubleArrayOf(-0.66, -0.22, 0.22, 0.66)) boxes += Box(s, x * hw, false)
+        }
+        val fork = islands.firstOrNull(); val rock = obstacles.filter { it.kind == Obstacle.Kind.ROCK || it.kind == Obstacle.Kind.PILLAR }.minByOrNull { abs(it.s - length * 0.85) + (if (island(it.s) != null) 1e4 else 0.0) }
+        if (fork != null) boxes += Box(fork.to - (fork.to - fork.from) * 0.3, pads.first { it.boost && it.s > fork.from && it.s < fork.to }.d, true)
+        else if (rock != null) boxes += Box(rock.s, rock.d - (if (rock.d > 0) 1 else -1) * (rock.r + 3.4), true)
     }
 
     private fun rock(s: Double, d: Double, r: Double) { obstacles += Obstacle(Obstacle.Kind.ROCK, s, d, r, r * 1.5) }

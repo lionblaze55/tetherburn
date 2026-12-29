@@ -1,0 +1,134 @@
+/*
+ * Items, for races that have them on: what the boxes hold, what each item does, and how rivals use
+ * them. Race calls in here a few times a step and skips it all when items are off.
+ *
+ * Fair play: no item takes more than a third of a hull or stops anyone dead, nobody can be picked on
+ * again for a moment after being hit, and a Tetherburn or a shield shrugs everything off.
+ */
+package io.github.lionblaze55.tetherburn.core.sim
+
+import io.github.lionblaze55.tetherburn.core.util.lerp
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/** An item. [first] and [last] are how likely a box is to hold it for whoever is in first and last place; below 0 is never. */
+enum class Power(val label: String, internal val first: Double, internal val last: Double) {
+    /** Fills half the Burn bar. */ CELL("Burn cell", 10.0, 25.0), /** Fills all of it, so it is a Tetherburn waiting to happen. */ OVERCHARGE("Overcharge", -20.0, 40.0),
+    /** Mends some hull and shields for a moment. */ PATCH("Patch kit", 45.0, 5.0),
+    /** Dropped behind for someone to hit. */ MINE("Mine", 45.0, 10.0),
+    /** Hooks the pod in front: it is held back, and you are pulled along and flung past it. */ HARPOON("Harpoon", 0.0, 30.0),
+}
+
+/** A mine lying at [s], [d], dropped by [owner] at race time [since]. */
+class Mine(@JvmField val s: Double, @JvmField val d: Double, val owner: Racer?, @JvmField val since: Double)
+
+class Powers(private val race: Race, private val random: () -> Double) {
+    private val track = race.track
+    val mines = ArrayList<Mine>()
+
+    /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
+    fun target(r: Racer): Racer? = race.racers.filter { it !== r && fairGame(it) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
+    private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && r.shield <= 0 && r.tetherburn <= 0
+    private fun playing(r: Racer) = r.respawn <= 0 && !r.finished && !r.out && !r.gone
+
+    /** [r] drove into [box]. With an item already in hand it is only worth a little Burn. */
+    fun open(r: Racer, box: Box) {
+        race.tell(Event.BOX, r, item = box); if (r.power != null) { race.gain(r, 0.05); return }
+        if (race.rules.remote) return
+        r.power = if (box.gold) Power.CELL else roll(r); r.aiHold = 0.0; r.aiUseAt = 0.6 + random() * 2.5
+    }
+
+    private fun roll(r: Racer): Power {
+        val back = (r.place - 1.0) / max(1, race.racers.count { !it.out && !it.gone } - 1)
+        fun odds(p: Power) = max(0.0, lerp(p.first, p.last, min(1.0, back)))
+        var x = random() * Power.entries.sumOf(::odds); return Power.entries.firstOrNull { x -= odds(it); x < 0 } ?: Power.PATCH
+    }
+
+    /** One step for [r]: using what it holds, the pull of a harpoon, and mines. The host does all this in a room. */
+    fun step(r: Racer, dt: Double) {
+        r.itemT = max(0.0, r.itemT - dt); val pressed = r.input.item && !r.itemHeld; r.itemHeld = r.input.item
+        if (race.rules.remote) return
+        if (!playing(r)) { r.hook = null; if (r.finished) r.power = null; return }
+        if (pressed) use(r); r.hook?.let { reel(r, it, dt) }
+        val w = track.wrap(r.s); val low = r.y - track.heightAt(r.s, r.d) < 4
+        if (low) mines.firstOrNull { abs(track.ahead(it.s, w)) < 2.6 && abs(it.d - r.d) < r.stats.halfWidth * 0.7 + MINE_SIZE && (it.owner !== r || race.t - it.since > 2) && r.itemT <= 0 }?.let { mines -= it; hit(r, it) }
+    }
+
+    private fun use(r: Racer) {
+        val p = r.power ?: return
+        when (p) {
+            Power.CELL, Power.OVERCHARGE -> if (r.tetherburn > 0) return
+            Power.MINE -> { if (track.gapAt(r.s - BEHIND) != null) return; mines += Mine(track.wrap(r.s - BEHIND), r.d, r, race.t); if (mines.size > MOST_MINES) mines.removeAt(0) }
+            Power.HARPOON -> { val o = target(r) ?: return; r.hook = o; r.hookT = HOOK_TIME; r.strain = 0.0 }
+            Power.PATCH -> {}
+        }
+        r.power = null; feel(r, p); race.tell(Event.USE, r, p.ordinal.toDouble(), r.hook)
+    }
+
+    /** What an item does to the pod that uses it. A guest does this too when the host says it was used. */
+    fun feel(r: Racer, p: Power) {
+        if (p == Power.CELL) r.burn = min(1.0, r.burn + 0.5)
+        if (p == Power.OVERCHARGE) r.burn = 1.0
+        if (p == Power.PATCH) { r.hp = min(1.0, r.hp + 0.35); r.shield = max(r.shield, 2.0) }
+    }
+
+    /** [r] ran over [m]. */
+    private fun hit(r: Racer, m: Mine) {
+        val hurt = r.tetherburn <= 0 && r.shield <= 0; race.tell(Event.MINED, r, if (hurt) 1.0 else 0.0, m.owner); if (!hurt) return
+        jolt(r); r.itemT = SAFE; if (race.rules.fights) race.hurt(r, min(0.33, 0.25 * r.stats.armorMul), m.owner.takeIf { it !== r })
+    }
+
+    /** What a mine does to how a pod drives. */
+    fun jolt(r: Racer) { r.v *= 0.5; r.chain = 0; race.endDrift(r, false) }
+
+    /** Keeps the line between [r] and [o] tight until time is up, [o] shakes it off, or [r] has caught up. */
+    private fun reel(r: Racer, o: Racer, dt: Double) {
+        r.hookT -= dt; if (o.drift != 0.0 || abs(o.slideV) > SWERVE) r.strain += dt
+        val caught = o.s - r.s < NEAR; val snapped = r.strain > STRAIN || o.shield > 0 || o.tetherburn > 0 || o.s - r.s > REACH * 1.4
+        if (r.hookT > 0 && !caught && !snapped && playing(o)) return
+        r.hook = null; o.itemT = SAFE; if (caught) r.kick = max(r.kick, 0.8); race.tell(Event.UNHOOKED, o, if (snapped) 1.0 else 0.0, r)
+    }
+
+    fun hookedBy(r: Racer): Racer? { for (i in race.racers.indices) if (race.racers[i].hook === r) return race.racers[i]; return null }
+
+    // --- what rivals do ---
+
+    /** Whether the driver of [r] uses what it holds now. They take a moment to react, and don't hold on for ever. */
+    fun wants(r: Racer, dt: Double): Boolean {
+        val p = r.power ?: return false; r.aiHold += dt; if (r.aiHold < r.aiUseAt) return false
+        val tired = r.aiHold > 14
+        return when (p) {
+            Power.CELL -> r.tetherburn <= 0 && (r.burn < 0.6 || tired)
+            Power.OVERCHARGE -> !r.boosting && (r.burn < 0.6 || tired)
+            Power.PATCH -> r.hp < 0.6 || hookedBy(r) != null || tired
+            Power.MINE -> tired || race.racers.any { it !== r && playing(it) && r.s - it.s in 10.0..70.0 && abs(it.d - r.d) < 6 }
+            Power.HARPOON -> target(r).let { it != null && it.s - r.s > 22 }
+        }
+    }
+
+    /** Where [r] would rather steer than [target], for a box or to shake off a harpoon. */
+    fun steer(r: Racer, target: Double): Double {
+        // a good driver swerves to and fro on the hook, once it notices
+        val by = hookedBy(r); if (by != null && r.skill > 0.82 && by.hookT < HOOK_TIME - 0.5) return r.d + (if (race.t * 1.6 % 2 < 1) 9 else -9)
+        if (r.power != null) return target
+        val w = track.wrap(r.s); var at = r.v * 1.3; var d = target
+        for (b in track.boxes) { val ds = track.ahead(b.s, w); if (ds > 4 && ds < at && race.fresh(r, b) && abs(b.d - r.d) < (if (b.gold) 4 else 9)) { at = ds; d = b.d } else if (ds > 4 && ds == at && race.fresh(r, b) && abs(b.d - r.d) < abs(d - r.d)) d = b.d }
+        return lerp(target, d, 0.75)
+    }
+
+    companion object {
+        /** Seconds a harpoon holds, how much swerving snaps it, and how fast across the road counts as one. */
+        const val HOOK_TIME = 2.8
+        private const val STRAIN = 0.6
+        private const val SWERVE = 11.0
+        /** How far in front a pod can be hooked, and how close is close enough, in metres. */
+        const val REACH = 95.0
+        private const val NEAR = 11.0
+        /** Seconds nobody can use an item on you after being hit by one. */
+        const val SAFE = 2.5
+        private const val BEHIND = 9.0
+        const val MINE_SIZE = 1.5
+        private const val MOST_MINES = 16
+    }
+}

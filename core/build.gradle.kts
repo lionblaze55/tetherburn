@@ -30,4 +30,6 @@ tasks.test {
     }
     // -Ptetherburn.audio=<folder> makes SoundTest write every effect and tune there as WAV files
     (findProperty("tetherburn.audio") as String?)?.let { systemProperty("tetherburn.audio", it); outputs.upToDateWhen { false } }
+    // -Ptetherburn.races=<number> makes ItemsTest judge the balance of items over that many races
+    (findProperty("tetherburn.races") as String?)?.let { systemProperty("tetherburn.races", it); outputs.upToDateWhen { false } }
 }

@@ -84,7 +84,7 @@ private fun RulesView(room: Room) {
     Head("Course"); Pick(r.course, Course.ALL.map { it.id to it.name }, host) { room.set(r.copy(course = it)) }; OnOff(!r.reverse, "Normal", "Reverse", host) { room.set(r.copy(reverse = !it)) }
     Head("Laps"); Pick(r.laps, counts(1 to "1", 2 to "2", 3 to "3", 5 to "5"), host) { room.set(r.copy(laps = it)) }
     Head("Computer racers"); Pick(r.rivals, counts(0 to "None", 2 to "2", 4 to "4", 7 to "Fill grid"), host) { room.set(r.copy(rivals = it)) }; Pick(r.difficulty, RaceSetup.DIFFICULTIES.mapIndexed { i, d -> i to d }, host) { room.set(r.copy(difficulty = it)) }
-    Head("Wrecking"); OnOff(r.fights, enabled = host) { room.set(r.copy(fights = it)) }; Head("Pods"); OnOff(!r.stock, "Everyone races their own parts", "Stock parts only, looks kept", host) { room.set(r.copy(stock = !it)) }
+    Head("Wrecking"); OnOff(r.fights, enabled = host) { room.set(r.copy(fights = it)) }; Head("Items"); OnOff(r.items, enabled = host) { room.set(r.copy(items = it)) }; Head("Pods"); OnOff(!r.stock, "Everyone races their own parts", "Stock parts only, looks kept", host) { room.set(r.copy(stock = !it)) }
 }
 
 @Composable

@@ -10,6 +10,7 @@ import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Item
+import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
@@ -60,9 +61,12 @@ class Cues(
             e == Event.TAKEDOWN -> if (mine) { synth.play(Effect.TAKEDOWN); buzz(60); say("Takedown! ${other!!.name}", 1.5) } else if (other === me) say("Wrecked by ${r.name}", 1.6)
             e == Event.OUT -> if (mine) { synth.play(Effect.BLOW); say("You are out", 3.0, true) } else { synth.play(Effect.OUT); say("${r.name} is out", 1.3) }
             e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, dy = -14.0, loud = true) }
+            e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); say("Harpooned by ${r.name}. Swerve or drift!", 1.8) }
+            e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off", dy = -13.0) }
+            e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW, dy = -14.0) }
             mine -> mine(e, r, other, side, value)
             else -> {
-                val far = abs(me.s - r.s); val heard = when (e) { Event.BLOWUP -> Effect.BLOW; Event.RAM -> Effect.RAM; Event.HIT -> Effect.HIT; else -> null }
+                val far = abs(me.s - r.s); val heard = when (e) { Event.BLOWUP -> Effect.BLOW; Event.RAM -> Effect.RAM; Event.HIT, Event.MINED -> Effect.HIT; else -> null }
                 if (heard != null && far < 70 && !r.gone) synth.playFar(heard, 0.4 * (1 - far / 90), clamp((r.d - me.d) / 14, -0.8, 0.8))
                 if (e == Event.FINISH && !leaderShown && r.finishPlace == 1 && !knockout) { leaderShown = true; say("${r.name} finished first", 1.6) }
             }
@@ -87,6 +91,13 @@ class Cues(
             Event.FIX -> { synth.play(Effect.FIX); pop("Hull +50%", GREEN, dy = -12.0) }
             Event.CELL -> { cells = if (race.t - cellAt < 1.4) cells + 1 else 0; cellAt = race.t; synth.play(Effect.CELL, cells.toDouble()) }
             Event.CRATE -> { synth.play(Effect.CRATE, 0.0, pan); buzz(12) }
+            Event.BOX -> { synth.play(Effect.CRATE, 0.0, pan); synth.play(Effect.PING); buzz(20) }
+            Event.USE -> when (Power.entries[n]) {
+                Power.CELL -> { synth.play(Effect.PAD); pop("Burn +50%", YELLOW, dy = -12.0) }; Power.OVERCHARGE -> { synth.play(Effect.KICK, 3.0); buzz(60); pop("Full Burn!", YELLOW, dy = -14.0, loud = true) }
+                Power.PATCH -> { synth.play(Effect.FIX); pop("Hull +35%", GREEN, dy = -12.0) }; Power.MINE -> synth.play(Effect.DROP); Power.HARPOON -> { synth.play(Effect.HOOK); buzz(40) }
+            }
+            Event.MINED -> if (n > 0) { synth.play(Effect.HIT); synth.play(Effect.SMASH); jolt(1.2, 1.0, 110); pop("Mine!", CORAL, dy = -15.0, loud = true) } else synth.play(Effect.SMASH)
+            Event.UNHOOKED -> if (n > 0) { synth.play(Effect.BUMP); pop("Shaken off!", TEAL, dy = -13.0) }
             Event.NEAR -> { synth.play(Effect.NEAR, x, side * -0.6); buzz(12); pop(if (n > 1) "Near miss x$n" else "Near miss", if (n > 3) ORANGE else if (n > 1) YELLOW else CREAM, side * -8.0, -9.0) }
             Event.TIER -> { synth.play(Effect.TIER, x); buzz(10 + n * 6) }
             Event.KICK -> { synth.play(Effect.KICK, x); buzz(20 + n * 12); pop(listOf("Good drift", "Great drift!", "Perfect drift!")[n - 1], listOf(TEAL, ORANGE, PINK)[n - 1], dy = -13.0) }
@@ -111,6 +122,7 @@ class Cues(
         if (p.drift == 0.0 && p.drifts == 0 && abs(race.track.bendAt(p.s + p.v * 0.7)) > 1.0 / 85) hint("drift3", "Bend ahead: steer in and hold $drift, then let go for a kick", 2.8)
         if (p.nears == 1) hint("near3", "Skim past rocks and rivals to fill Burn. Chain them for more")
         if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
+        if (p.power != null) hint("item1", "${p.power!!.label}. ${if (platform.touch) "Tap it" else "Press E"} to use it")
         if (p.hp < 0.55) hint("hull3", "Go a few seconds without a hit and the hull mends itself")
         if (race.rules.fights && race.racers.any { it !== p && !it.out && abs(it.s - p.s) < 9 && abs(it.d - p.d) < 11 }) hint("ram3", "Swerve hard into a rival to ram them", 2.4)
     }
