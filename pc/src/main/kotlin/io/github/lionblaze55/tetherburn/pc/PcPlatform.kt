@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 import kotlin.coroutines.CoroutineContext
 
+/** TETHERBURN_PHONE=1 shows what a phone would: its size of text and its touch controls. For checking and for pictures. */
+val LIKE_A_PHONE = System.getenv("TETHERBURN_PHONE") != null
+
 /** [win] is the GLFW window. */
 class PcPlatform(private val win: Long) : Platform {
     /** Something to run on the main thread at [due] (see [clock]); [n] keeps things posted together in order. */
@@ -43,7 +46,7 @@ class PcPlatform(private val win: Long) : Platform {
     private fun add(delayMs: Long, r: Runnable) { posted += Posted(clock() + delayMs / 1000.0, count.getAndIncrement(), r) }
 
     override fun quit() = glfwSetWindowShouldClose(win, true)   // ends the main loop
-    override val touch = false
+    override val touch = LIKE_A_PHONE
     override var clipboard: String? get() = glfwGetClipboardString(win); set(v) = glfwSetClipboardString(win, v.orEmpty())
     override fun font(file: String, weight: FontWeight) = Font("fonts/$file", weight)
 

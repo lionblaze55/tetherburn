@@ -26,6 +26,7 @@ import java.awt.ActiveEvent
 import java.awt.EventQueue
 import java.awt.Toolkit
 import java.io.File
+import kotlin.system.exitProcess
 
 fun main() {
     val win = openWindow(); val platform = PcPlatform(win); keepOnThisThread(platform)
@@ -43,6 +44,8 @@ fun main() {
         glfwSwapBuffers(win); glfwSetInputMode(win, GLFW_CURSOR, if (racing()) GLFW_CURSOR_HIDDEN else GLFW_CURSOR_NORMAL)
     }
     app.close(); sound.stop(); ui.close(); glfwDestroyWindow(win); glfwTerminate()
+    Thread.sleep(300)   // for a room's goodbyes to go out
+    exitProcess(0)      // WebRTC and the web client leave threads running that would keep the program open
 }
 
 /** Opens the game's window, with OpenGL ES 3.0 ready to use in it. */

@@ -3,7 +3,8 @@
  * separated by semicolons:
  *
  *   wait <frames> | tap <x> <y> | scroll <x> <y> <notches> | key <GLFW number> | type <text> | back
- *   drive (the game drives your pod) | until racing | until menu | shot <file.png> | quit
+ *   drive (the game drives your pod) | until racing | until menu | until ready (a room can start)
+ *   room (prints the room's code) | shot <file.png> | quit
  *
  * Places are shares of the window, 0 to 1. See docs/Building-and-testing.md.
  */
@@ -34,7 +35,8 @@ class Script private constructor(steps: String) {
             "type" -> s.drop(5).forEach { ui.typed(it.code) }
             "back" -> app.back()
             "drive" -> app.engine.driveItself = true
-            "until" -> if ((a[1] == "racing") != (app.phase == Phase.RACING)) steps.addFirst(s)
+            "until" -> if (!when (a[1]) { "racing" -> app.phase == Phase.RACING; "menu" -> app.phase == Phase.MENU; else -> app.room.let { it != null && it.canStart && it.members.size > 1 } }) steps.addFirst(s)
+            "room" -> { val code = app.room?.address; if (code == null) steps.addFirst(s) else println("room $code") }
             "shot" -> save(File(a[1]), w, h)
             "quit" -> app.platform.quit()
             else -> error("no such step: $s")

@@ -153,7 +153,7 @@ class UiLayer(platform: PcPlatform, content: @Composable () -> Unit) {
          */
         private const val SCREEN_DP = 640f
         /** Pixels to a unit in a window [h] pixels high. Everything grows with it, but never gets too small to read. */
-        fun density(h: Int) = (h / SCREEN_DP).coerceAtLeast(0.9f)
+        fun density(h: Int) = if (LIKE_A_PHONE) h / 400f else (h / SCREEN_DP).coerceAtLeast(0.9f)
 
         private val WAYS = mapOf(
             GLFW_KEY_LEFT to FocusDirection.Left, GLFW_KEY_RIGHT to FocusDirection.Right,
