@@ -31,8 +31,6 @@ class Racer(
     @JvmField var id = 0
     /** A person drives it, here or on another machine. */
     @JvmField var human = !ai
-    /** The rival a career bet is on. */
-    var wagered = false
 
     // --- movement ---
     /** Distance driven since the line (laps add up) and metres right of the middle of the road. */
@@ -100,6 +98,8 @@ class Racer(
     @JvmField var nears = 0
     @JvmField var tetherburns = 0
     @JvmField var maxChain = 0
+    /** Seconds spent in the air, over every landing. */
+    @JvmField var airTotal = 0.0
 
     internal var attacker: Racer? = null
     internal var attackedAt = -9.0

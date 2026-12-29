@@ -1,0 +1,119 @@
+/*
+ * What you hear, feel and read when something happens in a race, and the hints for new players.
+ */
+package io.github.lionblaze55.tetherburn.game
+
+import io.github.lionblaze55.tetherburn.core.audio.Effect
+import io.github.lionblaze55.tetherburn.core.gfx.RaceView
+import io.github.lionblaze55.tetherburn.core.gfx.Renderer
+import io.github.lionblaze55.tetherburn.core.race.Mode
+import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.sim.Event
+import io.github.lionblaze55.tetherburn.core.sim.Item
+import io.github.lionblaze55.tetherburn.core.sim.Race
+import io.github.lionblaze55.tetherburn.core.sim.RaceKind
+import io.github.lionblaze55.tetherburn.core.sim.RaceListener
+import io.github.lionblaze55.tetherburn.core.sim.Racer
+import io.github.lionblaze55.tetherburn.core.util.clamp
+import io.github.lionblaze55.tetherburn.core.util.ordinal
+import io.github.lionblaze55.tetherburn.core.util.raceTime
+import io.github.lionblaze55.tetherburn.platform.Platform
+import io.github.lionblaze55.tetherburn.platform.Sound
+import io.github.lionblaze55.tetherburn.platform.clock
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.min
+
+/** [seen] are the hints this character has had; [onSeen] is told of each new one. */
+class Cues(
+    private val setup: RaceSetup, private val race: Race, private val view: RaceView, private val renderer: Renderer, sound: Sound, private val platform: Platform, private val vibrate: Boolean, seen: Set<String>, private val onSeen: (String) -> Unit,
+) : RaceListener {
+    private val synth = sound.synth; private val me = race.player!!; private val seen = seen.toMutableSet(); private val knockout = race.rules.kind == RaceKind.KNOCKOUT
+    var message: Message? = null; private set
+    var pops = emptyList<Pop>(); private set
+    /** The countdown's number. */
+    var count = ""; private set
+    private var id = 0; private var messageT = 0.0; private var leaderShown = false; private var cells = 0; private var cellAt = -9.0
+
+    private fun buzz(ms: Int) { if (vibrate) platform.buzz(ms) }
+    private fun say(text: String, seconds: Double, big: Boolean = false) { message = Message(++id, text, big); messageT = seconds }
+
+    /** Puts [text] by your pod, [dx] and [dy] hundredths of the screen away, above any others there. */
+    private fun pop(text: String, colour: Int = CREAM, dx: Double = 0.0, dy: Double = -10.0, loud: Boolean = false) {
+        val at = renderer.project(view.drawn[me.id].at) ?: (0.5 to 0.6); val now = clock(); val x = clamp(at.first * 100 + dx, 8.0, 92.0) / 100; val crowd = pops.count { now - it.born < 0.52 && abs(it.x - x) < 0.18 }
+        pops = pops.takeLast(4) + Pop(++id, text, loud, if (loud && colour == CREAM) YELLOW else colour, x.toFloat(), (clamp(at.second * 100 + dy - crowd * 8.5, 9.0, 86.0) / 100).toFloat(), now)
+    }
+
+    /** Call every frame. */
+    fun update(dt: Double) {
+        if (messageT > 0) { messageT -= dt; if (messageT <= 0) message = null }
+        if (pops.isNotEmpty()) { val now = clock(); pops = pops.filter { now - it.born < 0.9 } }
+        val n = if (race.t < 0) ceil(-race.t).toInt().let { if (it > 3) "" else "$it" } else ""; if (n != count) { count = n; if (n != "") synth.play(Effect.BEEP) }
+        hints()
+    }
+
+    override fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) {
+        if (e == Event.GO) { synth.play(Effect.GO); say("Go!", 0.7, true); return }
+        view.on(e, r, other, item, value); if (r == null) return
+        val mine = r === me; val side = if (r.d > 0) 1 else -1
+        when {
+            e == Event.TAKEDOWN -> if (mine) { synth.play(Effect.TAKEDOWN); buzz(60); say("Takedown! ${other!!.name}", 1.5) } else if (other === me) say("Wrecked by ${r.name}", 1.6)
+            e == Event.OUT -> if (mine) { synth.play(Effect.BLOW); say("You are out", 3.0, true) } else { synth.play(Effect.OUT); say("${r.name} is out", 1.3) }
+            e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, dy = -14.0, loud = true) }
+            mine -> mine(e, r, other, side, value)
+            else -> {
+                val far = abs(me.s - r.s); val heard = when (e) { Event.BLOWUP -> Effect.BLOW; Event.RAM -> Effect.RAM; Event.HIT -> Effect.HIT; else -> null }
+                if (heard != null && far < 70 && !r.gone) synth.playFar(heard, 0.4 * (1 - far / 90), clamp((r.d - me.d) / 14, -0.8, 0.8))
+                if (e == Event.FINISH && !leaderShown && r.finishPlace == 1 && !knockout) { leaderShown = true; say("${r.name} finished first", 1.6) }
+            }
+        }
+    }
+
+    private fun jolt(k: Double, hurt: Double, ms: Int) { view.jolt(k); if (hurt > 0) view.hurt = hurt; buzz(ms) }
+
+    private fun mine(e: Event, r: Racer, other: Racer?, side: Int, x: Double) {
+        val pan = side * 0.55; val n = x.toInt()
+        when (e) {
+            Event.WALL -> { synth.play(Effect.WALL, 0.0, pan); jolt(0.8, 0.55, 40); pop("Crunch!", dx = side * 9.0, dy = -8.0, loud = true) }
+            Event.SCRAPE -> if (Math.random() < 0.25) synth.play(Effect.SCRAPE, 0.0, pan)
+            Event.HIT -> { synth.play(Effect.HIT, 0.0, pan); jolt(1.2, 1.0, 90); pop("Crack!", dy = -15.0, loud = true) }
+            Event.SMASH -> { synth.play(Effect.SMASH, 0.0, pan); jolt(0.5, 0.0, 30); pop("Smash!", dx = side * -7.0, dy = -12.0, loud = true) }
+            Event.BUMP -> { synth.play(Effect.BUMP); jolt(0.35, 0.0, 20) }
+            Event.RAM -> { val way = if (other!!.d > r.d) 1 else -1; synth.play(Effect.RAM, 0.0, way * 0.5); jolt(0.8, 0.0, 60); pop("Bam!", dx = way * 9.0, loud = true) }
+            Event.BLOWUP -> { synth.play(Effect.BLOW); jolt(1.5, 1.0, 240); pop("Boom!", loud = true) }
+            Event.RESPAWN -> synth.play(Effect.PAD)
+            Event.BOOST -> synth.play(Effect.BOOST)
+            Event.PAD -> { synth.play(Effect.PAD); buzz(15) }
+            Event.FIX -> { synth.play(Effect.FIX); pop("Hull +50%", GREEN, dy = -12.0) }
+            Event.CELL -> { cells = if (race.t - cellAt < 1.4) cells + 1 else 0; cellAt = race.t; synth.play(Effect.CELL, cells.toDouble()) }
+            Event.CRATE -> { synth.play(Effect.CRATE, 0.0, pan); buzz(12) }
+            Event.NEAR -> { synth.play(Effect.NEAR, x, side * -0.6); buzz(12); pop(if (n > 1) "Near miss x$n" else "Near miss", if (n > 3) ORANGE else if (n > 1) YELLOW else CREAM, side * -8.0, -9.0) }
+            Event.TIER -> { synth.play(Effect.TIER, x); buzz(10 + n * 6) }
+            Event.KICK -> { synth.play(Effect.KICK, x); buzz(20 + n * 12); pop(listOf("Good drift", "Great drift!", "Perfect drift!")[n - 1], listOf(TEAL, ORANGE, PINK)[n - 1], dy = -13.0) }
+            Event.TETHERBURN -> { synth.play(Effect.TETHERBURN); buzz(160); say("Tetherburn!", 1.1, true) }
+            Event.TETHERBURN_END -> synth.play(Effect.TBEND)
+            Event.LAND -> { synth.play(Effect.LAND, x); view.jolt(min(0.8, 0.2 + x * 0.35)); if (x > 0.6) pop("%.1f s of air".format(java.util.Locale.US, x), dy = -14.0) }
+            Event.PERFECT -> { synth.play(Effect.KICK, 3.0); say("Perfect launch", 1.1); buzz(30) }
+            Event.LAP -> if (r.lap < race.rules.laps || knockout) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
+            Event.FINISH -> { synth.play(Effect.FINISH); say(if (setup.mode == Mode.TRIAL) raceTime(r.finishTime) else if (r.finishPlace == 1) "You win!" else "${ordinal(r.finishPlace)} place", 3.0, true) }
+            else -> {}
+        }
+    }
+
+    // --- hints, each shown once, when it first matters ---
+
+    private fun hint(id: String, text: String, seconds: Double = 3.0) { if (messageT > 0 || !seen.add(id)) return; say(text, seconds); platform.post { onSeen(id) } }
+
+    private fun hints() {
+        val p = me; val t = race.t; val drift = if (platform.touch) "Drift" else "Drift (Shift)"; val boost = if (platform.touch) "Boost" else "Boost (Space)"
+        if (t in -1.3..-1.2) { say("Hit Boost right on Go", 1.1); return }
+        if (t < 3 || p.finished || p.respawn > 0) return
+        if (p.drift == 0.0 && p.drifts == 0 && abs(race.track.bendAt(p.s + p.v * 0.7)) > 1.0 / 85) hint("drift3", "Bend ahead: steer in and hold $drift, then let go for a kick", 2.8)
+        if (p.nears == 1) hint("near3", "Skim past rocks and rivals to fill Burn. Chain them for more")
+        if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
+        if (p.hp < 0.55) hint("hull3", "Go a few seconds without a hit and the hull mends itself")
+        if (race.rules.fights && race.racers.any { it !== p && !it.out && abs(it.s - p.s) < 9 && abs(it.d - p.d) < 11 }) hint("ram3", "Swerve hard into a rival to ram them", 2.4)
+    }
+
+    private companion object { const val CREAM = 0xFFF3DC; const val YELLOW = 0xFFD23F; const val CORAL = 0xFF5D5D; const val ORANGE = 0xFF8F3C; const val TEAL = 0x2FD6C8; const val PINK = 0xFF4D8C; const val GREEN = 0x5DFFA0 }
+}

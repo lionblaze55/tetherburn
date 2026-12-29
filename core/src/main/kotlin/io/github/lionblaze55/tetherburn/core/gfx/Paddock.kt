@@ -41,7 +41,8 @@ class Paddock(private val r: Renderer) {
     /** Where the camera is round the pad. It drifts round until someone turns it. */
     private var yaw = 0.65; private var pitch = 0.2; private var away = 17.0; private var drifting = true
     fun turn(dx: Double, dy: Double) { drifting = false; yaw -= dx * 0.008; pitch = clamp(pitch + dy * 0.006, 0.02, 1.1) }
-    fun drift() { drifting = true }
+    /** Lets the camera drift again, from [angle] if given. */
+    fun drift(angle: Double? = null) { drifting = true; if (angle != null) { yaw = angle; pitch = 0.16 } }
     /** Holds the camera at one angle, for screenshots. */
     fun face(angle: Double) { drifting = false; yaw = angle }
 
@@ -76,7 +77,7 @@ class Paddock(private val r: Renderer) {
         val wing = if (b[Slot.FRAME] == "wing") Mat4().translate(0.0, high - 0.05, 0.0).scale(g.reach, 1.0, 1.4) else null
         val cycle = t % 9; val brakes = if (cycle > 6 && cycle < 8) sin((cycle - 6) / 2 * PI) else 0.0
         val pose = PodPose(engines, Mat4().translate(cockpit.x, cockpit.y, cockpit.z), wing, brakes, false, Seated(sin(t * 0.7) * 0.5, look = sin(t * 0.4) * 0.3)); val beside = Mat4().translate(max(2.2, g.reach + 0.4), 0.07, -g.tether + 0.6).scale(1.35).rotate(0.0, 0.75, 0.0)
-        scene(middle, 16.0, people = { r.pods.pod(b, o.pilot, pose); if (o.pilot != null && o.standing) r.pods.pilot(o.pilot, Mood.IDLE, t + 3, beside) }) {
+        scene(middle, 16.0, people = { r.pods.pod(b, o.pilot.takeIf { !o.standing }, pose); if (o.pilot != null && o.standing) r.pods.pilot(o.pilot, Mood.IDLE, t + 3, beside) }) {
             val size = b[Dial.ENGINE_SIZE]; val long = b[Dial.ENGINE_LENGTH]
             for (e in engines) { blob(e.position.x, e.position.z, 1.2 * size, 3 * size * long); if (b.underglow) r.fx.flat(Shape.GLOW, V3(e.position.x, 0.12, e.position.z), V3(2.6 * size, 0.0, 0.0), V3(0.0, 0.0, 4.5 * long), Colour.rgb(b[Paint.UNDERGLOW]), 0.6) }
             blob(cockpit.x, cockpit.z, 1.2 * b[Dial.COCKPIT_SIZE], 2.2 * b[Dial.COCKPIT_SIZE]); r.fx.podEffects(g, PodPlace(V3(0.0, high, 0.0), V3.X, V3.Y, V3.Z, cockpit, V3.Z), s.ink, t, Thrust(0.5))

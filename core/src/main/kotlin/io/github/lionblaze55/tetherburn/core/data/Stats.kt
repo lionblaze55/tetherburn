@@ -12,8 +12,9 @@ import kotlin.math.max
 /** Metres a second to the number on the dial. */
 const val DIAL_SPEED = 5.0
 
-/** How far a part has been upgraded and how worn it is (100 is as new), by slot and part id. */
-class Upkeep(val level: (Slot, String) -> Int = { _, _ -> 0 }, val condition: ((Slot, String) -> Double)? = null)
+/** How far parts have been upgraded (0 to 2) and how worn they are (100 is as new). Both go by [partKey]; what is missing is as bought. */
+class Upkeep(val levels: Map<String, Int> = emptyMap(), val condition: Map<String, Double> = emptyMap())
+fun partKey(s: Slot, id: String) = "${s.key}:$id"
 
 /** A tuning slider: what turning it up adds to each stat. */
 class Tuning(val dial: Dial, val label: String, val about: String, val effect: Map<Stat, Double>)
@@ -95,8 +96,8 @@ class Stats(
             var kg = 0.0; var brake = 22.0
             val frame = b.part(Slot.FRAME)
             for (slot in Slot.entries) {
-                val p = b.part(slot); val level = upkeep?.level?.invoke(slot, p.id) ?: 0
-                val worn = 0.55 + 0.45 * ((upkeep?.condition?.invoke(slot, p.id) ?: 100.0) / 100)
+                val p = b.part(slot); val level = upkeep?.levels?.get(partKey(slot, p.id)) ?: 0
+                val worn = 0.55 + 0.45 * ((upkeep?.condition?.get(partKey(slot, p.id)) ?: 100.0) / 100)
                 kg += if (slot == Slot.ENGINE) p.kg * frame.engineWeight else p.kg
                 // upgrades and wear only change what a part is good at, never its drawbacks
                 for ((k, v) in p.stats) add(k, if (v > 0) v * (1 + level * 0.12) * (if (slot == Slot.FRAME) 1.0 else worn) else v)

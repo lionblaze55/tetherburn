@@ -3,18 +3,20 @@
  */
 package io.github.lionblaze55.tetherburn.core.data
 
+import io.github.lionblaze55.tetherburn.core.util.Colour
+import io.github.lionblaze55.tetherburn.core.util.Rng
 import io.github.lionblaze55.tetherburn.core.util.clamp
 
 /** Rating points out of 100 that parts add to. COOL is shown as "Burn", BOOST as "Boost". */
-enum class Stat(val label: String) {
-    SPEED("Speed"), THRUST("Thrust"), TURN("Turning"), GRIP("Grip"), COOL("Burn"), BOOST("Boost"), ARMOR("Armor"), REPAIR("Mending"), RAM("Ramming")
+enum class Stat(val label: String, val short: String = label) {
+    SPEED("Top speed", "Speed"), THRUST("Thrust"), TURN("Turning", "Turn"), GRIP("Grip"), COOL("Burn"), BOOST("Boost"), ARMOR("Armor"), REPAIR("Mending", "Mend"), RAM("Ramming", "Ram")
 }
 
 /** The colours of a pod. [key] is the name in save files. */
 enum class Paint(val key: String, val label: String, val usual: Int) {
-    MAIN("c1", "Main", 0xD7261E), SECOND("c2", "Second", 0xF3EEDF), TRIM("c3", "Trim", 0xFFB400), HELMET("helmet", "Helmet", 0xF3EEDF),
-    CANOPY("canopy", "Canopy", 0x21C7FF), GLOW("glow", "Glow", 0x21C7FF), FLAME("flameC", "Flame", 0xFF8A2A), TETHER("tetherC", "Tether", 0x7FF0FF),
-    TRAIL("trailC", "Trail", 0x9FE8FF), COCKPIT("k1", "Cockpit", 0xF3EEDF), COCKPIT_SECOND("k2", "Cockpit second", 0xD7261E),
+    MAIN("c1", "Main", 0xD7261E), SECOND("c2", "Second", 0xF3EEDF), TRIM("c3", "Trim", 0xFFB400), HELMET("helmet", "Details", 0xF3EEDF),
+    CANOPY("canopy", "Canopy", 0x21C7FF), GLOW("glow", "Lights", 0x21C7FF), FLAME("flameC", "Flame", 0xFF8A2A), TETHER("tetherC", "Tether", 0x7FF0FF),
+    TRAIL("trailC", "Trail", 0x9FE8FF), COCKPIT("k1", "Cockpit main", 0xF3EEDF), COCKPIT_SECOND("k2", "Cockpit second", 0xD7261E),
     DECAL("decalC", "Decal", 0xF3EEDF), UNDERGLOW("underC", "Underglow", 0x21C7FF),
 }
 
@@ -123,6 +125,20 @@ data class Pilot(
 class Livery(val name: String, val paints: Map<Paint, Int>, val looks: Map<Look, String>, val wear: Double, val grime: Double)
 
 object Liveries {
+    /** [b] in colours that go together, by luck. */
+    fun surprise(b: Build, r: Rng = Rng((Math.random() * 1e9).toInt())): Build {
+        val h = r.next() * 360
+        fun hue(from: Double, s: Double, l: Double) = Colour.fromHsl(from % 360, s, l)
+        val paints = mapOf(
+            Paint.MAIN to hue(h, 0.55 + r.next() * 0.45, 0.3 + r.next() * 0.3), Paint.SECOND to if (r.chance(0.4)) r.pick(listOf(0xF3EEDF, 0x14161C)) else hue(h + 150 + r.next() * 80, 0.75, 0.55), Paint.TRIM to hue(h + 35, 0.9, 0.55),
+            Paint.GLOW to hue(h + r.next() * 90, 0.9, 0.62), Paint.TETHER to hue(h + r.next() * 90, 0.95, 0.65), Paint.TRAIL to hue(h + r.next() * 90, 0.9, 0.65), Paint.FLAME to hue(r.range(5.0, 48.0), 1.0, 0.55),
+            Paint.HELMET to r.pick(SWATCHES), Paint.CANOPY to hue(r.next() * 360, 0.7, 0.55), Paint.COCKPIT to hue(h + 180, 0.6, 0.5), Paint.COCKPIT_SECOND to hue(h, 0.7, 0.5),
+        )
+        val dials = mapOf(Dial.PATTERN_SIZE to r.range(0.6, 1.8), Dial.PATTERN_ANGLE to if (r.chance(0.5)) r.int(-45, 45).toDouble() else 0.0, Dial.WEAR to r.next() * r.next(), Dial.GRIME to r.next() * r.next())
+        fun any(l: Look) = r.pick(l.options.toList()).first
+        return b.copy(paints = b.paints + paints, dials = b.dials + dials, looks = b.looks + (Look.PATTERN to any(Look.PATTERN)) + (Look.FINISH to any(Look.FINISH)), cockpitPattern = any(Look.PATTERN))
+    }
+
     /** The colours offered everywhere a colour is picked. */
     val SWATCHES = listOf(
         0xF3EEDF, 0xC8C9C4, 0x5B6168, 0x14161C, 0xD7261E, 0xFF5A1F, 0xFFB400, 0xF3E23A, 0x8CCB2C, 0x178A4A,

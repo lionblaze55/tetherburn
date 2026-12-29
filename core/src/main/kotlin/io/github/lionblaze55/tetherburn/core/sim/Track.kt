@@ -101,8 +101,8 @@ class Track(val course: Course, val reverse: Boolean = false) {
     val gaps = ArrayList<Span>()
     val jumps = ArrayList<Jump>()
     val features = ArrayList<Placed>()
-    /** Items of every kind together; ids run below this. */
-    val itemCount: Int
+    /** Items of every kind, by id. */
+    val items: List<Item>
 
     private val buckets: Int
     private val obstaclesNear: Array<List<Obstacle>>
@@ -210,13 +210,13 @@ class Track(val course: Course, val reverse: Boolean = false) {
         }
 
         // --- sort everything into 40 metre buckets so racers only look at what is near them ---
-        buckets = ceil(length / 40).toInt(); var id = 0
+        buckets = ceil(length / 40).toInt(); val all = ArrayList<Item>()
         fun <T : Item> bucket(l: List<T>): Array<List<T>> {
             val out = Array(buckets) { ArrayList<T>() }
-            l.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = id++; out[floor(o.s / 40).toInt() % buckets] += o }
+            l.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = all.size; all += o; out[floor(o.s / 40).toInt() % buckets] += o }
             @Suppress("UNCHECKED_CAST") return out as Array<List<T>>
         }
-        obstaclesNear = bucket(obstacles); padsNear = bucket(pads); cellsNear = bucket(cells); cratesNear = bucket(crates); itemCount = id
+        obstaclesNear = bucket(obstacles); padsNear = bucket(pads); cellsNear = bucket(cells); cratesNear = bucket(crates); items = all
     }
 
     private fun rock(s: Double, d: Double, r: Double) { obstacles += Obstacle(Obstacle.Kind.ROCK, s, d, r, r * 1.5) }

@@ -70,7 +70,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             r.id = i; r.s = -12.0 - g / 2 * 13; r.d = (if (g % 2 == 1) 1 else -1) * track.half[0] * 0.34
             r.y = track.heightAt(r.s, r.d) + 1.6; r.place = i + 1
             r.aiOffset = (i % 3 - 1) * 3.0; r.aiLane = if (i % 2 == 1) 1 else -1
-            r.touched = IntArray(track.itemCount) { Int.MIN_VALUE }
+            r.touched = IntArray(track.items.size) { Int.MIN_VALUE }
         }
     }
 
@@ -383,7 +383,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.vy -= GRAVITY * dt; r.y += r.vy * dt
         if (gap && r.y < surface - 9) { if (!rules.remote) { r.hp = 0.0; wreck(r) }; return }
         if (!gap && r.y <= surface) {
-            if (r.air > 0.38) { gain(r, min(0.2, 0.1 * r.air + 0.04)); tell(Event.LAND, r, r.air); if (r.air > 0.6) link(r) }
+            if (r.air > 0.38) { gain(r, min(0.2, 0.1 * r.air + 0.04)); r.airTotal += r.air; tell(Event.LAND, r, r.air); if (r.air > 0.6) link(r) }
             r.y = surface; if (r.vy < climb) r.vy = climb; r.air = 0.0
         } else { if (r.air == 0.0 && r.y - surface > 0.5) tell(Event.JUMP, r); r.air += dt }
     }

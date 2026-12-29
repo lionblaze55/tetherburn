@@ -21,4 +21,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Tetherburn"
-include(":core", ":desktop")
+include(":core", ":desktop", ":app", ":pc")
