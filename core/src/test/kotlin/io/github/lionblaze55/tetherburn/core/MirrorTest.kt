@@ -37,9 +37,9 @@ class MirrorTest {
     private fun race(items: Boolean, speed: Double) {
         val people = listOf(Member("host", Pilot("Hana"), Build(), host = true), Member("p1", Pilot("Gus"), Build(), mapOf("engine:scrapjet" to 2)))
         val grid = RoomRules(rivals = 7).grid(people, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
-        val track = Track(Course.ALL[0]); val news = ArrayList<JsonElement>()
-        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
-        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items, speed = speed)); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
+        val track = Track(Course.ALL[0]); val news = ArrayList<JsonElement>(); val said = ArrayList<Event>()
+        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> said += e; Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
+        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items, speed = speed), Rng(7)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
         host.racers.zip(guest.racers).forEach { (a, b) -> assertEquals(a.stats.top, b.stats.top, 1e-9); assertEquals(a.name, b.name) }
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)
@@ -55,8 +55,11 @@ class MirrorTest {
             // everyone else is where the host had them a moment ago
             if (host.t > 1) for (i in 0..6) { val a = host.racers[i]; if (a.respawn <= 0 && guest.racers[i].respawn <= 0) assertTrue("${a.name} ${a.s} ${guest.racers[i].s}", a.s - guest.racers[i].s in -60.0..60.0) }
         }
+        // everything still on its way, and one last snapshot: two racers could have swapped places in between
+        down.forEach { mirror.hear(it.second, now) }
+        mirror.hear(Json.parseToJsonElement(snapshot(host, news).toString()).obj!!, now); mirror.frame(STEP, now, 0.08)
         if (items) {
-            assertTrue(heard.containsAll(listOf(Event.BOX, Event.USE, Event.MINED))); assertTrue("the guest used some of its own", used > 0); assertEquals(host.racers.map { it.power }, guest.racers.map { it.power })
+            for (e in listOf(Event.USE, Event.MINED, Event.UNHOOKED)) assertEquals("$e", said.count { it == e }, heard.count { it == e }); assertTrue("the guest used some of its own", used > 0); assertEquals(host.racers.map { it.power }, guest.racers.map { it.power })
             assertEquals(host.powers!!.mines.size, guest.powers!!.mines.size); assertEquals(host.racers.map { it.hook?.id }, guest.racers.map { it.hook?.id })
         }
         println("a guest's own pod is %.1f m from where the host has it, %.0f m at worst".format(total / n, worst))
