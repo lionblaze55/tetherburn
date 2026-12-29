@@ -61,7 +61,7 @@ class Paddock(private val r: Renderer) {
     private fun blob(x: Double, z: Double, w: Double, l: Double) { if (!r.shadows) r.fx.flat(Shape.SHADOW, V3(x, 0.09, z), V3(w, 0.0, 0.0), V3(0.0, 0.0, l), V3.ZERO, 0.4) }
 
     private fun person(o: Exhibit.Person, shift: Double) {
-        val d = r.pods.rig(o.pilot).bones; val tall = d.thigh + d.shin + d.foot + d.torso + d.neck + d.head * 0.5 + 0.1; val middle = V3(0.0, tall * 0.5 + 0.06, 0.0); val away = tall * 1.6 + 1.2
+        val rig = r.pods.rig(o.pilot); val d = rig.bones; val tall = rig.height + 0.05; val middle = V3(0.0, tall * 0.5 + 0.06, 0.0); val away = tall * 1.6 + 1.2
         val turn = if (drifting) sin(t * 0.3) * 0.45 else yaw; val tilt = clamp(pitch * 0.5, 0.03, 0.5)
         r.camera(V3(sin(turn) * cos(tilt) * away, middle.y + sin(tilt) * away * 0.8, cos(turn) * cos(tilt) * away), middle, V3.Y, 0.6, 0.1, 900.0, shift)
         scene(V3.ZERO, 9.0, people = { r.pods.pilot(o.pilot, o.mood, t, Mat4().translate(0.0, 0.06, 0.0)) }) { blob(0.0, 0.0, d.shoulders * 2.4, d.shoulders * 1.7) }

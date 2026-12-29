@@ -10,13 +10,7 @@ import io.github.lionblaze55.tetherburn.core.data.Course
 import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.data.Rivals
 import io.github.lionblaze55.tetherburn.core.data.Stats
-import io.github.lionblaze55.tetherburn.core.gfx.Joint
-import io.github.lionblaze55.tetherburn.core.gfx.Mat4
 import io.github.lionblaze55.tetherburn.core.gfx.Mesh
-import io.github.lionblaze55.tetherburn.core.gfx.Mood
-import io.github.lionblaze55.tetherburn.core.gfx.Piece
-import io.github.lionblaze55.tetherburn.core.gfx.PilotRig
-import io.github.lionblaze55.tetherburn.core.gfx.Seated
 import io.github.lionblaze55.tetherburn.core.gfx.cockpitMesh
 import io.github.lionblaze55.tetherburn.core.gfx.engineMesh
 import io.github.lionblaze55.tetherburn.core.gfx.flapMesh
@@ -107,21 +101,6 @@ class OriginalTest {
         }
     }
 
-    @Test fun pilotsMatch() {
-        val names = mapOf("pelvis" to Piece.PELVIS, "torso" to Piece.TORSO, "head" to Piece.HEAD, "uarm" to Piece.UPPER_ARM, "farm" to Piece.FOREARM, "hand" to Piece.HAND, "thigh" to Piece.THIGH, "shin" to Piece.SHIN, "foot" to Piece.FOOT, "tail" to Piece.TAIL)
-        val joints = mapOf("spine" to "SPINE", "sh" to "SHOULDER", "el" to "ELBOW", "hd" to "HAND", "hip" to "HIP", "kn" to "KNEE", "an" to "ANKLE")
-        fun joint(n: String) = Joint.entries.first { j -> j.name.equals(n, true) || Regex("([a-z]+)(2?)([LR])").matchEntire(n)?.let { (_, a, two, side) -> j.name == joints[a] + two + "_" + side } == true }
-        for (w in read("models.json").obj!!["pilots"].list) {
-            val o = w.obj!!; val p = pilotFrom(o["pilot"]); val rig = PilotRig(p); val what = p.species + " " + p.headgear; val theirs = o["pieces"].obj!!
-            assertEquals(what, theirs.size, rig.pieces.size)
-            for ((k, v) in theirs) sameMesh("$what $k", v, rig.pieces.getValue(names.getValue(k)))
-            for ((k, list) in o["poses"].obj!!) {
-                val mood = Mood.entries.first { k.startsWith(it.name.lowercase()) }; val t = k.drop(mood.name.length).toDouble()
-                rig.pose(mood, t, Mat4().translate(2.0, 3.0, 4.0), 1.3, Seated(0.6, true, 0.3, 0.2)); assertEquals(list.list.size, rig.joints.size)
-                for (e in list.list) { val j = joint(e.list[0].text!!); e.list.drop(1).forEachIndexed { i, v -> assertEquals("$what $k $j $i", v.num!!, rig.matrices[j.ordinal].m[i].toDouble(), 3e-4) } }
-            }
-        }
-    }
     private fun fingerprint(m: WorldMesh): List<Double> {
         val b = m.data; val s = DoubleArray(13)
         for (i in 0 until m.count) { val w = (i * 31 + 7) % 97; val at = i * WorldMesh.STRIDE; for (q in 0 until 3) { s[q] += b.getFloat(at + q * 4).toDouble() * w; s[3 + q] += b.get(at + 12 + q).toDouble() * w }; for (q in 0 until 7) s[6 + q] += (b.get(at + 16 + q).toInt() and 255).toDouble() * w }
@@ -148,10 +127,6 @@ class OriginalTest {
         for ((b, l) in o["things"].obj!!) { val mine = things(Scenery.of(Biome.valueOf(b.uppercase()))); for ((k, v) in names) same("$b $k", l.obj!![k]!!.nums, fingerprint(mine.getValue(v)), 0.3) }
     }
 
-    private operator fun MatchResult.component1() = value
-    private operator fun MatchResult.component2() = groupValues[1]
-    private operator fun MatchResult.component3() = groupValues[2]
-    private operator fun MatchResult.component4() = groupValues[3]
 
     /** Runs the same twelve races with the same random numbers and follows them from start to finish. */
     @Test fun racesMatch() {

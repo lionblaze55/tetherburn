@@ -100,10 +100,10 @@ class PodRenderer(private val r: Renderer) {
 
     /** Draws a pilot standing at [root], or only the pieces in [only]. */
     fun pilot(p: Pilot, mood: Mood, t: Double, root: Mat4, size: Double = 1.0, seated: Seated = Seated(), only: Set<Piece>? = null) {
-        val m = meshes(p); m.rig.pose(mood, t, root, size, seated); if (!r.inShadow) paint(p); var n = 0
+        val m = meshes(p); m.rig.pose(mood, t, root, size, seated); if (!r.inShadow) paint(p)
         for (j in m.rig.joints) {
             if (only != null && j.piece !in only) continue
-            val at = m.rig.matrices[j.ordinal]; if (j.piece == Piece.HEAD) at.scale(m.rig.bones.head); draw(m.pieces.getValue(j.piece), at, 100 + n++ % 4 * 2)
+            val at = m.rig.matrices[j.ordinal]; if (j.piece == Piece.HEAD) at.scale(m.rig.bones.head); draw(m.pieces.getValue(j.piece), at, 100 + j.limb)
         }
     }
 

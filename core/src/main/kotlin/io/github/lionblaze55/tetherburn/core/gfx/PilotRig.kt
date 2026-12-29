@@ -22,6 +22,9 @@ enum class Joint(val piece: Piece, val parent: Joint?) {
     SHOULDER2_R(Piece.UPPER_ARM, SPINE), ELBOW2_R(Piece.FOREARM, SHOULDER2_R), HAND2_R(Piece.HAND, ELBOW2_R),
     TAIL(Piece.TAIL, PELVIS);
 
+    /** A number for the part of the body it belongs to. Ink lines are drawn between parts, not across an elbow. */
+    val limb = when { name == "HEAD" -> 1; piece == Piece.UPPER_ARM || piece == Piece.FOREARM || piece == Piece.HAND -> if (name.endsWith("_L")) 2 else 3; piece == Piece.THIGH || piece == Piece.SHIN || piece == Piece.FOOT -> if (name.endsWith("_L")) 3 else 4; else -> 0 }
+
     companion object { val ALL = entries.toTypedArray() }
 }
 
@@ -39,6 +42,8 @@ class PilotRig(pilot: Pilot) {
     val joints = Joint.ALL.filter { it.piece in pieces && (bones.body.fourArms || !it.name.contains('2')) }
 
     private val rest = Joint.ALL.map(::offset)
+    /** From the soles to the tip of the tallest ear, horn or hair. */
+    val height = bones.run { thigh + shin + foot + 0.06 + torso + neck + head * (0.22 + pieces.getValue(Piece.HEAD).filterIndexed { i, _ -> i % Mesh.STRIDE == 1 }.max()) }
     private val turn = Array(Joint.ALL.size) { DoubleArray(3) }
     private var lift = 0.0; private var sway = 0.0; private var spin = 0.0
     private val scratch = Mat4()

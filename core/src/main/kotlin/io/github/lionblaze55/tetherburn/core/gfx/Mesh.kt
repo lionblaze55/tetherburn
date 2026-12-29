@@ -8,7 +8,9 @@ package io.github.lionblaze55.tetherburn.core.gfx
 
 import io.github.lionblaze55.tetherburn.core.util.TAU
 import io.github.lionblaze55.tetherburn.core.util.V3
+import io.github.lionblaze55.tetherburn.core.util.lerp
 import io.github.lionblaze55.tetherburn.core.util.sgn
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -42,10 +44,10 @@ class Mesh {
     private fun tri(a: V3, b: V3, c: V3, mat: Int, na: V3, nb: V3, nc: V3) { put(a, na, mat); put(b, nb, mat); put(c, nc, mat) }
     fun quad(a: V3, b: V3, c: V3, d: V3, mat: Int) { tri(a, b, c, mat); tri(a, c, d, mat) }
 
-    /** Runs a skin along z through [hoops], [n] sides round. [front] and [back] close the first and last with that material. */
-    fun loft(hoops: List<Hoop>, mat: Int, n: Int = 14, front: Int? = null, back: Int? = null) = loft(hoops, n, front, back) { mat }
+    /** Runs a skin along z through [hoops], [n] sides round. [front] and [back] close the first and last with that material. [cut] gives it flat faces, like a gem. */
+    fun loft(hoops: List<Hoop>, mat: Int, n: Int = 14, front: Int? = null, back: Int? = null, cut: Boolean = false) = loft(hoops, n, front, back, cut) { mat }
 
-    fun loft(hoops: List<Hoop>, n: Int = 14, front: Int? = null, back: Int? = null, mat: (Int) -> Int) {
+    fun loft(hoops: List<Hoop>, n: Int = 14, front: Int? = null, back: Int? = null, cut: Boolean = false, mat: (Int) -> Int) {
         val rings = hoops.map { s ->
             Array(n) { i ->
                 val t = i.toDouble() / n * TAU; val c = cos(t); val k = sin(t); val e = 2 / s.p
@@ -62,6 +64,7 @@ class Mesh {
             val m = mat(r)
             for (i in 0 until n) {
                 val j = (i + 1) % n; val a = rings[r][i]; val b = rings[r][j]; val c = rings[r + 1][j]; val d = rings[r + 1][i]
+                if (cut) { quad(a, b, c, d, m); continue }
                 val na = normals[r][i]; val nc = normals[r + 1][j]
                 tri(a, b, c, m, na, normals[r][j], nc); tri(a, c, d, m, na, nc, normals[r + 1][i])
             }
@@ -82,6 +85,21 @@ class Mesh {
         quad(p(1, -1, -1), p(1, 1, -1), p(1, 1, 1), p(1, -1, 1), mat); quad(p(-1, -1, -1), p(-1, -1, 1), p(-1, 1, 1), p(-1, 1, -1), mat)
     }
 
+    /** [loft] or [tower] hoops with [steps] times as many, on a curve through them all, so light falls evenly across. */
+    fun curved(hoops: List<Hoop>, steps: Int = 3): List<Hoop> {
+        val out = ArrayList<Hoop>(); fun at(i: Int) = hoops[i.coerceIn(0, hoops.size - 1)]
+        for (i in 0 until hoops.size - 1) for (q in 0 until steps) {
+            val t = q.toDouble() / steps; val z = lerp(at(i).z, at(i + 1).z, t)
+            // the slope at each hoop, by distance along z, so uneven spacing doesn't bulge
+            fun mix(f: (Hoop) -> Double): Double {
+                val a = at(i); val b = at(i + 1); val h = b.z - a.z; fun slope(j: Int): Double { val l = at(j - 1); val r = at(j + 1); return if (r.z == l.z) 0.0 else (f(r) - f(l)) / (r.z - l.z) }
+                val t2 = t * t; val t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * f(a) + (t3 - 2 * t2 + t) * h * slope(i) + (3 * t2 - 2 * t3) * f(b) + (t3 - t2) * h * slope(i + 1)
+            }
+            out += Hoop(z, max(0.001, mix { it.rx }), max(0.001, mix { it.ry }), mix { it.cx }, mix { it.cy }, mix { it.p })
+        }
+        out += hoops.last(); return out
+    }
+
     /** A flat shape [thick] through along [axis]. [outline] is pairs of u, v that [place] puts in 3D. */
     fun plate(vararg outline: Double, thick: Double, axis: V3, mat: Int, place: (Double, Double) -> V3) {
         val n = outline.size / 2
@@ -96,18 +114,15 @@ class Mesh {
 
     /** An egg around ([x], [y], [z]). */
     fun ball(x: Double, y: Double, z: Double, rx: Double, ry: Double, rz: Double, mat: Int, n: Int = 12) = moved({ V3(it.x + x, it.y + y, it.z + z) }, { it }) {
-        loft(
-            listOf(Hoop(-rz, 0.001), Hoop(-rz * 0.7, rx * 0.71, ry * 0.71), Hoop(-rz * 0.25, rx * 0.97, ry * 0.97), Hoop(rz * 0.25, rx * 0.97, ry * 0.97), Hoop(rz * 0.7, rx * 0.71, ry * 0.71), Hoop(rz, 0.001)),
-            mat, n,
-        )
+        val rings = max(4, n / 2); loft(List(rings + 1) { val a = it * PI / rings; val w = max(0.001, sin(a)); Hoop(-cos(a) * rz, rx * w, ry * w) }, mat, n)
     }
     fun ball(c: V3, r: Double, mat: Int, n: Int = 12) = ball(c.x, c.y, c.z, r, r, r, mat, n)
 
     /** A tube from [a] to [b]. Each hoop's z runs from 0 at [a] to 1 at [b]. */
-    fun along(a: V3, b: V3, hoops: List<Hoop>, mat: Int, n: Int = 12, capped: Boolean = false, p: Double = 2.0) {
+    fun along(a: V3, b: V3, hoops: List<Hoop>, mat: Int, n: Int = 12, capped: Boolean = false, p: Double = 2.0, cut: Boolean = false) {
         val len = (b - a).length.let { if (it == 0.0) 1e-4 else it }; val z = (b - a).norm(); val x = ((if (abs(z.y) > 0.9) V3.X else V3.Y) cross z).norm(); val y = z cross x
         fun turn(q: V3) = x * q.x + (y * q.y + z * q.z)
-        moved({ a + turn(it) }, ::turn) { loft(hoops.map { Hoop(it.z * len, it.rx, it.ry, p = p) }, mat, n, if (capped) mat else null, if (capped) mat else null) }
+        moved({ a + turn(it) }, ::turn) { loft(hoops.map { Hoop(it.z * len, it.rx, it.ry, p = p) }, mat, n, if (capped) mat else null, if (capped) mat else null, cut) }
     }
 
     /** A rounded limb from [a] to [b]; [radii] is pairs of how far along (0 to 1) and how thick. */
@@ -117,7 +132,7 @@ class Mesh {
     }
 
     /** A [loft] that runs up y instead of along z. */
-    fun tower(hoops: List<Hoop>, mat: Int, n: Int = 14, front: Int? = null, back: Int? = null) = moved({ V3(it.x, it.z, it.y) }, { V3(it.x, it.z, it.y) }) { loft(hoops, mat, n, front, back) }
+    fun tower(hoops: List<Hoop>, mat: Int, n: Int = 14, front: Int? = null, back: Int? = null, cut: Boolean = false) = moved({ V3(it.x, it.z, it.y) }, { V3(it.x, it.z, it.y) }) { loft(hoops, mat, n, front, back, cut) }
 
     /** Moves whatever [build] adds: positions through [point], normals through [normal]. */
     private fun moved(point: (V3) -> V3, normal: (V3) -> V3, build: () -> Unit) {
