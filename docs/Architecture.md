@@ -1,0 +1,80 @@
+# Architecture
+
+Kotlin throughout, with no game engine. The renderer talks to OpenGL ES 3 through a small interface, and
+the menus are Jetpack Compose on Android and Compose Multiplatform on Linux.
+
+## Modules
+
+| Where | What |
+|---|---|
+| `core/` | The game: driving, rivals, courses, renderer, sound, saves. Plain Kotlin with no Android in it, so it builds and tests anywhere. |
+| `shared/` | The race loop, networking and every screen. A folder of source, not a module: `:app` and `:pc` each compile it against their own Compose. |
+| `app/` | Android: the activity, sensors, sound output, files and installer. |
+| `pc/` | Linux: the window, keyboard, controllers, sound output, files and self-updater. |
+| `desktop/` | [Desktop preview](Desktop-preview.md), and the OpenGL calls `pc/` uses too. |
+
+If something could go in `core/`, it goes there. If it needs Compose or the network, `shared/`. `app/` and
+`pc/` only hold what really differs, behind `shared/.../platform/Platform.kt`.
+
+## core
+
+| Package | What |
+|---|---|
+| `data` | Parts, species, courses, leagues, the story, and how a build adds up to stats (`Stats.kt`) |
+| `sim` | `Track` builds a course from its control points. `Race` steps every `Racer` 60 times a second. |
+| `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, and what it pays (`Payout`) |
+| `gfx` | `Renderer`, meshes for pods and pilots, `RaceView` (camera, particles) and `Paddock` (behind the menus) |
+| `gfx/world` | Each course's scenery |
+| `audio` | Everything you hear is synthesised. `Effect` has the recipes, `Synth` mixes. |
+| `save` | Characters and settings, and the JSON they're saved as |
+| `net` | The messages in a room (`Wire`), and a guest's view of the race (`Mirror`) |
+| `input` | `Hands` turns thumbs, keys, tilt and controllers into steering |
+
+Numbers that decide how driving feels are in `sim/Race.kt` and `data/Stats.kt`. Parts and prices are in
+`data/Parts.kt`.
+
+## A frame
+
+`shared/.../game/Engine.kt` runs on the thread that draws: GLSurfaceView's on Android, the main thread on
+Linux. Each frame it
+
+1. runs commands the menus posted;
+2. reads `Hands` and steps the race as many times as needed to catch up, 1/60 s at a time;
+3. updates the camera and particles, tells the synth how fast the engine is going, and fills in a new `HudFrame`;
+4. draws.
+
+Events in a race (a near miss, a wall, a takedown) go through `RaceListener` to `Cues.kt`, which decides
+on the sound, the words and the buzz, and to `RaceView.kt` for the sparks.
+
+The UI thread never touches a running race. It posts commands with `engine.post { }`, and reads
+`engine.hud`. A finished race is handed back to it for the results.
+
+## Drawing
+
+Everything is drawn with flat colours into two pictures, colour and a "which surface is this" picture. A
+second pass finds the edges between surfaces and inks them, which gives the comic look, and a third
+smooths and stretches the result to the screen. Shaders are in `core/src/main/resources/shaders/`.
+
+Drawing happens at a lower resolution than the screen's, set by Render sharpness, and `Engine.keepUp`
+lowers it further if frames come slowly.
+
+## Screens
+
+`AppModel` holds what's going on: the stack of screens, the character being played, the race or room.
+`Root.kt` shows the screen on top of the stack. `AppModel.stage()` says what to show behind each one.
+
+The save is plain Kotlin objects. After changing one, call `app.changed()`: it refreshes whatever is on
+screen and writes the file a moment later.
+
+## Rooms
+
+The host runs the whole race and sends everyone's position 20 times a second. A guest's `Mirror` shows the
+others a tenth of a second in the past, moving smoothly between two of those, and drives the guest's own
+pod locally so steering is immediate, easing it towards where the host has it. Laps, damage and wrecks are
+only ever decided by the host.
+
+`Room.kt` is the lobby. It doesn't know how messages travel: `Online.kt` (WebRTC, introduced by PeerJS)
+and `Lan.kt` (TCP, found by UDP broadcast) both implement `Transport.kt`.
+
+If a change makes two versions disagree about driving or messages, nothing extra is needed: rooms only
+accept the same version.

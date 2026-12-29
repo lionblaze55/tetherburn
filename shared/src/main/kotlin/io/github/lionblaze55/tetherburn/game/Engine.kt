@@ -175,7 +175,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
 
     /** Draws a softer picture, and then no shadows, when frames come too slowly. */
     private fun keepUp(run: Running, real: Double) {
-        if (run.race.t < 1 || paused) return
+        if (run.race.t < 1 || paused || driveItself) return
         frames++; framesT += real; if (framesT < 3) return
         val fps = frames / framesT; frames = 0; framesT = 0.0; if (fps < 40) { if (sharpness > 0.5) sharpness = max(0.5, sharpness * 0.8) else run.view.shadows = false }
     }

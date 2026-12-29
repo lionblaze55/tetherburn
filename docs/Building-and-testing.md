@@ -1,0 +1,57 @@
+# Building and testing
+
+## What you need
+
+- JDK 17 or newer.
+- The Android SDK with platform 35 and build-tools 35. Android Studio installs these, or use the
+  command-line tools. Point Gradle at the SDK with `ANDROID_HOME` or a `local.properties` file
+  containing `sdk.dir=/path/to/sdk`.
+
+Gradle itself comes with the project (`./gradlew`).
+
+## Building
+
+| Command | Builds |
+|---|---|
+| `./gradlew assembleDebug` | A debug APK in `app/build/outputs/apk/debug/` |
+| `./gradlew assembleRelease` | A minified release APK in `app/build/outputs/apk/release/` ([signing](Releasing.md#signing)) |
+| `./gradlew installDebug` | Builds and installs on a phone connected over USB |
+| `./gradlew :pc:run` | Builds and runs the Linux version |
+| `./gradlew :pc:createDistributable` | The Linux version with Java inside it, in `pc/build/compose/binaries/main/app/` |
+
+`createDistributable` packs the Java it was built with, and that decides which systems the result runs
+on. Use [Temurin](https://adoptium.net), which runs on old distributions; a distribution's own Java only runs
+on that release or newer.
+
+## Testing
+
+`./gradlew test` runs every test. They need no phone. `./gradlew :core:test` runs only the game's own:
+
+- **OriginalTest** checks the game still is the one it was ported from. Version 4 was written in
+  JavaScript, and `core/src/test/resources/original/` holds what it made: random numbers, courses, pods,
+  scenery, and twelve whole races, step by step.
+- **CareerTest** does the same for money, wear, bets, debt and who turns up on the grid, and loads an old
+  backup.
+- **SoundTest** compares every effect with the original's, and drives the mixer hard to check it never clips.
+- **MirrorTest** runs a host and a guest side by side with a slow network between them.
+
+Those first two are what keeps the handling as it is. If you change how the game drives on purpose, they'll
+fail, and that's right: remove the part of the check that no longer applies.
+
+In `pc/`, **RoomTest** and **OnlineTest** open real rooms on this computer, **UpdateTest** runs the
+updater against a pretend GitHub, and **GamepadTest** covers controllers.
+
+`./gradlew :core:test -Ptetherburn.audio=/some/folder` also writes every sound and tune there as WAV files.
+
+## Playing by script
+
+The Linux version can play itself, for checking a build on a machine with no screen, or for screenshots.
+Set `TETHERBURN_SCRIPT` to steps separated by semicolons:
+
+```
+export TETHERBURN_SCRIPT="wait 20; tap 0.7 0.79; wait 14; shot quick.png; quit"
+xvfb-run pc/build/compose/binaries/main/app/tetherburn/bin/tetherburn
+```
+
+`Script.kt` lists the steps. `drive` makes the game drive your pod. Set `XDG_DATA_HOME` to an empty folder to
+leave your own save alone, and `TETHERBURN_PHONE=1` to see the layout and touch controls a phone gets.
