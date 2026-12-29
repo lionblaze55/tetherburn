@@ -1,0 +1,396 @@
+/*
+ * Turns a course's corner points into a road: a closed line sampled every two metres, banked into the
+ * bends, with the set pieces laid out along it.
+ *
+ * Everything on a course has two numbers: s, how far along the line it is, and d, how far to the
+ * right of it, both in metres.
+ */
+package io.github.lionblaze55.tetherburn.core.sim
+
+import io.github.lionblaze55.tetherburn.core.data.Biome
+import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.data.Feature
+import io.github.lionblaze55.tetherburn.core.util.Rng
+import io.github.lionblaze55.tetherburn.core.util.TAU
+import io.github.lionblaze55.tetherburn.core.util.V3
+import io.github.lionblaze55.tetherburn.core.util.clamp
+import io.github.lionblaze55.tetherburn.core.util.lerp
+import io.github.lionblaze55.tetherburn.core.util.roundInt
+import io.github.lionblaze55.tetherburn.core.util.sgn
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+
+/** Something standing or lying on the course. [id] is unique on its track, [index] within its kind. */
+sealed class Item(@JvmField var s: Double, @JvmField val d: Double) {
+    @JvmField var id = 0
+    @JvmField var index = 0
+}
+
+/** [h] is how far off the ground it floats. */
+class Cell(s: Double, d: Double, @JvmField val h: Double) : Item(s, d)
+class Crate(s: Double, d: Double) : Item(s, d)
+/** A strip to drive over. [w] is half its width. A [boost] pad speeds you up; the other kind mends the hull. */
+class Pad(s: Double, d: Double, @JvmField val w: Double, @JvmField val boost: Boolean) : Item(s, d)
+
+/** Something to steer round. [r] is its radius and [h] its height. */
+class Obstacle(val kind: Kind, s: Double, d: Double, @JvmField val r: Double, @JvmField val h: Double) : Item(s, d) {
+    enum class Kind { ROCK, PILLAR, MOVER, GEYSER }
+
+    /** Movers: how far they swing to each side and how fast. Geysers: seconds between eruptions. Both: where in the cycle they start. */
+    @JvmField var swing = 0.0
+    @JvmField var rate = 0.0
+    @JvmField var period = 1.0
+    @JvmField var phase = 0.0
+
+    /** Where it is across the road at race time [t]. The same on every player's machine. */
+    fun dAt(t: Double) = if (swing != 0.0) d + swing * sin(t * rate + phase) else d
+    /** How hard a geyser is blowing at race time [t], from 0 to 1. */
+    fun erupting(t: Double): Double {
+        val p = (((t + phase) % period + period) % period) / period
+        return if (p > 0.55) min(1.0, min((p - 0.55) * 8, (1 - p) * 8)) else 0.0
+    }
+}
+
+/** A rock fin splitting the road from [from] to [to]. [c] is its middle, [w] half its width, [side] the tight lane's side. */
+class Island(@JvmField val from: Double, @JvmField val to: Double, @JvmField val w: Double, @JvmField val side: Double, @JvmField val c: Double)
+class Span(@JvmField val from: Double, @JvmField val to: Double)
+/** A ramp that ends at [s] after [run] metres and rises [height]. */
+class Jump(@JvmField val s: Double, @JvmField val run: Double, @JvmField val height: Double, @JvmField val gap: Double)
+/** A set piece laid out around [s]. */
+class Placed(@JvmField val type: Feature, @JvmField val s: Double, @JvmField val length: Double, @JvmField val bend: Double)
+
+class Track(val course: Course, val reverse: Boolean = false) {
+    val biome: Biome get() = course.biome
+    val name = course.name + if (reverse) " Reverse" else ""
+    /** What best times and ghosts are kept under. */
+    val key = course.id + if (reverse) "-r" else ""
+
+    /** How many samples, and the length of a lap in metres. */
+    @JvmField val count: Int
+    @JvmField val length: Double
+
+    // One entry per sample: position, then the directions along, to the right of and up from the road.
+    @JvmField val px: FloatArray; @JvmField val py: FloatArray; @JvmField val pz: FloatArray
+    @JvmField val tx: FloatArray; @JvmField val ty: FloatArray; @JvmField val tz: FloatArray
+    @JvmField val nx: FloatArray; @JvmField val ny: FloatArray; @JvmField val nz: FloatArray
+    @JvmField val ux: FloatArray; @JvmField val uy: FloatArray; @JvmField val uz: FloatArray
+    /** Bend: 1 / radius, positive to the right. */
+    @JvmField val bend: FloatArray
+    /** Half the road's width. */
+    @JvmField val half: FloatArray
+    /** The racing line, as a d. */
+    @JvmField val line: FloatArray
+    /** The slope along the road, smoothed for the frames things are drawn in. */
+    private val slope: FloatArray
+
+    val obstacles = ArrayList<Obstacle>()
+    val pads = ArrayList<Pad>()
+    val cells = ArrayList<Cell>()
+    val crates = ArrayList<Crate>()
+    val islands = ArrayList<Island>()
+    val tunnels = ArrayList<Span>()
+    val gaps = ArrayList<Span>()
+    val jumps = ArrayList<Jump>()
+    val features = ArrayList<Placed>()
+    /** Items of every kind together; ids run below this. */
+    val itemCount: Int
+
+    private val buckets: Int
+    private val obstaclesNear: Array<List<Obstacle>>
+    private val padsNear: Array<List<Pad>>
+    private val cellsNear: Array<List<Cell>>
+    private val cratesNear: Array<List<Crate>>
+
+    init {
+        val points = centreLine(course, reverse); val m = points.size
+        count = m; length = m * STEP
+        fun floats() = FloatArray(m)
+        px = floats(); pz = floats(); tx = floats(); tz = floats()
+        nx = floats(); ny = floats(); nz = floats(); ux = floats(); uy = floats(); uz = floats()
+        var ys = floats()
+        for (i in 0 until m) { px[i] = points[i].x.toFloat(); pz[i] = points[i].z.toFloat(); ys[i] = points[i].y.toFloat() }
+        ys = smooth(smooth(ys, 20), 20)
+
+        // --- direction and bend ---
+        for (i in 0 until m) {
+            val a = (i + m - 4) % m; val b = (i + 4) % m
+            val x = px[b].toDouble() - px[a]; val z = pz[b].toDouble() - pz[a]; val l = hypot(x, z).let { if (it == 0.0) 1.0 else it }
+            tx[i] = (x / l).toFloat(); tz[i] = (z / l).toFloat()
+        }
+        val rough = floats()
+        for (i in 0 until m) {
+            val a = (i + m - 4) % m; val b = (i + 4) % m
+            rough[i] = (atan2(tx[a].toDouble() * tz[b] - tz[a].toDouble() * tx[b], tx[a].toDouble() * tx[b] + tz[a].toDouble() * tz[b]) / (8 * STEP)).toFloat()
+        }
+        bend = smooth(rough, 4)
+        val rng = Rng(course.seed * 7 + if (reverse) 3 else 0)
+        fun at(s: Double) = ((floor(s / STEP).toInt() % m) + m) % m
+
+        // --- lay out set pieces: straight ones where the road bends least, canyons and tunnels where it bends most ---
+        val list = if (reverse) course.features.reversed() else course.features
+        val from = 250.0; val space = (length - 150 - from) / list.size
+        fun bendAround(s: Double, r: Double): Double { var w = 0.0; var o = -r; while (o <= r) { w = max(w, abs(bend[at(s + o)].toDouble())); o += 8 }; return w }
+        list.forEachIndexed { q, type ->
+            val len = type.length; val lo = from + space * q + len / 2; val hi = max(lo + 1, from + space * (q + 1) - len / 2)
+            var best = lo; var least = 1e9; val straight = type != Feature.TUNNEL && type != Feature.SLOT
+            var s = lo
+            while (s <= hi) {
+                val w = if (straight) bendAround(s, if (type == Feature.JUMP) 75.0 else len * 0.4) else -bendAround(s, 40.0) + rng.next() * 0.002
+                if (w < least) { least = w; best = s }
+                s += 10
+            }
+            features += Placed(type, best, len, least)
+        }
+
+        // --- width ---
+        val wide = FloatArray(m) { course.halfWidth.toFloat() }
+        val wobble = DoubleArray(18) { rng.range(-2.2, 2.2) }
+        for (i in 0 until m) { val f = i.toDouble() / m * 18; val a = floor(f).toInt(); wide[i] = (wide[i] + lerp(wobble[a % 18], wobble[(a + 1) % 18], f - a)).toFloat() }
+        fun setWidth(s: Double, len: Double, w: Double) { var o = -len / 2; while (o <= len / 2) { wide[at(s + o)] = w.toFloat(); o += STEP } }
+        setWidth(20.0, 160.0, course.halfWidth + 4)
+        for (f in features) when (f.type) {
+            Feature.SLOT -> setWidth(f.s, f.length, 8.2)
+            Feature.TUNNEL -> setWidth(f.s, f.length + 20, 11.5)
+            Feature.BASIN -> setWidth(f.s, f.length, 27.0)
+            Feature.PILLARS -> setWidth(f.s, f.length, 22.0)
+            Feature.JUMP -> setWidth(f.s, f.length, 13.0)
+            Feature.FORK -> setWidth(f.s, f.length + 30, FIN + 13)
+            Feature.MOVER, Feature.GEYSER -> setWidth(f.s, f.length, 17.0)
+            Feature.CRATES -> {}
+        }
+        half = smooth(smooth(wide, 8), 8)
+
+        // --- jumps: a kicker, then a gap in the floor ---
+        for (f in features) if (f.type == Feature.JUMP) {
+            val lip = f.s - 8; val run = 44.0; val rise = 5.2; val gap = 30.0
+            var o = -run
+            while (o < 0) { val t = (o + run) / run; val i = at(lip + o); ys[i] = (ys[i] + rise * t * t).toFloat(); o += STEP }
+            jumps += Jump(lip, run, rise, gap); gaps += Span(lip + 1, lip + gap)
+        }
+        py = ys
+
+        // --- the road's frame at each sample, banked into the bends ---
+        val bank = smooth(FloatArray(m) { clamp(bend[it].toDouble() * 26, -0.42, 0.42).toFloat() }, 12)
+        ty = FloatArray(m) { clamp((ys[(it + 1) % m].toDouble() - ys[(it + m - 1) % m]) / (2 * STEP), -0.6, 0.6).toFloat() }
+        for (j in jumps) { var o = -2.0; while (o < 6) { ty[at(j.s + o)] = ty[at(j.s - 6)]; o += STEP } }
+        slope = smooth(ty, 3)
+        for (i in 0 until m) {
+            val rise = slope[i].toDouble(); val l = hypot(1.0, rise)
+            val t = V3(tx[i] / l, rise / l, tz[i] / l); val b = bank[i].toDouble(); val cb = cos(b); val sb = sin(b)
+            val n = V3(-tz[i].toDouble() * cb, -sb, tx[i].toDouble() * cb); val u = (n cross t).norm()
+            nx[i] = n.x.toFloat(); ny[i] = n.y.toFloat(); nz[i] = n.z.toFloat()
+            ux[i] = u.x.toFloat(); uy[i] = u.y.toFloat(); uz[i] = u.z.toFloat()
+            tx[i] = t.x.toFloat(); tz[i] = t.z.toFloat()
+        }
+
+        // --- fill the set pieces, then the stretches in between ---
+        for (f in features) fill(f, rng, ::at)
+        fun busy(s: Double) = s < 200 || s > length - 110 || features.any { abs(s - it.s) < it.length / 2 + 28 }
+        line = smooth(smooth(FloatArray(m) { (clamp(bend[(it + 12) % m].toDouble() * 70, -1.0, 1.0) * (half[it].toDouble() - 4.5) * 0.72).toFloat() }, 12), 12)
+        var s = 210.0
+        while (s < length - 120) {
+            if (busy(s) || busy(s + 70)) { s += 16; continue }
+            val roll = rng.next(); val hw = half[at(s + 30)].toDouble(); val b = bendAround(s + 30, 40.0); val on = line[at(s + 30)].toDouble()
+            if (roll < 0.36) { cellRun(s, 5, 13.0) { _, q -> line[at(q)].toDouble() }; s += 80 }
+            else if (roll < 0.36 + course.rocks * 0.4 && b < 1.0 / 110) {
+                val d = rng.range(-0.55, 0.55) * hw; rock(s + 30, d, rng.range(1.9, 2.9))
+                cells += Cell(s + 30, d + (if (d > 0) -1 else 1) * 5.4, 1.6); s += 85
+            }
+            else if (roll < 0.86) { for (q in 0 until 3) crates += Crate(s + 28 + q * 1.5, clamp(on + (q - 1) * 2.7, -hw + 3, hw - 3)); s += 75 }
+            else { pads += Pad(s + 30, clamp(on, -hw + 6, hw - 6), 4.2, rng.chance(0.7)); s += 95 }
+        }
+
+        // --- sort everything into 40 metre buckets so racers only look at what is near them ---
+        buckets = ceil(length / 40).toInt(); var id = 0
+        fun <T : Item> bucket(l: List<T>): Array<List<T>> {
+            val out = Array(buckets) { ArrayList<T>() }
+            l.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = id++; out[floor(o.s / 40).toInt() % buckets] += o }
+            @Suppress("UNCHECKED_CAST") return out as Array<List<T>>
+        }
+        obstaclesNear = bucket(obstacles); padsNear = bucket(pads); cellsNear = bucket(cells); cratesNear = bucket(crates); itemCount = id
+    }
+
+    private fun rock(s: Double, d: Double, r: Double) { obstacles += Obstacle(Obstacle.Kind.ROCK, s, d, r, r * 1.5) }
+    /** A row of [n] cells starting at [s]. [d] is given how far through the row it is (0 to 1) and the place along the road. */
+    private inline fun cellRun(s: Double, n: Int, gap: Double, d: (Double, Double) -> Double) {
+        for (q in 0 until n) cells += Cell(s + q * gap, d(q.toDouble() / max(1, n - 1), s + q * gap), 1.6)
+    }
+
+    private fun fill(f: Placed, rng: Rng, at: (Double) -> Int) {
+        val s0 = f.s; val h = f.length / 2; val side = if (rng.chance(0.5)) -1.0 else 1.0
+        when (f.type) {
+            Feature.SLOT -> cellRun(s0 - h * 0.6, 6, 16.0) { _, _ -> 0.0 }
+            Feature.FORK -> {
+                // one tight lane with cells and a boost pad, one wide lane with rocks
+                val tight = 9.5; val hw = FIN + 13; val lane = side * (hw - tight / 2 - 0.6)
+                islands += Island(s0 - h, s0 + h, FIN, side, side * (hw - tight - FIN))
+                cellRun(s0 - h * 0.7, 9, h * 1.4 / 8.5) { _, _ -> lane }
+                pads += Pad(s0, lane, 4.0, true)
+                val wide = -side * (hw - (2 * hw - 2 * FIN - tight) / 2)
+                rock(s0 - h * 0.3, wide + 4, 2.4); rock(s0 + h * 0.35, wide - 4, 2.4)
+            }
+            Feature.JUMP -> {
+                for (q in 0 until 4) cells += Cell(s0 - 4 + q * 11, 0.0, 5.5 + sin((q + 0.6) / 4 * PI) * 3)
+                pads += Pad(s0 - 40, 0.0, 13.0, true)
+            }
+            Feature.PILLARS -> {
+                var to = side
+                for (q in 0 until 4) {
+                    val s = s0 - h * 0.8 + q * h * 0.53; val hw = half[at(s)].toDouble()
+                    obstacles += Obstacle(Obstacle.Kind.PILLAR, s, to * rng.range(2.0, 5.5), rng.range(2.3, 3.1), rng.range(18.0, 34.0))
+                    obstacles += Obstacle(Obstacle.Kind.PILLAR, s + rng.range(24.0, 40.0), -to * (hw - rng.range(1.0, 3.0)), rng.range(2.0, 3.0), rng.range(14.0, 30.0))
+                    cells += Cell(s - 7, -to * 3.6, 1.6); cells += Cell(s + 7, -to * 3.6, 1.6)
+                    to = -to
+                }
+            }
+            Feature.TUNNEL -> { tunnels += Span(s0 - h, s0 + h); cellRun(s0 - h * 0.5, 7, h / 6.5) { t, _ -> sin(t * PI * 2) * 5 } }
+            Feature.BASIN -> {
+                for (q in 0 until 6) {
+                    val s = s0 - h * 0.85 + q * h * 1.7 / 5; val d = (if (q % 2 == 1) -1 else 1) * side * rng.range(5.5, 17.0)
+                    rock(s, d, rng.range(2.2, 4.0)); if (q % 2 == 0) cells += Cell(s, d - sgn(d) * 6.4, 1.6)
+                }
+                pads += Pad(s0 + h * 0.2, -side * 13, 4.5, true); pads += Pad(s0 - h * 0.1, side * 20, 5.0, false)
+            }
+            Feature.MOVER -> {
+                for (q in 0 until 3) obstacles += Obstacle(Obstacle.Kind.MOVER, s0 - h * 0.65 + q * h * 0.65, 0.0, 3.0, 6.0).apply {
+                    swing = 10.5; rate = rng.range(0.9, 1.25) * (if (q % 2 == 1) -1 else 1); phase = rng.range(0.0, TAU)
+                }
+                cellRun(s0 - h * 0.4, 4, h * 0.65 / 3) { _, _ -> 0.0 }
+            }
+            Feature.GEYSER -> for (q in 0 until 4) {
+                obstacles += Obstacle(Obstacle.Kind.GEYSER, s0 - h * 0.8 + q * h * 1.6 / 3, (q % 3 - 1) * 7.5 * side + rng.range(-1.5, 1.5), 3.0, 16.0).apply {
+                    period = rng.range(2.2, 3.0); phase = rng.range(0.0, 3.0)
+                }
+            }
+            Feature.CRATES -> for (q in 0 until 9) {
+                val row = q / 3
+                crates += Crate(s0 - h * 0.7 + row * h * 0.6 + rng.range(-2.0, 2.0), (q % 3 - 1) * 3.4 + row * side * 3.5 - side * 3.5)
+            }
+        }
+    }
+
+    // --- asking about a place on the track ---
+
+    /** The sample at [s], as a number with a fraction for how far it is to the next one. */
+    private fun place(s: Double): Double { val f = s / STEP % count; return if (f < 0) f + count else f }
+    fun index(s: Double) = place(s).toInt() % count
+    /** [s] brought back onto the lap, from 0 to [length]. */
+    fun wrap(s: Double) = ((s % length) + length) % length
+
+    /** The spot [d] metres right of the line and [h] above the road at [s]. */
+    fun at(s: Double, d: Double, h: Double): V3 {
+        val f = place(s); val i = f.toInt() % count; val j = (i + 1) % count; val t = f - floor(f)
+        return V3(
+            mix(px, i, j, t) + mix(nx, i, j, t) * d + mix(ux, i, j, t) * h,
+            mix(py, i, j, t) + mix(ny, i, j, t) * d + mix(uy, i, j, t) * h,
+            mix(pz, i, j, t) + mix(nz, i, j, t) * d + mix(uz, i, j, t) * h,
+        )
+    }
+
+    /** How high the road is at ([s], [d]). */
+    fun heightAt(s: Double, d: Double): Double {
+        val f = place(s); val i = f.toInt() % count; val j = (i + 1) % count; val t = f - floor(f)
+        return mix(py, i, j, t) + mix(ny, i, j, t) * d
+    }
+
+    /** The road's directions at one place: [t] along it, [n] to the right and [u] up. */
+    class Frame(val t: V3, val n: V3, val u: V3)
+    fun frame(s: Double): Frame {
+        val f = place(s); val i = f.toInt() % count; val j = (i + 1) % count; val t = f - floor(f)
+        fun dir(a: FloatArray, b: FloatArray, c: FloatArray) = V3(mix(a, i, j, t), mix(b, i, j, t), mix(c, i, j, t)).norm()
+        return Frame(dir(tx, slope, tz), dir(nx, ny, nz), dir(ux, uy, uz))
+    }
+
+    private fun mix(a: FloatArray, i: Int, j: Int, t: Double): Double { val v = a[i].toDouble(); return v + (a[j] - v) * t }
+
+    fun halfAt(s: Double): Double { val f = place(s); val i = f.toInt() % count; return mix(half, i, (i + 1) % count, f - floor(f)) }
+    fun bendAt(s: Double) = bend[index(s)].toDouble()
+    fun lineAt(s: Double) = line[index(s)].toDouble()
+
+    /** How far ahead [a] is of [b] on the loop, negative when it is behind. */
+    fun ahead(a: Double, b: Double): Double { var d = (a - b) % length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d }
+
+    fun island(s: Double): Island? { val w = wrap(s); for (i in islands.indices) { val q = islands[i]; if (w >= q.from - 0.01 && w <= q.to + 0.01) return q }; return null }
+    /** Half the width of [q] at [s]: it tapers to nothing at both ends. */
+    fun islandWidth(q: Island, s: Double): Double { val t = clamp((wrap(s) - q.from) / (q.to - q.from), 0.0, 1.0); return q.w * min(1.0, sin(t * PI).pow(0.55) * 1.12) }
+    fun gapAt(s: Double): Span? { val w = wrap(s); for (i in gaps.indices) { val g = gaps[i]; if (w > g.from && w < g.to) return g }; return null }
+    fun inTunnel(s: Double): Boolean { val w = wrap(s); return tunnels.any { w > it.from && w < it.to } }
+
+    private fun bucket(s: Double, q: Int) = (floor(wrap(s) / 40).toInt() + q + buckets * 4) % buckets
+    // Each of these visits everything from [back] buckets behind [s] to [ahead] buckets in front.
+    fun obstaclesNear(s: Double, back: Int, ahead: Int, visit: (Obstacle) -> Unit) { for (q in -back..ahead) { val l = obstaclesNear[bucket(s, q)]; for (i in l.indices) visit(l[i]) } }
+    fun cellsNear(s: Double, back: Int, ahead: Int, visit: (Cell) -> Unit) { for (q in -back..ahead) { val l = cellsNear[bucket(s, q)]; for (i in l.indices) visit(l[i]) } }
+    fun padsNear(s: Double, visit: (Pad) -> Unit) { val l = padsNear[bucket(s, 0)]; for (i in l.indices) visit(l[i]) }
+    fun cratesNear(s: Double, visit: (Crate) -> Unit) { val l = cratesNear[bucket(s, 0)]; for (i in l.indices) visit(l[i]) }
+
+    companion object {
+        /** Metres between samples. */
+        const val STEP = 2.0
+        private const val MIN_RADIUS = 56.0
+        private const val SCALE = 0.6
+        /** Half the width of the rock fin at a fork. */
+        private const val FIN = 9.0
+
+        /** Averages each value with the [w] before and after it, going round the loop. */
+        private fun smooth(a: FloatArray, w: Int): FloatArray {
+            val m = a.size; val out = FloatArray(m); var s = 0.0
+            for (j in -w..w) s += a[(j + m * 4) % m]
+            for (i in 0 until m) { out[i] = (s / (2 * w + 1)).toFloat(); s += a[(i + w + 1) % m].toDouble() - a[(i - w + m * 4) % m] }
+            return out
+        }
+
+        /** The middle of the road: a smooth curve through the corner points with its tightest corners opened out. */
+        private fun centreLine(def: Course, reverse: Boolean): List<V3> {
+            // here y is the height and x, z the ground, worked out together
+            val pts = def.points.mapIndexed { i, (x, z) ->
+                V3(x * SCALE * def.scale, def.height + def.hills * 0.62 * (sin(i * 0.95 + def.seed) + 0.55 * sin(i * 2.3 + def.seed * 2)), z * SCALE * def.scale)
+            }.let { if (reverse) it.reversed() else it }
+            fun curve(a: Double, b: Double, c: Double, d: Double, t: Double) = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)
+            val n = pts.size; val dense = ArrayList<V3>()
+            for (i in 0 until n) {
+                val a = pts[(i + n - 1) % n]; val b = pts[i]; val c = pts[(i + 1) % n]; val d = pts[(i + 2) % n]
+                val seg = max(8, ceil(hypot(c.x - b.x, c.z - b.z) / 3).toInt())
+                for (j in 0 until seg) { val t = j.toDouble() / seg; dense += V3(curve(a.x, b.x, c.x, d.x, t), curve(a.y, b.y, c.y, d.y, t), curve(a.z, b.z, c.z, d.z, t)) }
+            }
+            var p = resample(dense, 4.0)
+            for (pass in 0 until 700) {
+                val m = p.size; val pull = FloatArray(m); var any = false
+                for (i in 0 until m) {
+                    val a = p[(i + m - 3) % m]; val b = p[i]; val c = p[(i + 3) % m]
+                    val ax = b.x - a.x; val az = b.z - a.z; val bx = c.x - b.x; val bz = c.z - b.z
+                    if (abs(atan2(ax * bz - az * bx, ax * bx + az * bz)) / 12 > 1 / MIN_RADIUS) {
+                        any = true
+                        for (o in -7..7) { val j = (i + o + m) % m; pull[j] = max(pull[j].toDouble(), 0.3 * (1 - abs(o) / 8.0)).toFloat() }
+                    }
+                }
+                if (!any) break
+                val old = p
+                p = old.mapIndexed { j, v ->
+                    if (pull[j] == 0f) v else { val l = old[(j + m - 2) % m]; val h = old[(j + 2) % m]; V3(v.x + ((l.x + h.x) / 2 - v.x) * pull[j], v.y, v.z + ((l.z + h.z) / 2 - v.z) * pull[j]) }
+                }
+            }
+            repeat(3) { val old = p; val m = old.size; p = old.mapIndexed { i, v -> val a = old[(i + m - 1) % m]; val c = old[(i + 1) % m]; V3((a.x + v.x * 2 + c.x) / 4, v.y, (a.z + v.z * 2 + c.z) / 4) } }
+            return resample(p, STEP)
+        }
+
+        private fun resample(p: List<V3>, step: Double): List<V3> {
+            val m = p.size; val far = DoubleArray(m + 1)
+            for (i in 0 until m) { val q = p[(i + 1) % m]; far[i + 1] = far[i] + hypot(q.x - p[i].x, q.z - p[i].z) }
+            val total = far[m]; val c = roundInt(total / step); val out = ArrayList<V3>(c); var j = 0
+            for (i in 0 until c) {
+                val s = i.toDouble() / c * total; while (far[j + 1] < s) j++
+                val gap = far[j + 1] - far[j]; out += V3.mix(p[j], p[(j + 1) % m], (s - far[j]) / if (gap == 0.0) 1.0 else gap)
+            }
+            return out
+        }
+    }
+}

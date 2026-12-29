@@ -1,0 +1,11 @@
+*.iml
+*.jks
+*.keystore
+.gradle/
+.idea/
+.kotlin/
+.lwjgl/
+/desktop/out/
+_site/
+build/
+local.properties

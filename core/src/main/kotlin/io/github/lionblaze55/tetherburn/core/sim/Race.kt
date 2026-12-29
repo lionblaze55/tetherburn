@@ -1,0 +1,461 @@
+/*
+ * The race itself: 60 steps a second, no drawing. In a room the host runs this for everyone; the
+ * others run [stepRacer] for their own pod only ([remote]) and take the rest from the host.
+ *
+ * Drifts, near misses, air, drafting, cells and wrecks fill Burn (0 to 1). Holding boost spends it.
+ * Press boost with it full and it all goes at once: a Tetherburn.
+ */
+package io.github.lionblaze55.tetherburn.core.sim
+
+import io.github.lionblaze55.tetherburn.core.data.Biome
+import io.github.lionblaze55.tetherburn.core.data.Stat
+import io.github.lionblaze55.tetherburn.core.util.clamp
+import io.github.lionblaze55.tetherburn.core.util.lerp
+import io.github.lionblaze55.tetherburn.core.util.sgn
+import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** Seconds in one step. */
+const val STEP = 1.0 / 60
+
+/** Things that happen in a race. The value that comes along is in brackets. */
+enum class Event {
+    GO, /** A perfect launch. */ PERFECT, LAP, FINISH, /** Knocked out. */ OUT, RESPAWN,
+    BOOST, TETHERBURN, TETHERBURN_END, DRIFT, /** A drift reached [1 to 3]. */ TIER, /** Let go of a drift of tier [1 to 3]. */ KICK,
+    /** Hit a wall [how hard]. */ WALL, SCRAPE, /** Hit an obstacle. */ HIT, /** Went through one in a Tetherburn. */ SMASH,
+    PAD, FIX, CELL, CRATE, /** Near miss [chain so far]. */ NEAR, JUMP, /** [seconds in the air] */ LAND,
+    BLOWUP, /** The first racer wrecked the other. */ TAKEDOWN, RAM, BUMP,
+}
+
+fun interface RaceListener { fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) }
+
+enum class RaceKind { RACE, KNOCKOUT }
+
+/** [assist] from 0 to 1 softens walls and bends for people. [fights] allows wrecking rivals. */
+class RaceRules(
+    val laps: Int = 3, val kind: RaceKind = RaceKind.RACE, val assist: Double = 0.5, val fights: Boolean = true,
+    /** A guest in a room: only the host decides laps, damage and wrecks. */
+    val remote: Boolean = false,
+    /** Over when the player finishes, or only when every person has. */
+    val untilAllFinish: Boolean = false,
+    /** Rivals ease off when far ahead and push when far behind. */
+    val rubberBand: Boolean = true,
+)
+
+class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, private val random: () -> Double = { Math.random() }, var listener: RaceListener = RaceListener { _, _, _, _, _ -> }) {
+    val player: Racer? = racers.firstOrNull { it.local } ?: racers.firstOrNull { !it.ai }
+    /** Race time in seconds. Negative during the countdown. */
+    @JvmField var t = -3.6
+    @JvmField var go = false
+    @JvmField var over = false
+    /** Knockout: when the next racer goes. */
+    @JvmField var knockoutAt = 22.0
+    /** First place to last. */
+    val order = racers.toMutableList()
+    /** Who wrecked whom. */
+    val wrecks = ArrayList<Pair<Racer, Racer>>()
+    private var finishers = 0
+    private var firstHumanT = -1.0
+
+    init {
+        val n = racers.size
+        racers.forEachIndexed { i, r ->
+            val g = n - 1 - i
+            r.id = i; r.s = -12.0 - g / 2 * 13; r.d = (if (g % 2 == 1) 1 else -1) * track.half[0] * 0.34
+            r.y = track.heightAt(r.s, r.d) + 1.6; r.place = i + 1
+            r.aiOffset = (i % 3 - 1) * 3.0; r.aiLane = if (i % 2 == 1) 1 else -1
+            r.touched = IntArray(track.itemCount) { Int.MIN_VALUE }
+        }
+    }
+
+    private fun tell(e: Event, r: Racer? = null, value: Double = 0.0, other: Racer? = null, item: Item? = null) = listener.on(e, r, other, item, value)
+
+    fun step(dt: Double = STEP) {
+        val before = t; t += dt
+        if (before < 0 && t >= 0) {
+            go = true; tell(Event.GO)
+            for (r in racers) if (if (r.ai) random() < r.skill * 0.45 else r.input.boost && r.launchReady) { r.kick = 1.1; r.v = 18.0; tell(Event.PERFECT, r) }
+        }
+        for (r in racers) {
+            if (r.ai) think(r, dt) else if (r.finished) { r.input.steer = steerTo(r, track.lineAt(r.s + 45)); r.input.boost = false; r.input.drift = false }
+            stepRacer(r, dt)
+        }
+        collide(); rank()
+        if (rules.kind == RaceKind.KNOCKOUT) knockout()
+        checkEnd()
+    }
+
+    private fun checkEnd() {
+        if (over) return
+        over = when {
+            rules.kind == RaceKind.KNOCKOUT -> if (rules.untilAllFinish) racers.all { !it.human || it.out || it.finished || it.gone } else player != null && (player.out || player.finished)
+            !rules.untilAllFinish -> player != null && player.finished
+            else -> racers.all { !it.human || it.finished || it.gone } || (firstHumanT >= 0 && t - firstHumanT > 40)
+        }
+    }
+
+    /** Whoever is last when the clock runs out is out. */
+    private fun knockout() {
+        if (!go || t < knockoutAt) return
+        val left = order.filter { !it.out && !it.gone }; if (left.size <= 1) return
+        knockoutAt = t + KNOCKOUT_EVERY
+        val last = left.last(); last.out = true; last.finishPlace = left.size; last.finishTime = t; last.respawn = 1e9; last.v = 0.0; tell(Event.OUT, last)
+        if (left.size == 2) { val w = left[0]; w.finished = true; w.finishPlace = 1; w.finishTime = t; tell(Event.FINISH, w) }
+    }
+
+    private fun rank() {
+        // in place, keeping the starting order for ties
+        for (i in racers.indices) order[i] = racers[i]
+        for (i in 1 until order.size) { val r = order[i]; var j = i - 1; while (j >= 0 && ranks(order[j], r) > 0) { order[j + 1] = order[j]; j-- }; order[j + 1] = r }
+        for (i in order.indices) order[i].place = i + 1
+    }
+
+    private fun ranks(a: Racer, b: Racer): Int {
+        val doneA = a.finished || a.out; val doneB = b.finished || b.out
+        if (doneA && doneB) return a.finishPlace - b.finishPlace
+        if (rules.kind == RaceKind.KNOCKOUT) { if (a.out != b.out) return if (a.out) 1 else -1; if (a.finished) return -1; if (b.finished) return 1 }
+        else { if (doneA) return -1; if (doneB) return 1 }
+        if (a.gone != b.gone) return if (a.gone) 1 else -1
+        return b.s.compareTo(a.s)
+    }
+
+    // --- steering ---
+    // Steering sets how fast the pod slides across the road, so letting go always settles it. Bends
+    // push outward, and steering or drifting has to beat that push.
+
+    private fun slide(r: Racer, steer: Double): Double {
+        val v = r.stats.sideSpeed
+        return if (r.drift != 0.0) r.drift * v * 1.5 * (0.3 + 0.7 * clamp(steer * r.drift, -0.45, 1.0)) else steer * v
+    }
+    private fun push(r: Racer, bend: Double) = bend * r.v * (1 - assist(r)) * (if (r.drift != 0.0) 17 else 24) / r.stats.hold
+    private fun assist(r: Racer) = if (r.ai || r.finished) 0.6 else rules.assist
+
+    /** The steering that takes [r] to [target] metres right of the middle. */
+    private fun steerTo(r: Racer, target: Double): Double {
+        val want = clamp((target - r.d) * 2.1, -30.0, 30.0) + push(r, track.bendAt(r.s + r.v * 0.12)); val v = r.stats.sideSpeed
+        return if (r.drift != 0.0) clamp((want * r.drift / (v * 1.5) - 0.3) / 0.7, -0.45, 1.0) * r.drift else clamp(want / v, -1.0, 1.0)
+    }
+
+    /** Works out what a rival does with its hands. */
+    fun think(r: Racer, dt: Double = STEP) {
+        val w = track.wrap(r.s); r.aiTimer -= dt
+        if (r.aiTimer <= 0) {
+            r.aiTimer = 0.8 + random() * 1.6; r.aiOffset = (random() - 0.5) * track.half[track.index(r.s)] * 0.7
+            r.aiSaving = random() < r.skill * 0.7; r.aiError = (1 - r.skill) * (random() - 0.5) * 6
+        }
+        val i = track.index(r.s + max(26.0, r.v * 0.5)); val edge = track.half[i] - r.stats.halfWidth - 1
+        var target = track.line[i] + r.aiOffset * (1 - min(1.0, abs(track.bend[i].toDouble()) * 70)) + r.aiError
+        // go after someone
+        if (rules.fights && r.aggro > 0 && go) {
+            var best: Racer? = null; var closest = 1e9
+            for (o in racers) {
+                if (o === r || o.respawn > 0 || o.finished || o.out) continue
+                val ds = o.s - r.s; if (ds < -6 || ds > 34) continue
+                val far = 16 + abs(o.d - r.d); if (far < closest) { closest = far; best = o }
+            }
+            if (best != null && random() < r.aggro) {
+                val ds = best.s - r.s
+                target = lerp(target, best.d + if (abs(ds) < 6) (if (best.d >= r.d) 3 else -3) else 0, clamp(r.aggro, 0.0, 1.0) * 0.8)
+            }
+        }
+        // go for cells when nothing else is up
+        var cellAt = 0.0; var cellD = 0.0
+        track.cellsNear(w, 0, 2) { c -> val ds = track.ahead(c.s, w); if (ds > 8 && ds < r.v * 0.8 && abs(c.d - r.d) < 7 && (cellAt == 0.0 || ds < cellAt)) { cellAt = ds; cellD = c.d } }
+        if (cellAt > 0 && r.skill > 0.8) target = lerp(target, cellD, 0.6)
+        // steer round what is on the floor
+        var dodgeAt = NONE; var dodgeD = 0.0
+        track.obstaclesNear(w, 0, 4) { o ->
+            val ds = track.ahead(o.s, w); val eta = ds / max(30.0, r.v)
+            val quiet = o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0 && o.erupting(t + eta + 0.15) == 0.0
+            if (ds >= -1 && ds <= r.v * 1.45 + 16 && !quiet && !(dodgeAt != NONE && ds > dodgeAt + 18)) {
+                val od = o.dAt(t + eta); val gap = o.r + r.stats.halfWidth + 1.5 + (1 - r.skill) * 1.5; val here = r.d + r.slideV * min(eta, 0.35)
+                if (abs(target - od) < gap || (ds < r.v * 0.6 && abs(here - od) < gap)) {
+                    var side = if ((if (abs(here - od) > 1) here else target) >= od) 1 else -1
+                    if (abs(od + side * gap) > edge + 0.6) side = -side
+                    if (dodgeAt == NONE || ds < dodgeAt) { dodgeAt = ds; dodgeD = od + side * (gap + 0.6) }
+                }
+            }
+        }
+        val dodging = dodgeAt != NONE
+        if (dodging) target = dodgeD
+        // pick a lane at a fork and stay in it
+        for (q in track.islands) {
+            val ds = track.ahead(q.from, w); val len = q.to - q.from
+            if (ds < r.v * 1.6 + 10 && ds > -len) {
+                val wide = track.islandWidth(q, q.from + clamp(-ds + r.v * 0.45, len * 0.12, len * 0.9)); val side = if (r.aiLane > 0 && r.skill > 0.84) q.side else -q.side
+                val a = q.c + side * wide; val b = side * track.halfAt(q.from + len / 2); val mid = (a + b) / 2
+                val room = max(0.0, abs(b - a) / 2 - r.stats.halfWidth - 0.5); target = clamp(target, mid - room, mid + room)
+            }
+        }
+        r.input.steer = steerTo(r, clamp(target, -edge, edge))
+        // drift the bends that need it
+        val bend = track.bendAt(r.s + r.v * 0.18); val need = abs(bend) * r.v
+        r.input.drift = if (r.drift == 0.0) need > 0.62 && r.v > 45 && r.air == 0.0 && !dodging && r.skill > 0.8 && sgn(r.input.steer) == sgn(bend)
+            else !((need < 0.4 && r.tier > 0) || need < 0.15 || dodging || r.tier >= if (r.skill > 0.92) 3 else 2)
+        val p = player; val sharp = r.skill >= 0.93
+        val band = if (rules.rubberBand && p != null && !p.finished && !p.out) clamp(1 - (r.s - p.s) / (if (sharp) 2400 else 1500), if (sharp) 0.9 else 0.84, 1.07) else 1.0
+        r.aiSpeed = band * lerp(0.72, 1.01, clamp((r.skill - 0.7) / 0.3, 0.0, 1.0))
+        val straight = abs(track.bendAt(r.s + r.v * 0.6)) < 1.0 / 120 && need < 1.1
+        r.input.boost = if (r.boosting) r.burn > 0.04 && (straight || r.tetherburn > 0)
+            else straight && track.gapAt(r.s + 30) == null && (r.burn >= FULL || (r.burn > (if (r.aiSaving) 0.97 else 0.42) && r.skill > 0.75))
+    }
+
+    // --- one racer, one step ---
+
+    private fun gain(r: Racer, x: Double) { if (r.tetherburn <= 0 && !r.finished) r.burn = min(1.0, r.burn + x * r.stats.burnGain) }
+    private fun link(r: Racer) { r.chain++; r.chainT = 3.2; r.maxChain = max(r.maxChain, r.chain) }
+
+    fun stepRacer(r: Racer, dt: Double = STEP) {
+        val st = r.stats; val hands = r.input
+        if (r.gone || r.out) return
+        if (r.respawn > 0) { r.respawn -= dt; if (r.respawn <= 0) comeBack(r); return }
+        if (!go) {
+            // boosting before the last moment of the countdown spoils the launch
+            if (hands.boost && r.human && t < -0.3) r.launchReady = false else if (!hands.boost) r.launchReady = true
+            settle(r, dt, 0.0); return
+        }
+        val bend = track.bendAt(r.s); val pressed = hands.boost && !r.held; r.held = hands.boost
+        r.shield = max(0.0, r.shield - dt); r.hitT = max(0.0, r.hitT - dt); r.ramT = max(0.0, r.ramT - dt); r.wallT = max(0.0, r.wallT - dt); r.safeT += dt
+        if (r.chainT > 0) { r.chainT -= dt; if (r.chainT <= 0) r.chain = 0 }
+
+        // --- boost and Tetherburn ---
+        if (pressed && r.burn >= FULL && !r.finished && r.tetherburn <= 0) {
+            r.tetherburn = TETHERBURN_TIME * (0.85 + st[Stat.BOOST] * 0.003); r.tetherburnFull = r.tetherburn; r.tetherburns++; tell(Event.TETHERBURN, r)
+        }
+        if (r.tetherburn > 0) {
+            r.tetherburn -= dt; r.burn = max(0.0, r.tetherburn / r.tetherburnFull) * 0.98; r.boosting = true
+            if (r.tetherburn <= 0) { r.burn = 0.0; r.boosting = false; tell(Event.TETHERBURN_END, r) }
+        } else {
+            val want = hands.boost && r.burn > 0 && !r.finished && (r.boosting || pressed || r.burn > 0.08)
+            if (want && !r.boosting) tell(Event.BOOST, r)
+            r.boosting = want
+            r.burn = if (want) max(0.0, r.burn - st.burnRate * dt) else max(r.burn, min(0.6, r.burn + 0.012 * dt))
+        }
+
+        // --- speed ---
+        var top = st.top * (0.86 + 0.14 * r.hp) * (if (r.ai) r.aiSpeed else 1.0)
+        if (r.tetherburn > 0) top *= 1.5 + st.boostGain * 0.5 else if (r.boosting) top *= 1.18 + st.boostGain
+        if (r.kick > 0) { r.kick -= dt; top *= 1.2 }
+        if (r.pad > 0) { r.pad -= dt; top *= 1.24 }
+        r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < 44 && abs(it.d - r.d) < 4.5 }
+        if (r.drafting) { top *= 1.05; gain(r, 0.05 * dt) }
+        if (r.finished) top = st.top * 0.7
+        val pull = st.accel * (if (r.tetherburn > 0) 3.0 else if (r.boosting || r.kick > 0 || r.pad > 0) 2.1 else 1.0)
+        if (r.v < top) r.v += pull * min(1.0, 1.25 - r.v / top) * dt else r.v -= (r.v - top) * 0.95 * dt
+
+        // --- steering and drifting ---
+        r.steer += (clamp(hands.steer, -1.2, 1.2) - r.steer) * min(1.0, dt * 13)
+        val ds = r.v * cos(r.drive) / max(0.4, 1 - bend * r.d); val grounded = r.air < 0.12
+        if (r.drift == 0.0 && hands.drift && grounded && abs(hands.steer) > 0.22 && r.v > 34 && !r.finished) { r.drift = sgn(hands.steer); r.charge = 0.0; r.tier = 0; tell(Event.DRIFT, r) }
+        if (r.drift != 0.0 && (!hands.drift || r.v < 26 || r.finished)) endDrift(r, true)
+        if (hands.drift && r.drift == 0.0 && !r.finished && r.v > 28) r.v -= st.brake * dt * 0.8 // without steering it is just the brake
+        if (r.drift != 0.0) {
+            r.charge += dt * (0.7 + 0.5 * max(0.0, r.steer * r.drift)) * (if (grounded) 1.0 else 0.3)
+            val tier = DRIFT_AT.count { r.charge > it }; if (tier > r.tier) { r.tier = tier; tell(Event.TIER, r, tier.toDouble()) }
+            r.v -= r.v * 0.03 * dt
+        } else r.v -= r.v * min(0.16, abs(bend) * r.v * max(0.0, r.steer * sgn(bend)) * 0.09) * dt // hard cornering without a drift scrubs speed
+        val heading = asin(clamp((slide(r, r.steer) - push(r, bend)) / max(30.0, r.v), -0.6, 0.6))
+        r.drive += (heading - r.drive) * min(1.0, dt * (if (r.drift != 0.0) 6.2 else 7.2) * GRIP.getValue(track.biome) * (if (grounded) 1.0 else 0.5))
+        if (assist(r) > 0 && !r.ai && !r.finished) cushion(r, dt)
+        val lean = if (r.drift != 0.0) r.drift * (0.34 + 0.2 * r.steer * r.drift) else clamp(r.steer * 0.2, -0.22, 0.22)
+        r.yaw += (r.drive + lean - r.yaw) * min(1.0, dt * (if (r.drift != 0.0) 7 else 11))
+        val dd = r.v * sin(r.drive); r.s += ds * dt; r.d += dd * dt; r.slideV = dd
+
+        walls(r); floor(r)
+        if (r.safeT > 3.2 && r.hp < 1) r.hp = min(1.0, r.hp + st.repairRate * dt)
+        settle(r, dt, ds)
+        if (!rules.remote) countLap(r)
+        if (!(r.s + r.d + r.v + r.drive + r.y).isFinite()) { r.d = 0.0; r.yaw = 0.0; r.drive = 0.0; r.v = 40.0; r.y = track.at(r.s, 0.0, 2.0).y }
+    }
+
+    private fun countLap(r: Racer) {
+        val n = floor(r.s / track.length).toInt(); if (n <= r.lap) return
+        val time = t - r.lapStart; r.lapTimes += time; r.bestLap = min(r.bestLap, time); r.lapStart = t; r.lap = n; tell(Event.LAP, r)
+        if (rules.kind != RaceKind.KNOCKOUT && n >= rules.laps && !r.finished) {
+            r.finished = true; r.finishTime = t; r.finishPlace = ++finishers; if (r.human && firstHumanT < 0) firstHumanT = t
+            tell(Event.FINISH, r)
+        }
+    }
+
+    /** Back on the road after a wreck, past any gap and to the wide side of a fork. */
+    private fun comeBack(r: Racer) {
+        var s = r.s - 6; val gap = track.gapAt(s) ?: track.gapAt(s + 20)
+        if (gap != null) s = r.s + track.ahead(gap.to + 8, track.wrap(r.s))
+        val q = track.island(s); r.s = s; r.d = if (q != null) q.c - q.side * (track.islandWidth(q, s) + 7) else track.lineAt(s) * 0.3
+        r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * 0.55; r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0
+        r.y = track.heightAt(r.s, r.d) + 2; tell(Event.RESPAWN, r)
+    }
+
+    private fun endDrift(r: Racer, reward: Boolean) {
+        val tier = r.tier; r.drift = 0.0; r.charge = 0.0; r.tier = 0
+        if (reward && tier > 0) { r.kick = max(r.kick, DRIFT_KICK[tier - 1]); gain(r, DRIFT_BURN[tier - 1]); r.drifts++; link(r); tell(Event.KICK, r, tier.toDouble()) }
+    }
+
+    /** Assist for people: ease off the wall, and lean away from a rock dead ahead. */
+    private fun cushion(r: Racer, dt: Double) {
+        val st = r.stats; val assist = assist(r); val side = sgn(r.d); val room = track.halfAt(r.s) - st.halfWidth - abs(r.d)
+        if (room < 4.5 && r.drive * side > 0) r.drive *= 1 - min(1.0, dt * assist * 22 * (1 - room / 4.5))
+        if (r.drift != 0.0) return
+        var nudge = 0.0; val w = track.wrap(r.s)
+        track.obstaclesNear(w, 0, 2) { o ->
+            val ds = track.ahead(o.s, w); val eta = ds / r.v
+            if (ds >= 4 && ds <= r.v * 0.62 && !(o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0)) {
+                val x = r.d + r.v * sin(r.drive) * eta - o.dAt(t + eta); val gap = o.r + st.halfWidth * 0.62 + 0.7
+                if (abs(x) < gap) nudge = (if (x >= 0) 1 else -1) * (1 - abs(x) / gap * 0.5)
+            }
+        }
+        if (nudge != 0.0) r.drive += nudge * assist * (if (nudge * r.steer < -0.4) 0.35 else 1.0) * dt * 1.5
+    }
+
+    private fun walls(r: Racer) {
+        val st = r.stats; val limit = track.halfAt(r.s) - st.halfWidth; var side = 0.0; var to = 0.0
+        if (abs(r.d) > limit) { side = sgn(r.d); to = side * limit }
+        val q = track.island(r.s)
+        if (q != null) {
+            val wide = track.islandWidth(q, r.s); val gap = wide + st.halfWidth * 0.9; val x = r.d - q.c
+            if (wide > 0.4 && abs(x) < gap) { val s2 = if (x >= 0) 1.0 else -1.0; side = -s2; to = q.c + s2 * gap }
+        }
+        if (side == 0.0) return
+        val force = max(0.0, r.v * sin(r.drive) * side); r.d = to; r.drive = -r.drive * 0.25 - side * 0.02
+        if (r.drift != 0.0 && r.drift == side) endDrift(r, false)
+        r.v *= 1 - min(0.3, force / 150)
+        if (force > 15 && r.wallT <= 0) {
+            r.wallT = 0.4; if (r.tetherburn <= 0) { hurt(r, min(0.3, (force - 9) * 0.0075) * st.armorMul); r.chain = 0 }
+            tell(Event.WALL, r, force)
+        } else if (force > 0.6 && r.wallT <= 0) { r.v -= r.v * 0.0025; tell(Event.SCRAPE, r, force) }
+    }
+
+    /** True the first time this lap that [r] touches [o]. */
+    private fun fresh(r: Racer, o: Item) = r.touched[o.id] != lapNow(r)
+    private fun touch(r: Racer, o: Item) { r.touched[o.id] = lapNow(r) }
+    private fun lapNow(r: Racer) = floor(r.s / track.length).toInt() + 1
+
+    /** Everything standing or lying on the course. */
+    private fun floor(r: Racer) {
+        val w = track.wrap(r.s); val st = r.stats; val low = r.y - track.heightAt(r.s, r.d) < 5
+        track.obstaclesNear(w, 1, 1) { o -> meet(r, o, track.ahead(o.s, w), low) }
+        track.padsNear(w) { p ->
+            if (abs(track.ahead(p.s, w)) < 5 && abs(p.d - r.d) < p.w + 1.2 && fresh(r, p) && r.air < 0.2) {
+                touch(r, p)
+                if (p.boost) { r.pad = 1.0; r.v = max(r.v, st.top * 0.95); tell(Event.PAD, r) } else { r.hp = min(1.0, r.hp + 0.5); tell(Event.FIX, r) }
+            }
+        }
+        val h = r.y - track.heightAt(r.s, r.d)
+        track.cellsNear(w, 0, 0) { c ->
+            if (abs(track.ahead(c.s, w)) < 3.4 && abs(c.d - r.d) < st.halfWidth + 1.5 && abs(c.h - h) < 4.2 && fresh(r, c)) { touch(r, c); gain(r, 0.045); tell(Event.CELL, r, item = c) }
+        }
+        track.cratesNear(w) { c ->
+            if (abs(track.ahead(c.s, w)) < 2.6 && abs(c.d - r.d) < st.halfWidth + 1.1 && h < 4 && fresh(r, c)) { touch(r, c); gain(r, 0.03); tell(Event.CRATE, r, item = c) }
+        }
+    }
+
+    /** [r] is [ds] metres short of [o]: hit it, smash it, or shave past it. */
+    private fun meet(r: Racer, o: Obstacle, ds: Double, low: Boolean) {
+        val st = r.stats; val x = r.d - o.dAt(t); val reach = o.r + st.halfWidth * (if (r.ai) 0.8 else 0.6); val geyser = o.kind == Obstacle.Kind.GEYSER
+        if (abs(ds) < o.r + 1.6 && abs(x) < reach && (low || o.h > 12)) {
+            if (geyser && o.erupting(t) < 0.4) return
+            if (r.tetherburn > 0 || r.shield > 0) {
+                if (r.tetherburn > 0 && fresh(r, o)) { touch(r, o); r.tetherburn = min(r.tetherburnFull, r.tetherburn + 0.12); tell(Event.SMASH, r, item = o) }
+                return
+            }
+            if (r.hitT > 0) return
+            r.hitT = 0.7; touch(r, o)
+            if (geyser) { hurt(r, 0.16 * st.armorMul); r.vy = 16.0; r.air = 0.01; r.v *= 0.86; tell(Event.HIT, r, item = o); return }
+            val side = if (x >= 0) 1 else -1; val square = abs(x) < reach * 0.55
+            r.v *= if (square) 0.42 else 0.68; r.d += side * 1.2; r.drive = side * 0.24; r.chain = 0; endDrift(r, false)
+            hurt(r, (if (square) 0.34 else 0.18) * st.armorMul); tell(Event.HIT, r, item = o)
+        } else if (ds < -o.r && ds > -o.r - 8 && fresh(r, o) && r.v > 45) {
+            touch(r, o); if (abs(x) < reach + NEAR && (!geyser || o.erupting(t) > 0.2)) nearMiss(r)
+        }
+    }
+
+    private fun nearMiss(r: Racer) { link(r); r.nears++; gain(r, 0.045 + 0.012 * min(6, r.chain - 1)); tell(Event.NEAR, r, r.chain.toDouble()) }
+
+    /** Ride the surface, leave it when it drops away, and fall if there is no floor. */
+    private fun settle(r: Racer, dt: Double, ds: Double) {
+        val surface = track.heightAt(r.s, r.d) + 1.05 + 0.55 * r.ride + 0.05 * sin(t * 6 + r.id); val gap = track.gapAt(r.s) != null; val climb = track.ty[track.index(r.s)] * ds
+        r.vy -= GRAVITY * dt; r.y += r.vy * dt
+        if (gap && r.y < surface - 9) { if (!rules.remote) { r.hp = 0.0; wreck(r) }; return }
+        if (!gap && r.y <= surface) {
+            if (r.air > 0.38) { gain(r, min(0.2, 0.1 * r.air + 0.04)); tell(Event.LAND, r, r.air); if (r.air > 0.6) link(r) }
+            r.y = surface; if (r.vy < climb) r.vy = climb; r.air = 0.0
+        } else { if (r.air == 0.0 && r.y - surface > 0.5) tell(Event.JUMP, r); r.air += dt }
+    }
+
+    // --- damage ---
+
+    private fun hurt(r: Racer, amount: Double, by: Racer? = null) {
+        if (rules.remote || r.respawn > 0 || r.shield > 0 || r.tetherburn > 0 || r.finished || r.out) return
+        r.damageTaken += amount; r.safeT = 0.0; if (by != null) { r.attacker = by; r.attackedAt = t }
+        r.hp -= amount; if (r.hp <= 0) wreck(r)
+    }
+
+    private fun wreck(r: Racer) {
+        if (r.respawn > 0) return
+        r.hp = 0.0; r.respawn = 1.7; r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15, r.burn * 0.6); tell(Event.BLOWUP, r)
+        val by = r.attacker; if (by != null && t - r.attackedAt < 3.5) { by.takedowns++; gain(by, 0.35); link(by); wrecks += by to r; tell(Event.TAKEDOWN, by, other = r) }
+    }
+
+    private fun collide() { for (i in racers.indices) for (j in i + 1 until racers.size) touch(racers[i], racers[j]) }
+
+    private fun touch(a: Racer, b: Racer) {
+        if (a.respawn > 0 || a.gone || a.out || b.respawn > 0 || b.gone || b.out) return
+        val ds = a.s - b.s; if (abs(ds) > 7 || abs(a.y - b.y) > 5) return
+        val dd = a.d - b.d; val reach = (a.stats.halfWidth + b.stats.halfWidth) * 0.92; val side = if (dd >= 0) 1.0 else -1.0
+        if (abs(dd) < reach) {
+            // push them apart, the lighter one further
+            val ma = a.stats.mass * (if (a.tetherburn > 0) 4 else 1); val mb = b.stats.mass * (if (b.tetherburn > 0) 4 else 1)
+            val shareA = mb / (ma + mb); val shareB = ma / (ma + mb); val overlap = reach - abs(dd); a.d += overlap * shareA * side; b.d -= overlap * shareB * side
+            val closing = (b.slideV - a.slideV) * side; val rel = abs(a.v - b.v)
+            if ((a.tetherburn > 0) != (b.tetherburn > 0) && rules.fights && go) {
+                val x = if (a.tetherburn > 0) a else b; val y = if (x === a) b else a
+                if (x.ramT <= 0) { x.ramT = 0.4; hurt(y, 0.75 * y.stats.armorMul, x); y.drive += (if (y === a) side else -side) * 0.35; tell(Event.RAM, x, other = y) }
+                return
+            }
+            a.drive += side * 0.035 * shareA * 2; b.drive -= side * 0.035 * shareB * 2
+            if (ds > 0) b.v = min(b.v, a.v + 3) else a.v = min(a.v, b.v + 3)
+            if (rules.fights && closing > RAM_SPEED && go) {
+                val x = if (-a.slideV * side >= b.slideV * side) a else b; val y = if (x === a) b else a
+                if (x.ramT <= 0) { x.ramT = 0.4; ram(x, y, closing, if (x === a) -side else side) }
+            } else if (rel > 5 && t - a.bumpedAt > 0.5) { a.bumpedAt = t; tell(Event.BUMP, a, other = b) }
+        } else if (abs(dd) < reach + 2.6 && abs(ds) < 3 && abs(a.v - b.v) > 7) {
+            val x = if (a.v > b.v) a else b; val y = if (x === a) b else a
+            if (x.passedAt < t - 3 || x.passed !== y) { x.passedAt = t; x.passed = y; nearMiss(x) }
+        }
+    }
+
+    /** [x] slams into [y] at [closing] metres a second, pushing it towards [dir]. */
+    private fun ram(x: Racer, y: Racer, closing: Double, dir: Double) {
+        val weight = sqrt(x.stats.mass / y.stats.mass)
+        val damage = min(0.42, (closing - RAM_SPEED + 4) * 0.0135 * (x.stats.slamPower / 0.15) * weight * y.stats.armorMul) * (if (x.ai) (if (y.ai) 0.4 else 0.7) else 1.0)
+        hurt(y, damage, x); y.d += dir * min(2.4, closing * 0.09) * weight; y.drive += dir * clamp(closing * 0.016, 0.0, 0.36) * clamp(weight, 0.6, 1.5)
+        x.drive -= dir * 0.05; y.v *= 0.94; y.drift = 0.0; if (x.stats.shock) y.burn = max(0.0, y.burn - 0.25)
+        gain(x, 0.06); tell(Event.RAM, x, other = y)
+    }
+
+    companion object {
+        const val GRAVITY = 46.0
+        /** Burn this high counts as full. */
+        const val FULL = 0.995
+        const val KNOCKOUT_EVERY = 13.0
+        /** Sideways speed that turns a bump into a ram, and how close a near miss is. */
+        private const val RAM_SPEED = 9.0
+        private const val NEAR = 3.4
+        private const val TETHERBURN_TIME = 3.4
+        private const val NONE = 1e9
+        /** Seconds of drift for each tier, and the seconds of speed and the Burn it pays. */
+        private val DRIFT_AT = doubleArrayOf(0.45, 1.05, 1.8)
+        private val DRIFT_KICK = doubleArrayOf(0.45, 0.8, 1.25)
+        private val DRIFT_BURN = doubleArrayOf(0.07, 0.14, 0.24)
+        private val GRIP = mapOf(
+            Biome.DESERT to 0.95, Biome.SALT to 1.0, Biome.VOLCANO to 0.95, Biome.ICE to 0.78, Biome.JUNGLE to 0.95, Biome.CITY to 1.05,
+            Biome.SWAMP to 0.9, Biome.SKY to 1.0, Biome.CRYSTAL to 0.92, Biome.ASH to 0.88, Biome.SCRAP to 0.97, Biome.MESA to 1.0,
+        )
+    }
+}

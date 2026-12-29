@@ -1,0 +1,121 @@
+/*
+ * One racer in a race: where it is, how it is moving and how its race is going.
+ */
+package io.github.lionblaze55.tetherburn.core.sim
+
+import io.github.lionblaze55.tetherburn.core.data.Build
+import io.github.lionblaze55.tetherburn.core.data.Dial
+import io.github.lionblaze55.tetherburn.core.data.Pilot
+import io.github.lionblaze55.tetherburn.core.data.Stats
+import io.github.lionblaze55.tetherburn.core.data.Upkeep
+
+/** What a racer's hands are doing. [steer] runs from -1 (left) to 1 (right), a little past at high sensitivity. */
+class Input {
+    @JvmField var steer = 0.0
+    @JvmField var drift = false
+    @JvmField var boost = false
+}
+
+/**
+ * [ai] is driven by the game, with [skill] from about 0.75 to 1 and [aggro] from 0 to 1 for how keen it
+ * is to ram. [local] is the one this player drives. [castId] is their id in the story, [netId] in a room.
+ */
+class Racer(
+    var name: String, val build: Build, val pilot: Pilot, @JvmField var ai: Boolean, @JvmField var skill: Double = 1.0, @JvmField val aggro: Double = 0.0,
+    val local: Boolean = false, val castId: String? = null, val netId: String? = null, upkeep: Upkeep? = null,
+) {
+    val stats = Stats.of(build, pilot, upkeep)
+    /** How high it floats, from the build's ride height. */
+    @JvmField val ride = build[Dial.RIDE]
+    @JvmField val input = Input()
+    @JvmField var id = 0
+    /** A person drives it, here or on another machine. */
+    @JvmField var human = !ai
+    /** The rival a career bet is on. */
+    var wagered = false
+
+    // --- movement ---
+    /** Distance driven since the line (laps add up) and metres right of the middle of the road. */
+    @JvmField var s = 0.0
+    @JvmField var d = 0.0
+    @JvmField var v = 0.0
+    /** The way it points and the way it moves, in radians from straight along the road. */
+    @JvmField var yaw = 0.0
+    @JvmField var drive = 0.0
+    /** Steering, smoothed. */
+    @JvmField var steer = 0.0
+    /** Height in the world, climbing speed, and seconds off the ground. */
+    @JvmField var y = 0.0
+    @JvmField var vy = 0.0
+    @JvmField var air = 0.0
+    /** Metres a second across the road. */
+    @JvmField var slideV = 0.0
+
+    // --- hull and Burn ---
+    @JvmField var hp = 1.0
+    @JvmField var burn = 0.25
+    @JvmField var boosting = false
+    /** Seconds of Tetherburn left, and how many it started with. */
+    @JvmField var tetherburn = 0.0
+    @JvmField var tetherburnFull = 1.0
+    /** Seconds of extra speed left from a drift or launch, and from a pad. */
+    @JvmField var kick = 0.0
+    @JvmField var pad = 0.0
+    /** Seconds until back on the road after a wreck, and of being untouchable afterwards. */
+    @JvmField var respawn = 0.0
+    @JvmField var shield = 0.0
+
+    // --- drifting and chains ---
+    /** -1 or 1 while drifting that way, 0 when not. */
+    @JvmField var drift = 0.0
+    @JvmField var charge = 0.0
+    @JvmField var tier = 0
+    @JvmField var chain = 0
+    @JvmField var chainT = 0.0
+    @JvmField var drafting = false
+
+    // --- countdowns until something can happen again ---
+    @JvmField var hitT = 0.0
+    @JvmField var wallT = 0.0
+    @JvmField var ramT = 0.0
+    /** Seconds since last taking damage. */
+    @JvmField var safeT = 0.0
+
+    // --- the race so far ---
+    @JvmField var lap = 0
+    @JvmField var place = 0
+    @JvmField var finished = false
+    /** Knocked out, or left the room. */
+    @JvmField var out = false
+    @JvmField var gone = false
+    @JvmField var finishTime = 0.0
+    @JvmField var finishPlace = 0
+    @JvmField var lapStart = 0.0
+    val lapTimes = ArrayList<Double>()
+    @JvmField var bestLap = Double.POSITIVE_INFINITY
+    @JvmField var takedowns = 0
+    @JvmField var blowups = 0
+    @JvmField var damageTaken = 0.0
+    @JvmField var drifts = 0
+    @JvmField var nears = 0
+    @JvmField var tetherburns = 0
+    @JvmField var maxChain = 0
+
+    internal var attacker: Racer? = null
+    internal var attackedAt = -9.0
+    internal var passed: Racer? = null
+    internal var passedAt = -9.0
+    internal var bumpedAt = 0.0
+    internal var held = false
+    internal var launchReady = true
+    /** The lap each item on the course was last touched on, by its id. */
+    internal var touched = IntArray(0)
+
+    // --- how the driver of an [ai] racer is feeling ---
+    internal var aiTimer = 0.0
+    internal var aiOffset = 0.0
+    internal var aiError = 0.0
+    internal var aiSpeed = 1.0
+    internal var aiSaving = false
+    internal var aiLane = 1
+}
