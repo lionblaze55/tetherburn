@@ -23,6 +23,7 @@ If something could go in `core/`, it goes there. If it needs Compose or the netw
 | `data` | Parts, species, courses, leagues, the story, and how a build adds up to stats (`Stats.kt`) |
 | `sim` | `Track` builds a course from its control points. `Race` steps every `Racer` 60 times a second. |
 | `sim/Powers.kt` | Items: what the boxes hold, what each does, and how rivals use them. Races without items skip it. |
+| `sim/Team.kt` | Team races: the two sides and how they're scored |
 | `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, and what it pays (`Payout`) |
 | `gfx` | `Renderer`, meshes for pods and pilots, `RaceView` (camera, particles) and `Paddock` (behind the menus) |
 | `gfx/world` | Each course's scenery |
@@ -74,7 +75,7 @@ others a tenth of a second in the past, moving smoothly between two of those, an
 pod locally so steering is immediate, easing it towards where the host has it. Laps, damage, wrecks
 and items are only ever decided by the host.
 
-`Room.kt` is the lobby. It doesn't know how messages travel: `Online.kt` (WebRTC, introduced by PeerJS)
+`Room.kt` is the lobby. Bots are members like everyone else, except that they have a `skill`. The room doesn't know how messages travel: `Online.kt` (WebRTC, introduced by PeerJS)
 and `Lan.kt` (TCP, found by UDP broadcast) both implement `Transport.kt`.
 
 If a change makes two versions disagree about driving or messages, nothing extra is needed: rooms only

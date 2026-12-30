@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lionblaze55.tetherburn.core.race.Mode
@@ -21,11 +23,12 @@ import io.github.lionblaze55.tetherburn.core.util.raceTime
 
 private val WIDTHS = listOf(0.35f, 2.2f, 1.7f, 1.2f, 0.8f)
 
-/** Rows of text under [titles], with row [mine] lit. */
+/** Rows of text under [titles], with row [mine] lit and each row's left edge in one of [edges]. */
 @Composable
-fun Table(titles: List<String>, rows: List<List<String>>, mine: Int) = Column {
+fun Table(titles: List<String>, rows: List<List<String>>, mine: Int, edges: List<Int?> = emptyList()) = Column {
     Row { titles.forEachIndexed { i, t -> Say(t, Modifier.weight(WIDTHS[i]).padding(horizontal = 8.dp, vertical = 3.dp), 14.5, colour = Look.muted, lines = 1) } }
-    rows.forEachIndexed { n, row -> val me = n == mine; Row(if (me) Modifier.background(Look.yellow) else Modifier) { row.forEachIndexed { i, t -> Say(t, Modifier.weight(WIDTHS[i]).padding(horizontal = 8.dp, vertical = 3.dp), 16.5, heavy = me, colour = if (me) Look.ink else Look.cream, lines = 1) } } }
+    rows.forEachIndexed { n, row -> val me = n == mine; val edge = edges.getOrNull(n)
+        Row((if (me) Modifier.background(Look.yellow) else Modifier).drawBehind { if (edge != null) drawRect(rgb(edge), size = Size(6.dp.toPx(), size.height)) }.padding(start = if (edge != null) 6.dp else 0.dp)) { row.forEachIndexed { i, t -> Say(t, Modifier.weight(WIDTHS[i]).padding(horizontal = 8.dp, vertical = 3.dp), 16.5, heavy = me, colour = if (me) Look.ink else Look.cream, lines = 1) } } }
 }
 
 @Composable

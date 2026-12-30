@@ -10,7 +10,9 @@ import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
+import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.sim.Track
+import io.github.lionblaze55.tetherburn.core.sim.teamPoints
 import io.github.lionblaze55.tetherburn.core.util.raceTime
 import io.github.lionblaze55.tetherburn.core.util.roundInt
 import kotlin.math.ceil
@@ -39,6 +41,8 @@ data class HudFrame(
     val map: TrackMap? = null, val dots: List<Dot> = emptyList(), val me: Pair<Float, Float>? = null, /** Show which keys do what. */ val keys: Boolean = true,
     /** Races with items: what you hold, and whether using it now would do anything. */
     val items: Boolean = false, val item: Power? = null, val itemReady: Boolean = false,
+    /** Team races: what each side has as things stand, your own first. */
+    val teams: List<Pair<Team, Int>> = emptyList(),
 )
 
 fun hudOf(setup: RaceSetup, race: Race, map: TrackMap): HudFrame {
@@ -48,7 +52,8 @@ fun hudOf(setup: RaceSetup, race: Race, map: TrackMap): HudFrame {
         place = p.place.takeIf { setup.mode != Mode.TRIAL }, racers = left, lap = if (knockout) wrecks else "Lap ${min(race.rules.laps, max(0, p.lap) + 1)} of ${race.rules.laps}   $wrecks".trim(), time = raceTime(max(0.0, race.t)),
         hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, tier = if (p.drift != 0.0) p.tier else 0,
         clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map,
-        dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14,
+        dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.team?.colour ?: it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14,
         items = race.powers != null && !p.finished, item = p.power, itemReady = when (p.power) { null -> false; Power.HARPOON -> race.powers?.target(p) != null; Power.CELL, Power.OVERCHARGE -> p.tetherburn <= 0; else -> true },
+        teams = if (p.team == null) emptyList() else teamPoints(race.order.map { it.team }).toList().sortedByDescending { it.first == p.team },
     )
 }

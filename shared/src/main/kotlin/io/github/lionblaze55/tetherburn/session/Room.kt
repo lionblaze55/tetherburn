@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.data.Rivals
 import io.github.lionblaze55.tetherburn.core.net.MOST_PEOPLE
+import io.github.lionblaze55.tetherburn.core.net.MOST_PODS
 import io.github.lionblaze55.tetherburn.core.net.Member
 import io.github.lionblaze55.tetherburn.core.net.Result
 import io.github.lionblaze55.tetherburn.core.net.RoomRules
@@ -29,6 +31,7 @@ import io.github.lionblaze55.tetherburn.core.save.obj
 import io.github.lionblaze55.tetherburn.core.save.text
 import io.github.lionblaze55.tetherburn.core.sim.Input
 import io.github.lionblaze55.tetherburn.core.sim.Race
+import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.util.clamp
 import io.github.lionblaze55.tetherburn.net.ClientEvents
 import io.github.lionblaze55.tetherburn.net.ClientTransport
@@ -70,7 +73,11 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
     val chat = mutableStateListOf<Said>()
     var racing = false; private set
     val me get() = members.firstOrNull { it.id == myId }
-    val canStart get() = hosting && !racing && members.all { it.ready }
+    /** Everyone in [members] who isn't a bot. */
+    val people get() = members.filter { !it.bot }
+    /** Team races need someone on each side. */
+    val sided get() = !rules.teams || Team.entries.all { t -> members.any { it.team == t } }
+    val canStart get() = hosting && !racing && sided && members.all { it.ready }
 
     private var host: HostTransport? = null; private var client: ClientTransport? = null; private var closed = false
     private fun ui(f: () -> Unit) = platform.post { if (!closed) f() }
@@ -95,7 +102,7 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
 
     /** Opens the room with [me] in it. */
     fun open(me: Member, connect: (HostEvents) -> HostTransport) {
-        members = listOf(me.copy(id = myId, ready = true, host = true))
+        members = listOf(me.copy(id = myId, ready = true, host = true)); repeat(2) { addBot() }
         val events = object : HostEvents {
             override fun onReady(address: String) = ui { this@Room.address = address }
             override fun onJoin(id: String) {}
@@ -112,39 +119,58 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
         when (o["k"].text) {
             "hello" -> {
                 if (who != null) return
-                val no = versionMismatch(platform.version, o["version"].text) ?: if (racing) "The race has already started." else if (members.size >= MOST_PEOPLE) "That room is full." else null
+                val no = versionMismatch(platform.version, o["version"].text) ?: if (racing) "The race has already started." else if (people.size >= MOST_PEOPLE) "That room is full." else null
                 if (no != null) { host?.send(id, message("deny") { put("why", no) }); platform.post(500) { host?.kick(id) }; return }
-                members = members + Member.from(o).copy(id = id, ready = false, host = false); host?.send(id, message("welcome") { put("id", id) }); news("${members.last().name} joined")
+                if (members.size >= MOST_PODS) members = members - members.last { it.bot }   // a bot gives up its seat
+                members = members + Member.from(o).copy(id = id, ready = false, host = false, team = smallerTeam(), skill = null); host?.send(id, message("welcome") { put("id", id) }); news("${members.last().name} joined")
             }
             "ready" -> change(id) { it.copy(ready = o["v"].flag ?: false) }
             "look" -> { val m = Member.from(o); change(id) { it.copy(pilot = m.pilot, build = m.build, levels = m.levels) } }
+            "team" -> Team.entries.firstOrNull { it.name == o["v"].text }?.let { t -> change(id) { it.copy(team = t) } }
             "chat" -> if (who != null) add(Said(who.name, o["m"].text.orEmpty().take(120)))
         }
     }
 
     private fun change(id: String, f: (Member) -> Member) { members = members.map { if (it.id == id) f(it) else it }; tellAll() }
     private fun left(id: String) { val who = members.firstOrNull { it.id == id }; loading -= id; hands -= id; if (who == null) return; members = members - who; if (racing) app.onGone(id); news("${who.name} left") }
-    fun kick(id: String) { host?.send(id, message("deny") { put("why", "The host removed you from the room.") }); platform.post(200) { host?.kick(id); left(id) } }
+    private fun kick(id: String) { host?.send(id, message("deny") { put("why", "The host removed you from the room.") }); platform.post(200) { host?.kick(id); left(id) } }
+
+    // --- who races, which the host decides ---
+
+    private var bots = 0
+    private fun smallerTeam() = Team.entries.minBy { t -> members.count { it.team == t } }
+    /** Adds a bot as good as the last one. */
+    fun addBot() {
+        if (members.size >= MOST_PODS) return
+        val name = Rivals.NAMES.filter { n -> members.none { it.name == n } }.random(); members = members + Member.bot("bot${++bots}", name, members.lastOrNull { it.bot }?.skill ?: 1, smallerTeam()); tellAll()
+    }
+    /** How good a bot is, one of [RaceSetup.DIFFICULTIES]. */
+    fun setSkill(id: String, skill: Int) = change(id) { if (it.bot) Member.bot(it.id, it.name, skill, it.team) else it }
+    /** Puts someone on [team]. The host can move anyone, and guests can move themselves. */
+    fun setTeam(id: String, team: Team) { if (hosting) change(id) { it.copy(team = team) } else if (id == myId) { members = members.map { if (it.id == id) it.copy(team = team) else it }; client?.send(message("team") { put("v", team.name) }) } }
+    /** Takes a bot or a guest out of the room. */
+    fun remove(id: String) { val who = members.firstOrNull { it.id == id } ?: return; if (who.bot) { members = members - who; tellAll() } else if (!who.host) kick(id) }
 
     private fun news(text: String) = add(Said(null, text))
     private fun add(s: Said) { if (s.text.isBlank()) return; chat += s; if (chat.size > 40) chat.removeAt(0); tellAll() }
     private fun tellAll() {
-        val h = host ?: return; h.advertise(members[0].name + "'s room", members.size)
+        val h = host ?: return; h.advertise(members[0].name + "'s room", people.size)
         h.broadcast(message("lobby") { put("members", buildJsonArray { members.forEach { add(it.toJson()) } }); put("rules", rules.toJson()); put("chat", buildJsonArray { chat.takeLast(30).forEach { s -> add(buildJsonObject { put("n", s.who); put("m", s.text) }) } }) })
     }
 
     /** Changes the race. Everyone has to say they are ready again. */
-    fun set(r: RoomRules) { rules = r; members = members.map { it.copy(ready = it.host) }; tellAll() }
+    fun set(r: RoomRules) { rules = r; unready(); tellAll() }
+    private fun unready() { members = members.map { it.copy(ready = it.host || it.bot) } }
 
     fun start() {
         if (!canStart) return
-        val grid = rules.grid(members, (1..1_000_000_000).random()); racing = true; hands.clear(); loading += members.filter { !it.host }.map { it.id }; loadBy = clock() + 15
+        val grid = rules.grid(members, (1..1_000_000_000).random()); racing = true; hands.clear(); loading += people.filter { !it.host }.map { it.id }; loadBy = clock() + 15
         broadcast(message("start") { put("rules", rules.toJson()); put("grid", buildJsonArray { grid.forEach { add(it.toJson()) } }) }); app.onStart(setup(rules, grid))
     }
     private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, speed = r.speed, entries = grid)
 
     /** The race the host ran is over. */
-    fun finish(race: Race) { racing = false; val l = race.order.map(::Result); broadcast(message("end") { put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); members = members.map { it.copy(ready = it.host) }; tellAll(); app.onResults(l) }
+    fun finish(race: Race) { racing = false; val l = race.order.map(::Result); broadcast(message("end") { put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); unready(); tellAll(); app.onResults(l) }
 
     // --- as a guest ---
 

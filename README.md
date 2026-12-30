@@ -22,7 +22,7 @@ engines, around twelve courses full of rock, ice, lava and other racers.
 - **A deep workshop:** 70 parts, tuning, shape, twenty patterns, decals, flames, trails and engine sounds.
 - **Ten kinds of pilot** to be, from humans to stone-skinned Golvar.
 - **Multiplayer** for up to six, with room codes over the internet or on the same Wi-Fi with no internet at
-  all. Phones and computers can play together.
+  all. Phones and computers can play together. Add bots, or race in teams.
 - **Touch, tilt, keyboard and controllers.**
 - **Backups** of everything in one file, to keep or move to another device.
 - **Updates itself** from GitHub releases, if you want it to.

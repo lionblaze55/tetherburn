@@ -6,6 +6,7 @@ package io.github.lionblaze55.tetherburn.core
 import io.github.lionblaze55.tetherburn.core.data.Build
 import io.github.lionblaze55.tetherburn.core.data.Course
 import io.github.lionblaze55.tetherburn.core.data.Pilot
+import io.github.lionblaze55.tetherburn.core.data.Rivals
 import io.github.lionblaze55.tetherburn.core.net.Member
 import io.github.lionblaze55.tetherburn.core.net.Mirror
 import io.github.lionblaze55.tetherburn.core.net.RoomRules
@@ -19,6 +20,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
 import io.github.lionblaze55.tetherburn.core.sim.RaceRules
 import io.github.lionblaze55.tetherburn.core.sim.STEP
+import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.core.util.Rng
 import kotlinx.serialization.json.Json
@@ -36,7 +38,8 @@ class MirrorTest {
 
     private fun race(items: Boolean, speed: Double) {
         val people = listOf(Member("host", Pilot("Hana"), Build(), host = true), Member("p1", Pilot("Gus"), Build(), mapOf("engine:scrapjet" to 2)))
-        val grid = RoomRules(rivals = 7).grid(people, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
+        val bots = Rivals.NAMES.take(6).mapIndexed { i, n -> Member.bot("b$i", n, 1, if (i % 2 == 0) Team.BLUE else Team.ORANGE) }
+        val grid = RoomRules(teams = items).grid(people + bots, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
         val track = Track(Course.ALL[0]); val news = ArrayList<JsonElement>(); val said = ArrayList<Event>()
         val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> said += e; Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
         val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items, speed = speed), Rng(7)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })

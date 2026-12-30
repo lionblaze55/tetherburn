@@ -15,6 +15,7 @@ import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.sim.Input
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceRules
+import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.net.HostEvents
 import io.github.lionblaze55.tetherburn.net.Lan
@@ -66,25 +67,46 @@ class RoomTest {
     /** A room hosted on version [host], and someone on version [guest] trying to join it. */
     private fun join(host: String, guest: String): Pair<Room, Room> {
         val hd = Device(host); val h = Room(true, hd, hostApp); rooms += h; var lan: Lan.Host? = null; onUi { h.open(member("Hana")) { ev -> Lan.Host(hd, "Test room", Anywhere(ev)).also { lan = it } } }; wait("the room to open") { lan != null }
-        val g = Room(false, Device(guest), guestApp); rooms += g; onUi { g.join(member("Gus")) { ev -> Lan.Client("127.0.0.1:${lan!!.port}", ev) } }; wait("an answer") { guestApp.ended != null || g.members.size == 2 }; return h to g
+        val g = Room(false, Device(guest), guestApp); rooms += g; onUi { g.join(member("Gus")) { ev -> Lan.Client("127.0.0.1:${lan!!.port}", ev) } }; wait("an answer") { guestApp.ended != null || g.people.size == 2 }; return h to g
     }
 
     @Test fun aGuestJoinsRacesAndSeesTheResults() {
-        val (h, g) = join("5.0.0", "5.0.0"); assertEquals(listOf("Hana", "Gus"), onUi { g.members.map { it.name } }); assertEquals(0x112233, onUi { g.members[1].build[Paint.MAIN] }); assertFalse(onUi { h.canStart })
+        val (h, g) = join("5.0.0", "5.0.0"); assertEquals(listOf("Hana", "Gus"), onUi { g.people.map { it.name } }); assertEquals(0x112233, onUi { g.people[1].build[Paint.MAIN] }); assertFalse(onUi { h.canStart })
         onUi { g.say("  Ready!  ") }; wait("the chat") { h.chat.lastOrNull()?.text == "Ready!" && g.chat.lastOrNull()?.who == "Gus" }
-        onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.set(h.rules.copy(laps = 1, rivals = 4)) }; wait("a new race to need a new yes") { !h.canStart && g.me?.ready == false && g.rules.laps == 1 }
+        onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.set(h.rules.copy(laps = 1)) }; wait("a new race to need a new yes") { !h.canStart && g.me?.ready == false && g.rules.laps == 1 }
         onUi { g.setReady(true) }; wait("ready again") { h.canStart }; onUi { h.start() }; wait("the start") { guestApp.setup != null }
-        val a = hostApp.setup!!.entries!!; val b = guestApp.setup!!.entries!!; assertEquals(6, b.size); assertEquals(a.map { it.name }, b.map { it.name }); assertTrue(h.waiting()); g.loaded(); wait("everyone to load") { !h.waiting() }
+        val a = hostApp.setup!!.entries!!; val b = guestApp.setup!!.entries!!; assertEquals(4, b.size); assertEquals(a.map { it.name }, b.map { it.name }); assertTrue(h.waiting()); g.loaded(); wait("everyone to load") { !h.waiting() }
         g.sendHands(Input().apply { steer = -0.5; boost = true; item = true }); wait("the guest's hands") { h.hands(g.myId)?.let { it.steer == -0.5 && it.boost && it.item && !it.drift } == true }
-        val race = Race(Track(hostApp.setup!!.course), a.map { it.racer(it.netId == "host") }, RaceRules()); onUi { h.finish(race) }; wait("the results") { guestApp.results?.size == 6 }; assertNotNull(guestApp.results!!.firstOrNull { it.netId == g.myId }); assertFalse(onUi { h.racing || g.racing || h.canStart })
+        val race = Race(Track(hostApp.setup!!.course), a.map { it.racer(it.netId == "host") }, RaceRules()); onUi { h.finish(race) }; wait("the results") { guestApp.results?.size == 4 }; assertNotNull(guestApp.results!!.firstOrNull { it.netId == g.myId }); assertFalse(onUi { h.racing || g.racing || h.canStart })
+    }
+
+    @Test fun theHostSetsUpTheBots() {
+        val (h, g) = join("5.0.0", "5.0.0"); val (a, b) = onUi { h.members.filter { it.bot }.map { it.id } }
+        onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.setSkill(a, 3); h.addBot(); h.remove(b); h.setSkill(g.myId, 3) }
+        wait("the bots") { g.members.filter { it.bot }.let { l -> l.size == 2 && l[0].id == a && l[0].skill == 3 && l[1].id != b && l[1].skill == 1 } }; assertTrue(onUi { h.canStart && !h.members.first { it.id == g.myId }.bot })
+        onUi { h.start() }; wait("the start") { guestApp.setup != null }; assertEquals(onUi { h.members.map { it.name }.toSet() }, guestApp.setup!!.entries!!.map { it.name }.toSet())
+    }
+
+    @Test fun anyoneCanBeMovedBetweenTeams() {
+        val (h, g) = join("5.0.0", "5.0.0"); onUi { h.set(h.rules.copy(teams = true)) }; wait("teams") { g.rules.teams }; fun team(r: Room, id: String) = r.members.first { it.id == id }.team
+        val before = onUi { team(h, g.myId) }; val other = Team.entries.first { it != before }; onUi { g.setTeam(g.myId, other) }; wait("the guest to move themselves") { team(h, g.myId) == other }
+        val bot = onUi { h.members.first { it.bot }.id }; val was = onUi { team(h, bot) }; onUi { g.setTeam(bot, Team.entries.first { it != was }); h.setTeam(g.myId, before) }; wait("the host to move the guest") { team(g, g.myId) == before }; assertEquals(was, onUi { team(h, bot) })
+        onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.members.forEach { h.setTeam(it.id, Team.BLUE) } }; assertFalse(onUi { h.canStart })
+    }
+
+    @Test fun aBotGivesUpItsSeatInAFullRoom() {
+        val hd = Device("5.0.0"); val h = Room(true, hd, hostApp); rooms += h; var lan: Lan.Host? = null; onUi { h.open(member("Hana")) { ev -> Lan.Host(hd, "Test room", Anywhere(ev)).also { lan = it } } }; wait("the room to open") { lan != null }
+        onUi { repeat(9) { h.addBot() } }; assertEquals(8, onUi { h.members.size }); assertEquals(8, onUi { h.members.map { it.name }.toSet().size })
+        val guests = List(6) { i -> val a = App(); val g = Room(false, Device("5.0.0"), a); rooms += g; onUi { g.join(member("Gus $i")) { ev -> Lan.Client("127.0.0.1:${lan!!.port}", ev) } }; wait("an answer") { a.ended != null || g.me != null }; a }
+        assertEquals(8, onUi { h.members.size }); assertEquals(6, onUi { h.people.size }); assertEquals(listOf(null, null, null, null, null, "That room is full."), guests.map { it.ended })
     }
 
     @Test fun leavingAndClosingAreNoticed() {
-        val (h, g) = join("5.0.0", "5.0.0"); val id = g.myId; onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.start(); g.close() }; wait("the guest to be gone") { h.members.size == 1 }; assertEquals(listOf(id), hostApp.gone)
+        val (h, g) = join("5.0.0", "5.0.0"); val id = g.myId; onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.start(); g.close() }; wait("the guest to be gone") { h.people.size == 1 }; assertEquals(listOf(id), hostApp.gone)
     }
     @Test fun theHostClosingEndsTheRoom() { val (h, _) = join("5.0.0", "5.0.0"); onUi { h.close() }; wait("the end") { guestApp.ended != null }; assertEquals("The host closed the room.", guestApp.ended) }
-    @Test fun aRemovedGuestIsToldWhy() { val (h, g) = join("5.0.0", "5.0.0"); onUi { h.kick(g.myId) }; wait("the end") { guestApp.ended != null }; assertEquals("The host removed you from the room.", guestApp.ended); wait("an empty room") { h.members.size == 1 } }
+    @Test fun aRemovedGuestIsToldWhy() { val (h, g) = join("5.0.0", "5.0.0"); onUi { h.remove(g.myId) }; wait("the end") { guestApp.ended != null }; assertEquals("The host removed you from the room.", guestApp.ended); wait("an empty room") { h.people.size == 1 } }
 
-    @Test fun anOlderGuestIsToldToUpdate() { val (h, _) = join("5.1.0", "5.0.0"); assertEquals("The host has Tetherburn 5.1.0. Update yours to race together.", guestApp.ended); assertEquals(1, onUi { h.members.size }) }
-    @Test fun aNewerGuestIsToldTheHostMustUpdate() { val (h, _) = join("5.0.0", "5.1.0"); assertEquals("The host has Tetherburn 5.0.0 and you have 5.1.0. They need to update to race with you.", guestApp.ended); assertEquals(1, onUi { h.members.size }) }
+    @Test fun anOlderGuestIsToldToUpdate() { val (h, _) = join("5.1.0", "5.0.0"); assertEquals("The host has Tetherburn 5.1.0. Update yours to race together.", guestApp.ended); assertEquals(1, onUi { h.people.size }) }
+    @Test fun aNewerGuestIsToldTheHostMustUpdate() { val (h, _) = join("5.0.0", "5.1.0"); assertEquals("The host has Tetherburn 5.0.0 and you have 5.1.0. They need to update to race with you.", guestApp.ended); assertEquals(1, onUi { h.people.size }) }
 }

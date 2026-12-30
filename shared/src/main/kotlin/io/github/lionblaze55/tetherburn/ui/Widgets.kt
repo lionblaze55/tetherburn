@@ -173,7 +173,12 @@ fun <T> Pick(value: T, options: List<Pair<T, String>>, enabled: Boolean = true, 
 // --- settings that fold away ---
 
 /** A list of [Fold]s, of which one is open at a time. */
-class Folds(first: String? = null) { var open by mutableStateOf(first) }
+class Folds(first: String? = null) {
+    var open by mutableStateOf(first); private set
+    /** Whether anyone has opened or closed one yet. */
+    var used = false; private set
+    fun flip(name: String) { used = true; open = if (open == name) null else name }
+}
 @Composable
 fun rememberFolds(first: String? = null) = remember { Folds(first) }
 
@@ -187,14 +192,22 @@ private fun SettingRow(name: String, shown: String, colours: List<Int>, enabled:
     }
 }
 
-/** One of [all]: a line saying what it is set to, [shown] in words or [colours], which opens to change it and closes the others. */
+/** Points down at something that opens, and up once it has. */
+@Composable
+fun Chevron(open: Boolean) = Canvas(Modifier.size(12.dp, 7.dp)) { val y = if (open) size.height else 0f; val tip = size.height - y; val w = 3.dp.toPx(); drawLine(Look.cream, Offset(0f, y), Offset(size.width / 2, tip), w, StrokeCap.Round); drawLine(Look.cream, Offset(size.width / 2, tip), Offset(size.width, y), w, StrokeCap.Round) }
+
+/** Scrolls something into view when it opens. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+fun Modifier.showWhen(open: Boolean): Modifier { val view = remember { BringIntoViewRequester() }; LaunchedEffect(open) { if (open) { withFrameMillis {}; view.bringIntoView() } }; return bringIntoViewRequester(view) }
+
+/** One of [all]: a line saying what it is set to, [shown] in words or [colours], which opens to change it and closes the others. */
+@Composable
 fun Fold(all: Folds, name: String, shown: String = "", colours: List<Int> = emptyList(), content: @Composable ColumnScope.() -> Unit) {
-    val open = all.open == name; val view = remember { BringIntoViewRequester() }; LaunchedEffect(open) { if (open) { withFrameMillis {}; view.bringIntoView() } }
-    Column(Modifier.padding(bottom = 5.dp).fillMaxWidth().bringIntoViewRequester(view).inked(if (open) Look.panel else Look.panel2, 10.dp, 2.5.dp, edge = if (open) Look.aside else Look.ink)) {
-        SettingRow(name, shown, colours, true, true, { all.open = if (open) null else name }) {
-            Canvas(Modifier.size(12.dp, 7.dp)) { val y = if (open) size.height else 0f; val tip = size.height - y; val w = 3.dp.toPx(); drawLine(Look.cream, Offset(0f, y), Offset(size.width / 2, tip), w, StrokeCap.Round); drawLine(Look.cream, Offset(size.width / 2, tip), Offset(size.width, y), w, StrokeCap.Round) }
+    val open = all.open == name
+    Column(Modifier.padding(bottom = 5.dp).fillMaxWidth().showWhen(open && all.used).inked(if (open) Look.panel else Look.panel2, 10.dp, 2.5.dp, edge = if (open) Look.aside else Look.ink)) {
+        SettingRow(name, shown, colours, true, true, { all.flip(name) }) {
+            Chevron(open)
         }
         if (open) Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), content = content)
     }

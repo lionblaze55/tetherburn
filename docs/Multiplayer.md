@@ -1,7 +1,6 @@
 # Multiplayer
 
-Up to six people can race together, with the game's own racers filling the grid to eight if you want
-them. Phones and computers can share a room. Everyone needs the same version of the game.
+Up to six people can race together, with bots to fill the grid to eight if you want them. Phones and computers can share a room. Everyone needs the same version of the game.
 
 ## With a room code
 
@@ -17,11 +16,33 @@ others' Multiplayer screens. If it doesn't, type the address from the host's scr
 
 ## In the lobby
 
-Under **Match settings** the host picks the course, speed, laps, computer racers, whether wrecking and items are on, and whether everyone races
-their own parts or the same stock ones. Changing anything asks everyone to say they're ready again. The
-race starts when all are ready and the host says so.
+**Racers** lists everyone who will race. A new room starts with two bots, and the host can change that:
+
+- **Add a bot** adds one more, as good as the last one, until there are eight racers.
+- Tap a bot to set how good it is, from Relaxed to Brutal. Each bot has its own setting. Better bots drive
+  better and have better parts.
+- Tap a bot or a player to find the button that removes them from the room.
+
+If someone joins when all eight places are taken, a bot leaves to make room.
+
+Under **Match settings** the host picks the course, speed, laps, whether wrecking and items are on, and
+whether everyone races their own parts or the same stock ones. Changing the settings asks everyone to say
+they're ready again; changing the bots doesn't. The race starts when all are ready and the host says so.
 
 You can go to the Workshop from the lobby; the room sees your changes.
+
+## Teams
+
+The host can turn on **Teams**, which splits the racers into Blue and Orange. The host can move any player or
+bot to the other team, and players can move themselves. Each team needs at least one racer, but the sizes
+don't have to match.
+
+Every place is worth points: 10, 8, 6, 5, 4, 3, 2, 1. The team with the most wins, and if it's a tie, the
+winner's team does. When one team is bigger, only its best finishers count, as many as the smaller team has.
+The score so far is in the corner during the race.
+
+Teammates can't wreck each other, and harpoons and mines leave them alone. Tethers and engine glow are in
+the team's colour, so you can tell who's who. Everyone on the winning team gets an extra 200 cr.
 
 ## During a race
 

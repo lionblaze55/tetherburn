@@ -12,6 +12,7 @@ import io.github.lionblaze55.tetherburn.core.save.Ghost
 import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.Racer
+import io.github.lionblaze55.tetherburn.core.sim.winningTeam
 import io.github.lionblaze55.tetherburn.core.util.ordinal
 import io.github.lionblaze55.tetherburn.core.util.round
 import kotlin.math.max
@@ -54,12 +55,12 @@ object Payout {
             }
             Mode.STORY -> story(p, o)
             Mode.CAREER -> career(p, o)
-            Mode.ROOM -> p.credits += room(me.place, me.takedowns)
+            Mode.ROOM -> p.credits += room(me.place, me.takedowns, me.team != null && me.team == winningTeam(o.race.order.map { it.team }))
         }
     }
 
-    /** What a race in a room pays. */
-    fun room(place: Int, takedowns: Int) = money(purse(QUICK, place) * 0.3) + takedowns * 40
+    /** What a race in a room pays. [won] is for being on the winning team. */
+    fun room(place: Int, takedowns: Int, won: Boolean = false) = money(purse(QUICK, place) * 0.3) + takedowns * 40 + (if (won) 200 else 0)
 
     private fun story(p: Profile, o: Outcome) {
         val i = o.setup.chapter!!; val c = Story.CHAPTERS[i]; val s = p.story; o.goals = Goals.of(c, s).map { Goals.text(it) to Goals.met(it, o.race, o.me) }; if (!o.passed) return

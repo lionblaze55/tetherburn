@@ -14,6 +14,7 @@ import io.github.lionblaze55.tetherburn.core.data.Story
 import io.github.lionblaze55.tetherburn.core.data.Upkeep
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.sim.Racer
+import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.util.Rng
 import kotlin.math.max
 
@@ -32,8 +33,8 @@ sealed class Wager(val rival: Int) {
 }
 
 /** Someone on the grid. [skill] and [aggro] are for the ones the game drives; [netId] is who drives it in a room. */
-class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolean = true, val skill: Double = 1.0, val aggro: Double = 0.0, val castId: String? = null, val netId: String? = null, val upkeep: Upkeep? = null) {
-    fun racer(local: Boolean = false) = Racer(name, build, pilot, ai, skill, aggro, local, castId, netId, upkeep)
+class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolean = true, val skill: Double = 1.0, val aggro: Double = 0.0, val castId: String? = null, val netId: String? = null, val upkeep: Upkeep? = null, val team: Team? = null) {
+    fun racer(local: Boolean = false) = Racer(name, build, pilot, ai, skill, aggro, local, castId, netId, upkeep, team)
 }
 
 /** [skill] is the slowest rival's, and [spread] how much better the best one is. [seed] settles who turns up. */

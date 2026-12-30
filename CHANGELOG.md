@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.3.0
+
+- **New room lobby.** The host can add bots one at a time, set how good each one is, and remove any bot or
+  player.
+- **Team races.** Turn on Teams in a room to race Blue against Orange. The host can move anyone to the other
+  team, and players can move themselves. Every place is worth points, and the winning team gets a bonus.
+- Teammates can't wreck each other, and items leave them alone.
+- If a room is full of bots, one leaves when a friend joins.
+
 ## 5.2.0
 
 - **Three speeds** for quick races, time trials and rooms: Slow, Medium and Fast. Fast is the speed the game

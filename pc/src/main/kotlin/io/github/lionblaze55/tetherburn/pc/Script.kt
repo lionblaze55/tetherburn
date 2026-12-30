@@ -35,7 +35,7 @@ class Script private constructor(steps: String) {
             "type" -> s.drop(5).forEach { ui.typed(it.code) }
             "back" -> app.back()
             "drive" -> app.engine.driveItself = true
-            "until" -> if (!when (a[1]) { "racing" -> app.phase == Phase.RACING; "menu" -> app.phase == Phase.MENU; else -> app.room.let { it != null && it.canStart && it.members.size > 1 } }) steps.addFirst(s)
+            "until" -> if (!when (a[1]) { "racing" -> app.phase == Phase.RACING; "menu" -> app.phase == Phase.MENU; else -> app.room.let { it != null && it.canStart && it.people.size > 1 } }) steps.addFirst(s)
             "room" -> { val code = app.room?.address; if (code == null) steps.addFirst(s) else println("room $code") }
             "shot" -> save(File(a[1]), w, h)
             "quit" -> app.platform.quit()

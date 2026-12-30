@@ -32,6 +32,7 @@ import io.github.lionblaze55.tetherburn.core.save.SaveJson
 import io.github.lionblaze55.tetherburn.core.save.Settings
 import io.github.lionblaze55.tetherburn.core.save.Steering
 import io.github.lionblaze55.tetherburn.core.sim.Race
+import io.github.lionblaze55.tetherburn.core.sim.winningTeam
 import io.github.lionblaze55.tetherburn.game.Engine
 import io.github.lionblaze55.tetherburn.game.Stage
 import io.github.lionblaze55.tetherburn.game.Start
@@ -232,7 +233,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     override fun onStart(setup: RaceSetup) = race(setup, Screen.Rooms, Screen.Lobby)
     override fun onGone(id: String) = engine.post { leaves(id) }
     override fun onResults(results: List<Result>) {
-        val r = room ?: return; if (!r.hosting) { if (phase != Phase.MENU) stopRace(); val i = results.indexOfFirst { it.netId == r.myId }; if (i >= 0) { data.profile.credits += Payout.room(i + 1, results[i].takedowns); changed() } }
+        val r = room ?: return; if (!r.hosting) { if (phase != Phase.MENU) stopRace(); val i = results.indexOfFirst { it.netId == r.myId }; if (i >= 0) { data.profile.credits += Payout.room(i + 1, results[i].takedowns, results[i].team != null && results[i].team == winningTeam(results.map { it.team })); changed() } }
         stack.clear(); stack += listOf(Screen.Title, Screen.Rooms, Screen.Lobby); open(Screen.RoomDone(results)); play(Effect.FINISH)
     }
     override fun onEnd(why: String) { room = null; if (phase != Phase.MENU) stopRace(); if (stack.any { it == Screen.Lobby }) home(Screen.Rooms); roomError = why; say(why, 4000) }

@@ -4,6 +4,7 @@
 package io.github.lionblaze55.tetherburn.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,18 +28,19 @@ import androidx.compose.ui.unit.dp
 import io.github.lionblaze55.tetherburn.core.audio.Effect
 import io.github.lionblaze55.tetherburn.core.data.Course
 import io.github.lionblaze55.tetherburn.core.data.Paint
-import io.github.lionblaze55.tetherburn.core.data.Slot
-import io.github.lionblaze55.tetherburn.core.data.Species
 import io.github.lionblaze55.tetherburn.core.net.MOST_PEOPLE
 import io.github.lionblaze55.tetherburn.core.net.MOST_PODS
+import io.github.lionblaze55.tetherburn.core.net.Member
 import io.github.lionblaze55.tetherburn.core.net.Result
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.race.Speed
+import io.github.lionblaze55.tetherburn.core.sim.Team
+import io.github.lionblaze55.tetherburn.core.sim.teamPoints
+import io.github.lionblaze55.tetherburn.core.sim.winningTeam
 import io.github.lionblaze55.tetherburn.core.util.raceTime
 import io.github.lionblaze55.tetherburn.net.Lan
 import io.github.lionblaze55.tetherburn.net.RoomCode
 import io.github.lionblaze55.tetherburn.session.Room
-import kotlin.math.min
 
 @Composable
 fun BoxScope.RoomsScreen(app: AppModel) = Sheet("Multiplayer", { app.roomError = null; app.back() }, credits(app.profile.credits)) {
@@ -59,7 +62,7 @@ fun BoxScope.RoomsScreen(app: AppModel) = Sheet("Multiplayer", { app.roomError =
 fun BoxScope.LobbyScreen(app: AppModel) {
     val room = app.room ?: return; val host = room.hosting; val r = room.rules; val me = room.me; val address = room.address; val folds = rememberFolds("Racers")
     Sheet(if (host) "Your room" else "Room lobby", { app.back() }, footer = if (!room.joined) null else ({
-        if (host) HotBtn(if (room.canStart) "Start race" else "Waiting for everyone to be ready", Modifier.weight(1f), room.canStart && address != null) { room.start() }
+        if (host) HotBtn(if (room.canStart) "Start race" else if (!room.sided) "Both teams need a racer" else "Waiting for everyone to be ready", Modifier.weight(1f), room.canStart && address != null) { room.start() }
         else { val ready = me?.ready == true; Btn(if (ready) "Not ready" else "Ready", Modifier.weight(1f), if (ready) Look.cream else Look.yellow, size = 20) { room.setReady(!ready) } }
         Btn("Workshop") { app.open(Screen.Workshop) }
     })) {
@@ -67,24 +70,49 @@ fun BoxScope.LobbyScreen(app: AppModel) {
         if (host && address != null) Row(Modifier.padding(end = 4.dp, bottom = 10.dp).fillMaxWidth().inked(Look.teal, 12.dp).padding(horizontal = 15.dp, vertical = 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             val lan = ':' in address; Say(if (lan) "Address" else "Room code", size = 15, bold = true, colour = Look.ink); Say(address, Modifier.weight(1f), if (lan) 20 else 32, loud = true, colour = Look.ink, spacing = if (lan) 0.0 else 0.16, lines = 1); Btn("Copy") { app.platform.clipboard = address; app.say("Copied") }
         }
-        val waiting = room.members.count { !it.ready }; val cpu = min(r.rivals, MOST_PODS - room.members.size)
-        Fold(folds, "Racers", "${room.members.size} of $MOST_PEOPLE, ${if (waiting == 0) "all ready" else "$waiting not ready"}") {
-            for (p in room.members) Item(null, p.id == room.myId) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TwoTone(p.build[Paint.MAIN], p.pilot.skin); Column(Modifier.weight(1f)) { Say(p.name + if (p.host) " (host)" else "", size = 18, heavy = true); Row { Say("${Species.of(p.pilot.species).name}. ${p.build.part(Slot.FRAME).name}. ", size = 14.5, colour = Look.muted); Say(if (p.ready) "Ready" else "Not ready", size = 14.5, colour = if (p.ready) Look.good else Look.muted) } }
-                if (host && !p.host) Btn("Remove", size = 14, drop = 0.dp) { room.kick(p.id) }
-            } }
-            if (cpu > 0) Blurb("Plus $cpu computer racer${if (cpu == 1) "" else "s"}.")
-        }
+        val people = room.people.size; val bots = room.members.size - people; val waiting = room.members.count { !it.ready }
+        Fold(folds, "Racers", "$people player${if (people == 1) "" else "s"}, $bots bot${if (bots == 1) "" else "s"}" + if (waiting > 0) ", $waiting not ready" else "") { Racers(room) }
         Fold(folds, "Match settings", "${Course.of(r.course)!!.name}, ${r.speed.label}") { RulesView(room) }
         Fold(folds, "Chat", room.chat.lastOrNull()?.let { (if (it.who == null) "" else "${it.who}: ") + it.text }.orEmpty()) { Chat(room) }
     }
 }
 
+/** Everyone who will race, by team if there are any. The host can open a row to change or remove who is in it. */
+@Composable
+private fun Racers(room: Room) {
+    val folds = rememberFolds(); val teams = room.rules.teams
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(Modifier.weight(1f)) { Switch("Teams", teams, enabled = room.hosting) { room.set(room.rules.copy(teams = it)) } }
+        if (room.hosting) Btn("Add a bot", enabled = room.members.size < MOST_PODS, drop = 0.dp) { room.addBot() }
+    }
+    if (!teams) for (m in room.members) key(m.id) { RacerRow(room, folds, m) }
+    else for (t in Team.entries) {
+        val side = room.members.filter { it.team == t }; Say("${t.label} team: ${side.size}", Modifier.padding(top = 3.dp, bottom = 5.dp), 17, heavy = true, colour = rgb(t.colour))
+        for (m in side) key(m.id) { RacerRow(room, folds, m) }
+    }
+}
+
+@Composable
+private fun RacerRow(room: Room, folds: Folds, m: Member) {
+    val mine = m.id == room.myId; val change = room.hosting && !m.host; val open = change && folds.open == m.id; val skill = RaceSetup.DIFFICULTIES
+    Item(if (change) ({ folds.flip(m.id) }) else null, mine) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TwoTone(m.build[Paint.MAIN], m.pilot.skin)
+            Column(Modifier.weight(1f)) { Say(m.name + if (m.host) " (host)" else "", size = 18, heavy = true, lines = 1); Say(if (m.skill != null) "Bot, ${skill[m.skill!!].lowercase()}" else if (m.ready) "Ready" else "Not ready", size = 14.5, colour = if (!m.bot && m.ready) Look.good else Look.muted, lines = 1) }
+            val other = Team.entries.first { it != m.team }; if (room.rules.teams && (room.hosting || mine)) Btn("To ${other.label}", fill = rgb(other.colour), size = 14, drop = 0.dp) { room.setTeam(m.id, other) }
+            if (change) Chevron(open)
+        }
+        if (open) Column(Modifier.showWhen(true).padding(top = 9.dp)) {
+            m.skill?.let { now -> Pick(now, skill.mapIndexed { i, d -> i to d }) { room.setSkill(m.id, it) } }
+            Btn(if (m.bot) "Remove this bot" else "Remove from the room", size = 15, drop = 0.dp) { room.remove(m.id) }
+        }
+    }
+}
+
 @Composable
 private fun RulesView(room: Room) {
-    val r = room.rules; val host = room.hosting; val folds = rememberFolds(); val rivals = listOf(0 to "None", 2 to "2", 4 to "4", 7 to "Fill grid"); val skill = RaceSetup.DIFFICULTIES
+    val r = room.rules; val host = room.hosting; val folds = rememberFolds()
     FoldPick(folds, "Course", r.course, Course.ALL.map { it.id to it.name }, host) { room.set(r.copy(course = it)) }; FoldPick(folds, "Speed", r.speed, Speed.entries.map { it to it.label }, host) { room.set(r.copy(speed = it)) }; FoldPick(folds, "Laps", r.laps, listOf(1 to "1", 2 to "2", 3 to "3", 5 to "5"), host) { room.set(r.copy(laps = it)) }
-    Fold(folds, "Computer racers", (rivals.firstOrNull { it.first == r.rivals }?.second ?: "${r.rivals}") + if (r.rivals > 0) ", ${skill[r.difficulty]}" else "") { Pick(r.rivals, rivals, host) { room.set(r.copy(rivals = it)) }; Pick(r.difficulty, skill.mapIndexed { i, d -> i to d }, host) { room.set(r.copy(difficulty = it)) } }
     Switch("Wrecking", r.fights, enabled = host) { room.set(r.copy(fights = it)) }; Switch("Items", r.items, enabled = host) { room.set(r.copy(items = it)) }; Switch("Reverse", r.reverse, enabled = host) { room.set(r.copy(reverse = it)) }; Switch("Stock parts only", r.stock, enabled = host) { room.set(r.copy(stock = it)) }
 }
 
@@ -101,7 +129,8 @@ private fun Chat(room: Room) {
 
 @Composable
 fun BoxScope.RoomResultsScreen(app: AppModel, results: List<Result>) = Sheet("Race results", null) {
-    val me = app.room?.myId
-    Table(listOf("", "Pilot", "Time", "Best lap", "Wrecks"), results.mapIndexed { i, x -> listOf("${i + 1}", x.name + if (x.netId == null) " (cpu)" else "", x.time?.let { raceTime(it) } ?: "Did not finish", x.bestLap?.let { raceTime(it) } ?: "--", "${x.takedowns}") }, results.indexOfFirst { it.netId != null && it.netId == me })
+    val me = app.room?.myId; val sides = results.map { it.team }
+    winningTeam(sides)?.let { w -> val p = teamPoints(sides); Say("${w.label} team wins, ${p.getValue(w)} to ${p.values.sum() - p.getValue(w)}", Modifier.padding(bottom = 8.dp), 24, heavy = true, colour = rgb(w.colour)) }
+    Table(listOf("", "Pilot", "Time", "Best lap", "Wrecks"), results.mapIndexed { i, x -> listOf("${i + 1}", x.name + if (x.netId == null) " (bot)" else "", x.time?.let { raceTime(it) } ?: "Did not finish", x.bestLap?.let { raceTime(it) } ?: "--", "${x.takedowns}") }, results.indexOfFirst { it.netId != null && it.netId == me }, sides.map { it?.colour })
     Buttons { HotBtn("Back to lobby", Modifier.weight(1f).padding(top = 10.dp), sound = Effect.TICK) { app.drop() } }
 }

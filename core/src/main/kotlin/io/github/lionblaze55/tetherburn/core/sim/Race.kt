@@ -164,7 +164,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (rules.fights && r.aggro > 0 && go) {
             var best: Racer? = null; var closest = 1e9
             for (o in racers) {
-                if (o === r || o.respawn > 0 || o.finished || o.out) continue
+                if (o === r || o.respawn > 0 || o.finished || o.out || o.mate(r)) continue
                 val ds = o.s - r.s; if (ds < -6 || ds > 34) continue
                 val far = 16 + abs(o.d - r.d); if (far < closest) { closest = far; best = o }
             }
@@ -428,14 +428,15 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             val ma = a.stats.mass * (if (a.tetherburn > 0) 4 else 1); val mb = b.stats.mass * (if (b.tetherburn > 0) 4 else 1)
             val shareA = mb / (ma + mb); val shareB = ma / (ma + mb); val overlap = reach - abs(dd); a.d += overlap * shareA * side; b.d -= overlap * shareB * side
             val closing = (b.slideV - a.slideV) * side; val rel = abs(a.v - b.v)
-            if ((a.tetherburn > 0) != (b.tetherburn > 0) && rules.fights && go) {
+            val fights = rules.fights && go && !a.mate(b)
+            if ((a.tetherburn > 0) != (b.tetherburn > 0) && fights) {
                 val x = if (a.tetherburn > 0) a else b; val y = if (x === a) b else a
                 if (x.ramT <= 0) { x.ramT = 0.4; hurt(y, 0.75 * y.stats.armorMul, x); y.drive += (if (y === a) side else -side) * 0.35; tell(Event.RAM, x, other = y) }
                 return
             }
             a.drive += side * 0.035 * shareA * 2; b.drive -= side * 0.035 * shareB * 2
             if (ds > 0) b.v = min(b.v, a.v + 3) else a.v = min(a.v, b.v + 3)
-            if (rules.fights && closing > RAM_SPEED && go) {
+            if (closing > RAM_SPEED && fights) {
                 val x = if (-a.slideV * side >= b.slideV * side) a else b; val y = if (x === a) b else a
                 if (x.ramT <= 0) { x.ramT = 0.4; ram(x, y, closing, if (x === a) -side else side) }
             } else if (rel > 5 && t - a.bumpedAt > 0.5) { a.bumpedAt = t; tell(Event.BUMP, a, other = b) }

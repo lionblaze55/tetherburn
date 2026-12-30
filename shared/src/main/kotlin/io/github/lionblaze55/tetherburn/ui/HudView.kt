@@ -92,6 +92,7 @@ private fun BoxScope.TopLeft(h: HudFrame) = Column(Modifier.align(Alignment.TopS
         Say("${h.place}", Modifier.alignByBaseline(), 54, loud = true, colour = Look.yellow, outline = 10.dp, line = 1.0, lines = 1); Say(ordinalEnding(h.place), Modifier.alignByBaseline(), 24, loud = true, colour = Look.yellow, outline = 8.dp, lines = 1); Say("of ${h.racers}", Modifier.alignByBaseline().padding(start = 6.dp), 19, heavy = true, outline = 5.dp, lines = 1)
     }
     if (h.lap != "") Say(h.lap, Modifier.padding(top = 2.dp), 20, heavy = true, outline = 5.dp, lines = 1); Say(h.time, size = 18, bold = true, outline = 5.dp, lines = 1)
+    if (h.teams.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { h.teams.forEachIndexed { i, (t, n) -> Say("${t.label} $n", Modifier.alignByBaseline(), if (i == 0) 21 else 17, heavy = true, colour = rgb(t.colour), outline = 5.dp, lines = 1) } }
     val low = h.hull < 0.35f
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         Say("Hull", size = 16, heavy = true, colour = if (low) Look.coral else Look.cream, outline = 5.dp, lines = 1); Canvas(Modifier.width(112.dp).height(13.dp)) { val w = 3.dp.toPx(); drawRoundRect(Look.ink, cornerRadius = CornerRadius(5.dp.toPx())); drawRect(if (low) Look.coral else Look.cream, Offset(w, w), Size((size.width - 2 * w) * h.hull, size.height - 2 * w)) }

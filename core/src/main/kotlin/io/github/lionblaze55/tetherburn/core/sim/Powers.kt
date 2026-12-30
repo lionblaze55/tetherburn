@@ -28,7 +28,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
     val mines = ArrayList<Mine>()
 
     /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
-    fun target(r: Racer): Racer? = race.racers.filter { it !== r && fairGame(it) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
+    fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
     private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && r.shield <= 0 && r.tetherburn <= 0
     private fun playing(r: Racer) = r.respawn <= 0 && !r.finished && !r.out && !r.gone
 
@@ -52,7 +52,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
         if (!playing(r)) { r.hook = null; if (r.finished) r.power = null; return }
         if (pressed) use(r); r.hook?.let { reel(r, it, dt) }
         val w = track.wrap(r.s); val low = r.y - track.heightAt(r.s, r.d) < 4
-        if (low) mines.firstOrNull { abs(track.ahead(it.s, w)) < 2.6 && abs(it.d - r.d) < r.stats.halfWidth * 0.7 + MINE_SIZE && (it.owner !== r || race.t - it.since > 2) && r.itemT <= 0 }?.let { mines -= it; hit(r, it) }
+        if (low) mines.firstOrNull { abs(track.ahead(it.s, w)) < 2.6 && abs(it.d - r.d) < r.stats.halfWidth * 0.7 + MINE_SIZE && r.itemT <= 0 && (if (it.owner === r) race.t - it.since > 2 else it.owner?.mate(r) != true) }?.let { mines -= it; hit(r, it) }
     }
 
     private fun use(r: Racer) {
@@ -102,7 +102,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
             Power.CELL -> r.tetherburn <= 0 && (r.burn < 0.6 || tired)
             Power.OVERCHARGE -> !r.boosting && (r.burn < 0.6 || tired)
             Power.PATCH -> r.hp < 0.6 || hookedBy(r) != null || tired
-            Power.MINE -> tired || race.racers.any { it !== r && playing(it) && r.s - it.s in 10.0..70.0 && abs(it.d - r.d) < 6 }
+            Power.MINE -> tired || race.racers.any { it !== r && !it.mate(r) && playing(it) && r.s - it.s in 10.0..70.0 && abs(it.d - r.d) < 6 }
             Power.HARPOON -> target(r).let { it != null && it.s - r.s > 22 }
         }
     }

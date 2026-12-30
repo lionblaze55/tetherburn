@@ -37,6 +37,8 @@ on that release or newer.
   item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
 - **SpeedTest** races every course at each speed and checks that everyone gets round.
 - **SoundTest** compares every effect with the original's, and drives the mixer hard to check it never clips.
+- **TeamTest** checks how team races are scored, that teammates can't hurt each other, and that each bot keeps
+  its own skill.
 - **MirrorTest** runs a host and a guest side by side with a slow network between them.
 
 Those first two are what keeps the handling as it is. If you change how the game drives on purpose, they'll

@@ -24,8 +24,10 @@ class Input {
  */
 class Racer(
     var name: String, val build: Build, val pilot: Pilot, @JvmField var ai: Boolean, @JvmField var skill: Double = 1.0, @JvmField val aggro: Double = 0.0,
-    val local: Boolean = false, val castId: String? = null, val netId: String? = null, upkeep: Upkeep? = null,
+    val local: Boolean = false, val castId: String? = null, val netId: String? = null, upkeep: Upkeep? = null, /** Null when it is everyone for themselves. */ val team: Team? = null,
 ) {
+    /** On the same team as [o]. Teammates can bump, but not hurt each other. */
+    fun mate(o: Racer) = team != null && team == o.team
     val stats = Stats.of(build, pilot, upkeep)
     /** How high it floats, from the build's ride height. */
     @JvmField val ride = build[Dial.RIDE]
