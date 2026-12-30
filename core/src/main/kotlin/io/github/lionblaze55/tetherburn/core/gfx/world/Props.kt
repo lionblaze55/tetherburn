@@ -21,8 +21,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 enum class Prop {
-    STACK, HOODOO, SPIRE, MONOLITH, SALTPILE, SKELETON, FLAGS, SHARD, GEM, PINE, TREE, BUSH, MUSHROOM, MANGROVE, HUT, LAVAFALL, ISLE, BALLOON,
-    RUIN, CONTAINERS, JUNK, PIPE, CRANE, TOWER, SIGN, STANDS
+    STACK, HOODOO, SPIRE, MONOLITH, SALTPILE, SKELETON, FLAGS, SHARD, GEM, PINE, TREE, BUSH, MANGROVE, HUT, LAVAFALL, ISLE,
+    RUIN, CONTAINERS, JUNK, PIPE, CRANE, TOWER, SIGN, STANDS, PALM, CHIMNEY, CACTUS, CORAL, ASTEROID, SATELLITE,
+    /** Settlements and what has fallen on them. */ DOME, MAST, DISH, HULL, ARM, SKYDOCK
 }
 
 /** Draws [kind] at [p], [k] times its usual size. */
@@ -88,11 +89,6 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
             }
         }
         Prop.BUSH -> { id++; for (q in 0 until 3) { paint(r.pick(b.leaf), LEAF); blob(at(r.range(-1.8, 1.8) * k, 0.5 * k, r.range(-1.8, 1.8) * k), r.range(1.2, 2.0) * k, r.range(1.0, 1.7) * k, r.range(1.2, 2.0) * k, 7, 4) } }
-        Prop.MUSHROOM -> {
-            val h = r.range(5.0, 12.0) * k; part(V3(0.98, 0.9, 0.78)); tube(at(0.0, -1.0, 0.0), at(0.0, h, 0.0), 0.8 * k, 0.5 * k, 7)
-            part(r.pick(listOf(V3(0.93, 0.36, 0.45), V3(1.0, 0.62, 0.25), V3(0.55, 0.75, 0.9)))); column(at(0.0, h - 0.4, 0.0), 0.0 to 3.4 * k, 0.8 * k to 3.2 * k, 1.7 * k to 2.2 * k, 2.2 * k to 0.6 * k, n = 10)
-            part(V3(1.0, 0.96, 0.86)); for (q in 0 until 5) { val a = q * 1.26; blob(at(cos(a) * 2.3 * k, h + 0.95 * k, sin(a) * 2.3 * k), 0.5 * k, 0.35 * k, 0.5 * k, 6, 3) }
-        }
         Prop.MANGROVE -> {
             val h = r.range(8.0, 15.0) * k; part(V3(0.45, 0.33, 0.3)); val top = at(r.range(-1.5, 1.5), h, r.range(-1.5, 1.5)); val mid = at(0.0, h * 0.35, 0.0)
             for (q in 0 until 4) { val a = q * 1.57 + r.next(); tube(at(cos(a) * 2.8 * k, -4.0, sin(a) * 2.8 * k), mid, 0.32 * k, 0.4 * k, 5) }
@@ -114,10 +110,6 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
             val w = r.range(7.0, 16.0) * k; val h = w * r.range(1.1, 1.7); val y = r.range(-22.0, 14.0); part(b.wall, ROCK); column(at(0.0, y - h, 0.0), 0.0 to 0.4, h * 0.4 to w * 0.45, h * 0.85 to w * 0.95, h to w, n = 8, rng = r, jag = 0.2)
             part(b.ground, GROUND); column(at(0.0, y - 0.3, 0.0), 0.0 to w * 1.04, 1.1 to w * 0.98, n = 8, rng = r, jag = 0.08)
             for (q in 0 until r.int(1, 3)) prop(Prop.TREE, at(r.range(-0.5, 0.5) * w, y + 0.8, r.range(-0.5, 0.5) * w), k * 0.75, r, b)
-        }
-        Prop.BALLOON -> {
-            val y = r.range(8.0, 30.0); part(r.pick(listOf(V3(1.0, 0.36, 0.36), V3(1.0, 0.62, 0.15), V3(0.2, 0.72, 0.72))), CLOTH); blob(at(0.0, y, 0.0), 5 * k, 6 * k, 5 * k, 12, 8)
-            part(V3(0.6, 0.42, 0.3)); box(at(0.0, y - 9 * k, 0.0), 1.8 * k, 1.4 * k, 1.8 * k); for (a in intArrayOf(-1, 1)) tube(at(a * 0.8 * k, y - 8.4 * k, 0.0), at(a * 2.6 * k, y - 4.6 * k, 0.0), 0.06, 0.06, 4)
         }
         Prop.RUIN -> {
             val a = r.next() * 3; id++
@@ -152,6 +144,74 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
             part(r.pick(b.lights), glow = 1.0); box(at(0.0, h + 1.1, 0.0), 6.4, 0.7, 0.8, a); box(at(0.0, h - 0.2, 0.0), 6.4, 0.7, 0.8, a); box(at(-1.4 * cos(a), h - 1.5, 1.4 * sin(a)), 3.4, 0.7, 0.8, a)
         }
         Prop.STANDS -> grandstand(p, r, b, 0.0)
+        Prop.DOME -> { // a house half under the sand
+            val w = r.range(4.0, 6.5) * k; val a = r.next() * 6; val skin = V3.mix(b.wall2, V3(1.0, 0.95, 0.85), 0.55); part(skin); column(at(0.0, -1.2, 0.0), 0.0 to w * 1.04, 1.8 to w, 2.0 + w * 0.32 to w * 0.86, 2.0 + w * 0.56 to w * 0.5, 2.0 + w * 0.64 to 0.1, n = 12)
+            part(b.metal, METAL); column(at(0.0, 0.5, 0.0), 0.0 to w * 1.05, 0.5 to w * 1.05, n = 12); box(at(cos(a) * w * 0.9, 0.9, -sin(a) * w * 0.9), 2.4 * k, 4.2, 3.4 * k, a); part(V3(1.0, 0.78, 0.4), glow = 0.9); box(at(cos(a) * w * 1.12, 0.8, -sin(a) * w * 1.12), 0.5 * k, 2.4, 1.6 * k, a)
+            if (r.next() < 0.6) { part(skin * 0.9); val x = cos(a + 2) * w * 1.25; val z = sin(a + 2) * w * 1.25; column(at(x, -1.0, z), 0.0 to w * 0.5, 1.6 to w * 0.48, 1.6 + w * 0.3 to 0.1, n = 9) }
+            part(b.metal, METAL); tube(at(0.0, 1.0 + w * 0.5, 0.0), at(0.0, 3.4 + w * 0.75, 0.0), 0.14, 0.08, 5); part(b.cloth[0], glow = 0.6); blob(at(0.0, 3.5 + w * 0.75, 0.0), 0.26, 0.26, 0.26, 6, 4)
+        }
+        Prop.MAST -> { // pulls something useful out of the air
+            val h = r.range(8.0, 15.0) * k; part(b.metal, METAL); column(at(0.0, -1.0, 0.0), 0.0 to 1.5 * k, 1.4 to 0.8 * k, h * 0.55 to 0.6 * k, h * 0.56 to 1.0 * k, h * 0.78 to 1.0 * k, h * 0.8 to 0.4 * k, h to 0.25 * k, n = 8)
+            part(b.wall2, METAL); for (q in 0 until 3) { val a = q / 3.0 * TAU; for (u in 0..1) box(at(cos(a) * 1.5 * k, h * (0.42 + u * 0.2), sin(a) * 1.5 * k), 1.7 * k, 0.16, 0.7 * k, -a) }
+            part(b.cloth[0], glow = 0.8); box(at(0.0, h * 0.67 - 1, 0.0), 2.1 * k, 0.4, 0.5); part(b.metal); for (q in 0 until 2) tube(at(0.0, h - 1.2, 0.0), at((q * 2 - 1) * 1.4 * k, h + 1.6 * k, 0.3), 0.09, 0.05, 4)
+        }
+        Prop.DISH -> {
+            val h = r.range(5.0, 9.0) * k; val w = r.range(3.5, 6.0) * k; val a = r.next() * TAU; val aim = V3(cos(a) * 0.75, 0.66, sin(a) * 0.75).norm(); val x = (aim cross V3.Y).norm(); val y = x cross aim; val c = at(0.0, h, 0.0)
+            part(b.metal, METAL); column(at(0.0, -1.0, 0.0), 0.0 to 2.2 * k, h * 0.4 to 1.1 * k, h + 1 to 0.8 * k, n = 8); fun rim(q: Int, e: Double, out: Double) = c.mad(x, cos(q / 12.0 * TAU) * w * e).mad(y, sin(q / 12.0 * TAU) * w * e).mad(aim, out * w)
+            part(V3(0.95, 0.93, 0.88)); for (q in 0 until 12) { tri(c, rim(q, 0.6, 0.1), rim(q + 1, 0.6, 0.1)); quad(rim(q, 0.6, 0.1), rim(q, 1.0, 0.34), rim(q + 1, 1.0, 0.34), rim(q + 1, 0.6, 0.1)) }
+            part(b.metal); for (q in 0 until 3) tube(rim(q * 4, 0.9, 0.28), c.mad(aim, w * 0.85), 0.12, 0.08, 4); part(b.cloth[0], glow = 0.9); blob(c.mad(aim, w * 0.85), 0.4 * k, 0.4 * k, 0.4 * k, 7, 4)
+        }
+        Prop.HULL -> { // a freighter that didn't make it
+            val len = r.range(13.0, 22.0) * k; val w = r.range(3.0, 4.6) * k; val a = r.next() * TAU; val dir = V3(cos(a), r.range(0.12, 0.34), sin(a)).norm(); val side = (dir cross V3.Y).norm(); val up = side cross dir; val from = at(0.0, -w * 0.5, 0.0).mad(dir, -len * 0.45); val n = 9; val skin = V3.mix(b.metal, V3(0.78, 0.72, 0.66), 0.5)
+            fun hoop(u: Double, k2: Double) = List(n + 1) { q -> val e = q / n.toDouble() * TAU; from.mad(dir, len * u).mad(side, cos(e) * w * k2 * 1.25).mad(up, sin(e) * w * k2 * 0.8) }
+            val rows = listOf(0.0 to 0.8, 0.12 to 1.0, 0.45 to 1.0, 0.72 to 0.92, 0.9 to 0.6, 1.0 to 0.3).map { (u, e) -> hoop(u, e) }
+            for (q in 0 until rows.size - 1) { part(if (q % 2 == 1) skin else skin * 0.82, METAL); for (e in 0 until n) if (!(q == 2 && e in 1..2)) quad(rows[q][e], rows[q][e + 1], rows[q + 1][e + 1], rows[q + 1][e]) }
+            part(b.ink); strip(hoop(0.46, 0.8), hoop(0.71, 0.76)); part(skin * 0.6, METAL); for (u in doubleArrayOf(0.5, 0.58, 0.66)) strip(hoop(u, 0.98), hoop(u + 0.02, 0.98))
+            part(b.cloth[0], METAL); quad(from.mad(dir, len * 0.1).mad(up, w * 0.6), from.mad(dir, len * 0.34).mad(up, w * 0.6), from.mad(dir, len * 0.16).mad(up, w * 2.0), from.mad(dir, len * 0.02).mad(up, w * 2.0))
+            for (e in intArrayOf(-1, 1)) { val m = from.mad(side, e * w * 1.5); part(skin * 0.7, METAL); tube(m.mad(dir, -len * 0.06), m.mad(dir, len * 0.28), w * 0.42, w * 0.36, 9); part(b.ink); tube(m.mad(dir, -len * 0.07), m.mad(dir, -len * 0.05), w * 0.32, w * 0.32, 9) }
+        }
+        Prop.ARM -> { // builds engines, or did
+            val h = r.range(8.0, 13.0) * k; val a = r.next() * TAU; val out = V3(cos(a), 0.0, sin(a)); part(b.metal, METAL); column(at(0.0, -1.0, 0.0), 0.0 to 2.8 * k, 1.8 to 2.4 * k, 2.6 to 1.5 * k, n = 9); val elbow = at(0.0, h, 0.0).mad(out, -2.5 * k); val wrist = at(0.0, h * 0.86, 0.0).mad(out, 6.5 * k); val hand = wrist.up(-h * 0.3)
+            part(b.cap, METAL); tube(at(0.0, 1.4, 0.0), elbow, 1.0 * k, 0.8 * k, 8); tube(elbow, wrist, 0.75 * k, 0.55 * k, 8); part(b.metal, METAL); for (p2 in listOf(elbow, wrist)) blob(p2, 1.25 * k, 1.25 * k, 1.25 * k, 9, 6); tube(wrist, hand, 0.45 * k, 0.4 * k, 7)
+            part(b.cloth[0]); for (q in 0 until 3) { val e = q / 3.0 * TAU; tube(hand, hand + V3(cos(e) * 1.2 * k, -0.9 * k, sin(e) * 1.2 * k), 0.3 * k, 0.2 * k, 5); tube(hand + V3(cos(e) * 1.2 * k, -0.9 * k, sin(e) * 1.2 * k), hand + V3(cos(e) * 0.6 * k, -2.2 * k, sin(e) * 0.6 * k), 0.2 * k, 0.08 * k, 5) }
+            part(V3(0.6, 0.95, 1.0), glow = 1.0); blob(hand.up(-1.8 * k), 0.4 * k, 0.4 * k, 0.4 * k, 7, 4)
+        }
+        Prop.SKYDOCK -> { // somewhere to land, a long way up
+            val y = r.range(-16.0, 18.0); val w = r.range(6.0, 11.0) * k; val skin = V3.mix(b.wall2, V3(1.0, 0.97, 0.94), 0.6); part(skin, METAL); column(at(0.0, y - 1.6 * k, 0.0), 0.0 to w * 0.55, 0.9 * k to w * 0.97, 1.6 * k to w, 2.2 * k to w * 0.9, n = 14)
+            part(b.metal, METAL); column(at(0.0, y - w * 1.7, 0.0), 0.0 to 0.2, w * 0.7 to w * 0.16, w * 1.2 to w * 0.3, w * 1.5 to w * 0.52, n = 9); part(V3(1.0, 0.86, 0.5), glow = 1.0); column(at(0.0, y - 0.5 * k, 0.0), 0.0 to w * 1.01, 0.3 * k to w * 1.01, n = 14)
+            for (q in 0 until 4) { val e = q * 1.7 + 0.4; val d = w * (0.2 + q * 0.13); val h = r.range(2.5, 7.0) * k; part(if (q % 2 == 0) skin else skin * 0.88); column(at(cos(e) * d, y + 0.5 * k, sin(e) * d), 0.0 to w * 0.2, h to w * 0.17, h + w * 0.1 to 0.1, n = 9) }
+            part(b.cloth[0], glow = 0.8); blob(at(0.0, y - w * 1.72, 0.0), 0.5, 0.5, 0.5, 6, 4)
+        }
+        Prop.PALM -> {
+            val h = r.range(8.0, 13.0) * k; val a = r.next() * TAU; val lean = r.range(1.0, 4.0) * k; var last = at(0.0, -1.0, 0.0); part(V3(0.66, 0.47, 0.32))
+            for (q in 1..4) { val u = q / 4.0; val next = at(cos(a) * lean * u * u, h * u, sin(a) * lean * u * u); tube(last, next, (0.62 - u * 0.2) * k, (0.56 - u * 0.2) * k, 6); last = next }
+            for (q in 0 until 8) {
+                val e = a + q / 8.0 * TAU; val out = V3(cos(e), 0.0, sin(e)); val across = V3(-out.z, 0.0, out.x); val len = r.range(3.8, 5.0) * k; if (q % 2 == 0) part(b.leaf[q / 2 % 3], LEAF)
+                val mid = last.mad(out, len * 0.55).up(0.9 * k); val tip = last.mad(out, len).up(-1.5 * k); quad(last, mid.mad(across, 0.95 * k), tip, mid.mad(across, -0.95 * k))
+            }
+            part(V3(0.45, 0.3, 0.22)); for (q in 0 until 3) blob(last + V3(cos(q * 2.1) * 0.6 * k, -0.5 * k, sin(q * 2.1) * 0.6 * k), 0.42 * k, 0.42 * k, 0.42 * k, 6, 4)
+        }
+        Prop.CHIMNEY -> {
+            val h = r.range(16.0, 32.0) * k; val w = r.range(2.2, 3.4) * k; part(b.wall, METAL); column(at(0.0, -2.0, 0.0), 0.0 to w * 1.35, h * 0.5 to w, h to w * 0.8, n = 9)
+            part(b.cap); for (u in doubleArrayOf(0.55, 0.94)) column(at(0.0, h * u - 2, 0.0), 0.0 to w * 1.12, 1.2 to w * 1.08, n = 9)
+            if (b.lights.isNotEmpty()) { part(r.pick(b.lights), glow = 1.0); box(at(0.0, h * 0.3, 0.0), w * 0.8, 1.1, w * 2.5, r.next() * 3) }
+            part(V3.mix(b.horizon, b.ink, 0.35)); for (q in 0 until 3) blob(at(q * 1.6, h + q * 2.6 * k, q * 0.7), (1.8 + q * 0.7) * k, (1.5 + q * 0.5) * k, (1.8 + q * 0.7) * k, 7, 4)
+        }
+        Prop.CACTUS -> {
+            val h = r.range(5.0, 9.0) * k; val a = r.next() * 6; val x = cos(a); val z = sin(a); part(V3.mix(V3(0.3, 0.62, 0.42), b.ground, 0.2)); tube(at(0.0, -1.0, 0.0), at(0.0, h, 0.0), 0.85 * k, 0.75 * k, 8); blob(at(0.0, h, 0.0), 0.75 * k, 0.8 * k, 0.75 * k, 8, 4)
+            for ((side, up) in listOf(1 to 0.4, -1 to 0.55)) { val e = 2.0 * k * side; val y = h * up; tube(at(0.0, y, 0.0), at(x * e, y + 0.3 * k, z * e), 0.5 * k, 0.5 * k, 7); tube(at(x * e, y, z * e), at(x * e, y + h * 0.35, z * e), 0.52 * k, 0.46 * k, 7); blob(at(x * e, y + h * 0.35, z * e), 0.46 * k, 0.5 * k, 0.46 * k, 7, 4) }
+            part(V3(1.0, 0.5, 0.6)); blob(at(0.0, h + 0.8 * k, 0.0), 0.45 * k, 0.3 * k, 0.45 * k, 6, 3)
+        }
+        Prop.CORAL -> {
+            val c = r.pick(b.gem); part(c, glow = 0.35)
+            if (r.next() < 0.5) for (q in 0 until 5) { val a = q / 5.0 * TAU + r.next(); val h = r.range(4.0, 9.0) * k; val mid = at(cos(a) * 0.8 * k, h * 0.5, sin(a) * 0.8 * k); val tip = at(cos(a) * 3.0 * k, h, sin(a) * 3.0 * k); tube(at(0.0, -1.0, 0.0), mid, 0.7 * k, 0.5 * k, 6); tube(mid, tip, 0.5 * k, 0.3 * k, 6); blob(tip, 0.6 * k, 0.6 * k, 0.6 * k, 7, 4) }
+            else { val a = r.next() * 3; val x = cos(a); val z = sin(a); for (q in 0 until 7) { val e = (q / 6.0 - 0.5) * 2.4; val h = r.range(5.0, 7.5) * k; tube(at(0.0, -1.0, 0.0), at(sin(e) * h * x, cos(e) * h, sin(e) * h * z), 0.5 * k, 0.22 * k, 5); tube(at(sin(e) * h * 0.55 * x, cos(e) * h * 0.55, sin(e) * h * 0.55 * z), at(sin(e + 0.3) * h * 0.95 * x, cos(e + 0.3) * h * 0.95, sin(e + 0.3) * h * 0.95 * z), 0.28 * k, 0.16 * k, 5) } }
+        }
+        Prop.ASTEROID -> { val y = r.range(-30.0, 26.0); val w = r.range(4.0, 13.0) * k; part(if (r.next() < 0.5) b.wall else b.wall2, ROCK); rock(at(0.0, y, 0.0), w, r, r.range(0.7, 1.1)); if (r.next() < 0.45) { val c = r.pick(b.gem); for (q in 0 until 3) { part(c, CRYSTAL, glow = 0.5); column(at(r.range(-0.4, 0.4) * w, y + w * 0.55, r.range(-0.4, 0.4) * w), 0.0 to w * 0.1, w * 0.5 to w * 0.13, w * 0.75 to 0.02, n = 5, rng = r, jag = 0.1, leanX = r.range(-0.4, 0.4), leanZ = r.range(-0.4, 0.4)) } } }
+        Prop.SATELLITE -> {
+            val y = r.range(4.0, 24.0); val a = r.next() * 3; val x = cos(a); val z = -sin(a); part(V3(0.92, 0.92, 0.98), METAL); box(at(0.0, y, 0.0), 3.2 * k, 3.2 * k, 5.0 * k, a); part(b.cloth[0]); column(at(0.0, y + 1.6 * k, 0.0), 0.0 to 0.3 * k, 1.2 * k to 2.4 * k, n = 9)
+            part(V3(0.2, 0.36, 0.8), METAL); for (e in intArrayOf(-1, 1)) box(at(x * 6.4 * k * e, y, z * 6.4 * k * e), 8.6 * k, 0.2, 3.6 * k, a); part(b.lights[0], glow = 1.0); blob(at(0.0, y - 1.9 * k, 0.0), 0.5, 0.5, 0.5, 6, 4)
+        }
     }
 }
 
@@ -171,13 +231,23 @@ private val CONTAINERS = listOf(V3(0.78, 0.36, 0.2), V3(0.25, 0.55, 0.58), V3(0.
 private val JUNK = listOf(V3(0.7, 0.38, 0.24), V3(0.4, 0.42, 0.5), V3(0.85, 0.68, 0.28), V3(0.3, 0.5, 0.52))
 
 /** Things on the road that move or break. They are drawn one at a time, each where it is now. */
-enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** Item boxes, plain and gold. */ BOX, GOLD_BOX, MINE, /** The paddock's own scenery. */ PADDOCK, PODIUM }
+enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** Things only some courses have. */ TWISTER, BALL, BOULDER, PRESS, TRUCK_0, TRUCK_1, TRUCK_2, WORM, WORM_HEAD, /** Item boxes, plain and gold. */ BOX, GOLD_BOX, MINE, /** The paddock's own scenery. */ PADDOCK, PODIUM }
 
 /** An item box: a glowing drum between two [caps]. Few parts, so it still reads from far off. */
 private fun WorldMesh.box(caps: V3, light: V3) {
     paint(light, PLAIN, 106, glow = 1.0); column(V3(0.0, -0.6, 0.0), 0.0 to 0.8, 1.2 to 0.8, n = 8)
     paint(caps, PLAIN, 107, glow = 0.35); for (y in doubleArrayOf(-1.05, 0.4)) column(V3(0.0, y, 0.0), 0.0 to 0.86, 0.16 to 1.0, 0.5 to 1.0, 0.65 to 0.86, n = 8)
 }
+
+/** A hover truck, two metres wide and long for its width. It drives towards +z. */
+private fun WorldMesh.truck(b: Scenery, q: Int) {
+    val body = listOf(V3(0.95, 0.42, 0.3), V3(0.24, 0.62, 0.72), V3(0.98, 0.78, 0.28))[q]
+    paint(body, PLAIN, 97); if (q == 1) { tubeAlong(-2.3, 1.1, 0.92, 1.25) } else box(V3(0.0, 1.35, -0.6), 2.0, 1.9, 3.4)
+    paint(b.metal, METAL, 98); box(V3(0.0, 0.32, 0.0), 1.9, 0.34, 4.7); paint(V3.mix(body, V3(1.0, 1.0, 1.0), 0.45), PLAIN, 99); box(V3(0.0, 1.0, 1.72), 1.9, 1.25, 1.15); paint(V3(0.14, 0.2, 0.36), PLAIN, 100); box(V3(0.0, 1.25, 2.27), 1.6, 0.55, 0.12)
+    paint(V3(1.0, 0.95, 0.6), PLAIN, 101, glow = 1.0); for (s in intArrayOf(-1, 1)) box(V3(s * 0.66, 0.62, 2.32), 0.42, 0.26, 0.1); paint(V3(1.0, 0.25, 0.25), PLAIN, 102, glow = 1.0); for (s in intArrayOf(-1, 1)) box(V3(s * 0.68, 0.62, -2.38), 0.44, 0.3, 0.1)
+    paint(V3(0.4, 0.95, 1.0), PLAIN, 103, glow = 1.0); for (z in doubleArrayOf(-1.5, 1.5)) for (s in intArrayOf(-1, 1)) box(V3(s * 0.6, 0.1, z), 0.6, 0.1, 0.9)
+}
+private fun WorldMesh.tubeAlong(from: Double, to: Double, r: Double, y: Double) { tube(V3(0.0, y, from), V3(0.0, y, to), r, r, 10); blob(V3(0.0, y, from), r, r, 0.4, 10, 5); blob(V3(0.0, y, to), r, r, 0.4, 10, 5) }
 
 /** Every loose thing, in the colours of [b]. */
 fun things(b: Scenery): Map<Thing, WorldMesh> {
@@ -190,7 +260,8 @@ fun things(b: Scenery): Map<Thing, WorldMesh> {
             else { paint(if (b.scrap) b.metal else b.wall, ROCK, 90 + q); rock(up(0.45), 1.0, r, 1.05); paint(b.wall2, ROCK, 94); rock(V3(0.75, 0.1, 0.4), 0.45, r, 0.9) }
         }
     }
-    return rocks + mapOf(
+    val trucks = listOf(Thing.TRUCK_0, Thing.TRUCK_1, Thing.TRUCK_2).withIndex().associate { (q, name) -> name to make { truck(b, q) } }
+    return rocks + trucks + mapOf(
         Thing.PILLAR to make {
             val r = Rng(5); val metal = b.builtUp; paint(if (metal) b.metal else b.wall, if (metal) METAL else ROCK, 95)
             column(up(-0.02), 0.0 to 1.25, 0.08 to 1.0, 0.5 to 0.86, 0.92 to 1.02, 1.0 to 0.9, n = 7, rng = if (metal) null else r, jag = 0.14)
@@ -214,6 +285,25 @@ fun things(b: Scenery): Map<Thing, WorldMesh> {
             paint(V3(0.26, 0.2, 0.34), METAL, 110); column(up(0.0), 0.0 to 1.0, 0.3 to 1.0, 0.55 to 0.6, n = 8); paint(V3(1.0, 0.8, 0.2), PLAIN, 111); column(up(0.16), 0.0 to 1.06, 0.12 to 1.06, n = 8)
             for (q in 0 until 8) { val a = q / 8.0 * TAU; val d = V3(cos(a), 0.35, sin(a)); paint(V3(0.85, 0.85, 0.92), METAL, 112); tube(up(0.2).mad(d, 0.85), up(0.2).mad(d, 1.45), 0.13, 0.01, 5) }
             paint(V3(1.0, 0.25, 0.25), PLAIN, 113, glow = 1.0); blob(up(0.6), 0.36, 0.34, 0.36, 8, 5)
+        },
+        Thing.BALL to make {
+            paint(V3(0.24, 0.22, 0.3), METAL, 97); blob(V3.ZERO, 1.0, 1.0, 1.0, 12, 8); paint(b.cloth[0], PLAIN, 98); column(up(-0.18), 0.0 to 1.02, 0.36 to 1.02, n = 14); paint(V3(0.24, 0.22, 0.3), METAL, 99); column(up(0.85), 0.0 to 0.34, 0.3 to 0.3, n = 6)
+        },
+        Thing.BOULDER to make {
+            val r = Rng(19); val snow = b.cap.y > 0.94; paint(if (snow) V3(1.0, 1.0, 1.0) else b.wall, if (snow) GROUND else ROCK, 97); rock(V3.ZERO, 1.0, r, 1.0)
+            for (q in 0 until 5) { val a = q * 1.26; paint(if (snow) V3(0.45, 0.62, 0.8) else b.wall2, PLAIN, 98); val d = V3(cos(a) * 0.86, sin(a * 2.3) * 0.5, sin(a) * 0.86).norm(); blob(d * 0.86, 0.26, 0.26, 0.26, 6, 4) }
+        },
+        Thing.PRESS to make {
+            paint(b.wall2, METAL, 97); box(up(1.0), 1.84, 1.5, 1.84); paint(b.cloth[0], PLAIN, 98); box(up(0.18), 2.0, 0.34, 2.0); paint(b.ink, PLAIN, 99); for (q in -2..2) box(V3(q * 0.42, 0.19, 0.0), 0.16, 0.36, 2.03, 0.0, 0.5)
+            paint(b.metal, METAL, 100); box(up(3.2), 0.7, 3.0, 0.7); paint(b.cap, PLAIN, 101); box(up(1.8), 1.3, 0.24, 1.3)
+            // riveted plates and a warning lamp on each side
+            paint(b.metal, METAL, 102); for (z in intArrayOf(-1, 1)) for (x in intArrayOf(-1, 1)) for (y in doubleArrayOf(0.62, 1.42)) box(V3(x * 0.62, y, z * 0.95), 0.2, 0.2, 0.08)
+            paint(V3(1.0, 0.35, 0.25), PLAIN, 103, glow = 1.0); for (z in intArrayOf(-1, 1)) box(V3(0.0, 1.02, z * 0.95), 0.7, 0.2, 0.1)
+        },
+        Thing.WORM to make { val c = V3.mix(V3(0.66, 0.5, 0.4), b.ground, 0.15); paint(c * 0.62, PLAIN, 97); blob(V3.ZERO, 0.92, 1.0, 0.92, 10, 6); paint(c, METAL, 98); column(up(-0.5), 0.0 to 0.94, 0.62 to 1.2, 0.7 to 0.96, n = 8); paint(c * 1.15, PLAIN, 99); for (q in 0 until 4) { val a = q / 4.0 * TAU + 0.4; tube(V3(cos(a) * 1.02, 0.0, sin(a) * 1.02), V3(cos(a) * 1.6, -0.45, sin(a) * 1.6), 0.16, 0.02, 5) } },
+        Thing.WORM_HEAD to make {
+            val c = V3.mix(V3(0.66, 0.5, 0.4), b.ground, 0.15); paint(c, PLAIN, 97); column(V3.ZERO, 0.0 to 0.9, 0.7 to 1.25, 1.5 to 1.35, 1.9 to 1.1, n = 10); paint(V3(0.25, 0.05, 0.16), PLAIN, 98); column(up(1.72), 0.0 to 0.98, 0.24 to 0.9, n = 10)
+            paint(V3(1.0, 0.96, 0.84), PLAIN, 99); for (q in 0 until 9) { val a = q / 9.0 * TAU; tube(V3(cos(a) * 1.02, 1.86, sin(a) * 1.02), V3(cos(a) * 0.72, 2.5, sin(a) * 0.72), 0.16, 0.01, 5) }
         },
         Thing.VENT to make {
             val hot = b.liquid?.kind == Liquid.Kind.LAVA; paint(b.wall, ROCK, 104); column(up(-0.2), 0.0 to 1.25, 0.45 to 0.85, n = 8)

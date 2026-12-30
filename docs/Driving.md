@@ -48,7 +48,7 @@ Some rivals will try this on you.
 
 Quick races and rooms can have items. It's off unless you turn it on. Each lap has two rows of teal boxes
 across the road and one gold box somewhere harder to reach: in the tight lane of a fork, or right beside a
-rock. You hold one item at a time. A box you hit with an item in hand gives a little Burn instead.
+rock or wall. You hold one item at a time. A box you hit with an item in hand gives a little Burn instead.
 
 | Item | Does | Mostly for |
 |---|---|---|

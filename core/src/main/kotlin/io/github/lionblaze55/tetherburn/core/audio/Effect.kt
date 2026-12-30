@@ -107,6 +107,17 @@ enum class Effect(val seconds: Double, val takes: Int, private val make: Clip.()
     }),
     /** A mine let go: a clunk, then it arms. */
     DROP(0.42, 1, { layer(0.5) { thump(150.0, 80.0, 0.05, 1.0) }.layer(0.5, highpass = 200.0, drive = 1.4) { ring(METAL.of(1.2), 1.0) }.layer(0.35) { bell(C, 0.16, 0.05, 0.6).bell(C, 0.27, 0.05, 0.6) }.done(0.5) }),
+    /** Off something bouncy. */
+    BOUNCE(0.5, 3, { layer(0.5) { thump(95.0, 240.0, 0.11, 1.0, 0.0, 0.16) }.snap(0.2, 1500.0).layer(0.5, 200.0, 4200.0, 1.4) { synth(C, 0.0, 0.13, 0.4).synth(FIFTH, 0.05, 0.13, 0.34).synth(OCTAVE, 0.1, 0.16, 0.3) }.layer(0.25, 300.0, 4200.0) { noise(0.0, 0.3, 500.0, 1900.0, 1.4, 1.0, attack = 0.03) }.done(0.6) }),
+    /** Out of a mass driver. */
+    LAUNCH(1.7, 1, {
+        layer(1.0) { thump(170.0, 34.0, 0.3, 1.0, 0.0, 0.07) }.snap(0.7, 2400.0).layer(0.9, 110.0, 4800.0, 2.8) { noise(0.0, 1.0, 1900.0, 150.0, 0.7, 1.0, Keep.LOW, 0.001, 2.4) }.layer(0.45, highpass = 180.0, drive = 1.8) { ring(METAL.of(0.8, 2.2), 1.0, 0.01, 0.08) }
+            .layer(0.5, 300.0, 5200.0) { noise(0.1, 1.4, 700.0, 2600.0, 1.1, 1.0, attack = 0.25, shape = 1.4) }.drive(1.7).done(1.0)
+    }),
+    /** Into water or mud. */
+    SPLASH(0.6, 3, { layer(0.35) { thump(150.0, 70.0, 0.06, 1.0) }.layer(0.8, 250.0, 5200.0, 1.4) { noise(0.0, 0.42, 2600.0, 700.0, 0.8, 1.0, attack = 0.012, shape = 1.4).grit(24, 0.03, 0.42, 900.0, 3200.0, 0.006, 0.5) }.done(0.5) }),
+    /** On something hot. */
+    SIZZLE(0.45, 3, { val fire = crackle(); layer(0.8, 700.0, 6200.0, 1.6) { noise(0.0, 0.42, 3600.0, 2200.0, 0.9, 1.0, attack = 0.02, shape = 1.3, flutter = fire) }.layer(0.3) { thump(120.0, 70.0, 0.05, 1.0) }.done(0.42) }),
     /** Buttons: moving, choosing, paying, and not allowed. */
     TICK(0.06, 3, { ring(WOOD.of(2.1, 0.4), 0.6, 0.0, 0.05).lowpass(4600.0).done(0.24) }),
     OK(0.3, 1, { ring(WOOD, 0.3, 0.0, 0.02).bell(C, 0.0, 0.07, 0.5).bell(FIFTH, 0.06, 0.11, 0.5).lowpass(4400.0).done(0.36) }),

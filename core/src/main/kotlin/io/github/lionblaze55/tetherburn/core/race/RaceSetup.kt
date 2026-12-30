@@ -22,9 +22,9 @@ import kotlin.math.max
 enum class Speed(val label: String, val of: Double) { SLOW("Slow", 0.65), MEDIUM("Medium", 0.8), FAST("Fast", 1.0) }
 
 /** What best laps on a course are kept under, with a list of their own for each speed. Time trials add the number of laps. */
-fun recordKey(course: Course, reverse: Boolean, speed: Speed) = course.id + (if (reverse) "-r" else "") + (if (speed == Speed.FAST) "" else "-" + speed.name.lowercase())
+fun recordKey(course: Course, reverse: Boolean, speed: Speed) = course.id + (if (course.layout > 1) "." + course.layout else "") + (if (reverse) "-r" else "") + (if (speed == Speed.FAST) "" else "-" + speed.name.lowercase())
 
-enum class Mode { QUICK, TRIAL, STORY, CAREER, ROOM }
+enum class Mode { QUICK, TRIAL, /** One race of a cup. */ CUP, STORY, CAREER, ROOM }
 
 /** A bet on finishing ahead of [rival] (a place in the grid): credits, or [mine] against [theirs]. */
 sealed class Wager(val rival: Int) {
@@ -47,6 +47,8 @@ class RaceSetup(
     val league: Int = 0, val fixture: Int = 0, val wager: Wager? = null,
     /** Shown over the race. */
     val goal: String = "",
+    /** Cups: the same rivals in every race. */
+    val cast: List<Entry>? = null,
     /** Rooms: everyone, already chosen by the host. */
     val entries: List<Entry>? = null,
 ) {
@@ -54,6 +56,7 @@ class RaceSetup(
 
     /** Everyone but the player. The same setup always gives the same grid. */
     fun grid(): List<Entry> {
+        if (cast != null) return cast
         val rng = Rng(seed + course.seed); val out = ArrayList<Entry>(); val names = Rivals.NAMES.toMutableList(); for (i in names.size - 1 downTo 1) { val j = rng.int(0, i); val t = names[i]; names[i] = names[j]; names[j] = t }
         val chapter = chapter?.let { Story.CHAPTERS[it] }
         for (id in chapter?.cast.orEmpty()) {

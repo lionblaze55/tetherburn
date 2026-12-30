@@ -58,6 +58,7 @@ object SaveJson {
             put("debt", c.debt); put("debtRaces", c.debtRaces); put("races", c.races); put("wins", c.wins); put("earned", c.earned); put("takedowns", c.takedowns); if (c.blacklisted) put("blacklist", 1)
         }
         val s = p.story; putJsonObject("story") { put("ch", s.chapter); putJsonObject("done") { s.done.forEach { put("$it", true) } }; put("choice", s.choice); put("choice2", s.order); put("ended", s.ending) }
+        putJsonObject("trophies") { p.trophies.forEach { (k, v) -> put(k, v) } }
         putJsonObject("best") { p.bestLaps.forEach { (k, v) -> put(k, v) } }; putJsonObject("ghosts") { p.ghosts.forEach { (k, g) -> putJsonObject(k) { put("t", g.time); putJsonArray("d") { g.path.forEach { add(it) } } } } }; putJsonObject("seen") { p.seen.forEach { put(it, 1) } }
     }
 
@@ -74,6 +75,7 @@ object SaveJson {
             p.career.debt = n("debt"); p.career.debtRaces = n("debtRaces"); p.career.races = n("races"); p.career.wins = n("wins"); p.career.earned = n("earned"); p.career.takedowns = n("takedowns"); p.career.blacklisted = n("blacklist") == 1
         }
         o["story"].obj?.let { s -> p.story.chapter = (s["ch"].int ?: 0).coerceIn(0, 12); p.story.done += truthy(s["done"]).mapNotNull { it.toIntOrNull() }; p.story.choice = s["choice"].text; p.story.order = s["choice2"].text; p.story.ending = s["ended"].text }
+        o["trophies"].obj.orEmpty().forEach { (k, v) -> v.int?.let { p.trophies[k] = it.coerceIn(1, 3) } }
         o["best"].obj.orEmpty().forEach { (k, v) -> v.num?.let { p.bestLaps[k] = it } }; p.seen += o["seen"].obj.orEmpty().keys
         o["ghosts"].obj.orEmpty().forEach { (k, g) -> val t = g.obj?.get("t").num; val d = g.obj?.get("d").list.mapNotNull { it.int }; if (t != null && d.size in 8 until 9000) p.ghosts[k] = Ghost(t, d.toIntArray()) }
         return p

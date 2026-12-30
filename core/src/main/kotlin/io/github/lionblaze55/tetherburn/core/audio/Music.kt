@@ -98,6 +98,8 @@ internal class Music(private val rate: Int, private val hiss: FloatArray) {
         val SCALES = mapOf(
             Biome.DESERT to listOf(0, 1, 4, 5, 7, 8, 10), Biome.MESA to listOf(0, 1, 4, 5, 7, 8, 10), Biome.VOLCANO to listOf(0, 1, 3, 5, 7, 8, 10), Biome.SCRAP to listOf(0, 3, 5, 6, 7, 10), Biome.CITY to listOf(0, 2, 3, 5, 7, 8, 10), Biome.CRYSTAL to listOf(0, 2, 3, 5, 7, 9, 10),
             Biome.ICE to listOf(0, 2, 3, 7, 8), Biome.SALT to listOf(0, 2, 4, 7, 9), Biome.SKY to listOf(0, 2, 4, 7, 9), Biome.JUNGLE to listOf(0, 3, 5, 7, 10), Biome.SWAMP to listOf(0, 3, 5, 6, 7, 10), Biome.ASH to listOf(0, 1, 3, 5, 7, 8, 10),
+            Biome.ARENA to listOf(0, 2, 4, 5, 7, 9, 11), Biome.COAST to listOf(0, 2, 4, 7, 9), Biome.MAPLE to listOf(0, 2, 3, 5, 7, 9, 10), Biome.FACTORY to listOf(0, 3, 5, 6, 7, 10), Biome.PEAK to listOf(0, 2, 4, 6, 7, 9, 11), Biome.NIGHT to listOf(0, 1, 4, 5, 7, 8, 10),
+            Biome.CANYON to listOf(0, 2, 4, 5, 7, 9, 10), Biome.FORGE to listOf(0, 1, 3, 5, 6, 8, 10), Biome.BLIZZARD to listOf(0, 2, 3, 7, 8), Biome.SUNSET to listOf(0, 2, 3, 5, 7, 9, 10), Biome.REEF to listOf(0, 2, 3, 6, 7, 8, 11), Biome.SPACE to listOf(0, 2, 4, 6, 7, 9, 11),
         )
     }
 }

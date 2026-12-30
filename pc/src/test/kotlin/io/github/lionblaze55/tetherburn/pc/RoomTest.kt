@@ -7,11 +7,13 @@ package io.github.lionblaze55.tetherburn.pc
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import io.github.lionblaze55.tetherburn.core.data.Build
+import io.github.lionblaze55.tetherburn.core.data.Cup
 import io.github.lionblaze55.tetherburn.core.data.Paint
 import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.net.Member
 import io.github.lionblaze55.tetherburn.core.net.Result
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.sim.Input
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceRules
@@ -99,6 +101,16 @@ class RoomTest {
         onUi { repeat(9) { h.addBot() } }; assertEquals(8, onUi { h.members.size }); assertEquals(8, onUi { h.members.map { it.name }.toSet().size })
         val guests = List(6) { i -> val a = App(); val g = Room(false, Device("5.0.0"), a); rooms += g; onUi { g.join(member("Gus $i")) { ev -> Lan.Client("127.0.0.1:${lan!!.port}", ev) } }; wait("an answer") { a.ended != null || g.me != null }; a }
         assertEquals(8, onUi { h.members.size }); assertEquals(6, onUi { h.people.size }); assertEquals(listOf(null, null, null, null, null, "That room is full."), guests.map { it.ended })
+    }
+
+    @Test fun aCupIsFourRacesWithPoints() {
+        val (h, g) = join("5.0.0", "5.0.0"); onUi { h.set(h.rules.copy(course = Cup.TORRENT.courses[0].id, cup = true)) }
+        for (n in 0 until Standings.RACES) {
+            guestApp.setup = null; guestApp.results = null; onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.start() }; wait("race ${n + 1}") { guestApp.setup != null }; assertEquals(Cup.TORRENT.courses[n].id, guestApp.setup!!.course.id); assertEquals(guestApp.setup!!.course.laps, guestApp.setup!!.laps)
+            val race = Race(Track(guestApp.setup!!.course), hostApp.setup!!.entries!!.map { it.racer(it.netId == "host") }, RaceRules()); onUi { h.finish(race) }; wait("the results") { guestApp.results != null }; assertEquals(n + 1, onUi { g.standings.round })
+        }
+        assertTrue(onUi { g.standings.over && g.standings == h.standings }); assertEquals(4 * (10 + 8 + 6 + 5), onUi { g.standings.points.values.sum() })
+        onUi { g.setReady(true) }; wait("ready again") { h.canStart }; onUi { h.start() }; assertEquals(0, onUi { h.standings.round })
     }
 
     @Test fun leavingAndClosingAreNoticed() {

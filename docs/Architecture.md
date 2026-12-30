@@ -23,8 +23,9 @@ If something could go in `core/`, it goes there. If it needs Compose or the netw
 | `data` | Parts, species, courses, leagues, the story, and how a build adds up to stats (`Stats.kt`) |
 | `sim` | `Track` builds a course from its control points. `Race` steps every `Racer` 60 times a second. |
 | `sim/Powers.kt` | Items: what the boxes hold, what each does, and how rivals use them. Races without items skip it. |
+| `sim/Pieces.kt` | The set pieces that give a course its character: loops, mass drivers, belts, tides, traffic |
 | `sim/Team.kt` | Team races: the two sides and how they're scored |
-| `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, and what it pays (`Payout`) |
+| `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, points in a cup (`Standings`), and what it pays (`Payout`) |
 | `gfx` | `Renderer`, meshes for pods and pilots, `RaceView` (camera, particles) and `Paddock` (behind the menus) |
 | `gfx/world` | Each course's scenery |
 | `audio` | Everything you hear is synthesised. `Effect` has the recipes, `Synth` mixes. |
@@ -67,6 +68,25 @@ lowers it further if frames come slowly.
 
 The save is plain Kotlin objects. After changing one, call `app.changed()`: it refreshes whatever is on
 screen and writes the file a moment later.
+
+## Courses
+
+A course in `data/Courses.kt` is a loop of corner points and a list of set pieces. `Track` turns the points into
+a road and gives each piece its share of the lap: straight pieces go where the road bends least. `Pieces.kt`
+fills them in. Anything that moves is worked out from the race time alone, so every player in a room sees the
+same thing without it being sent.
+
+A loop is only drawn bent over. To the driving it's a straight road, which is why nobody falls off one.
+
+To add a set piece:
+
+1. Give it a name and a length in `Feature`, and a road width in `widthOf`.
+2. Say what's in it in `furnish`: obstacles, zones, pads, cells.
+3. If rivals need to know about it, that's `think` in `Race.kt`. They already steer round every obstacle and
+   choose the best ground.
+4. Draw what stands still in `gfx/world/WorldPieces.kt` and what moves in `gfx/RaceView.kt`.
+
+After changing a road that's already out, raise its `layout`, so best laps on the old one stop counting.
 
 ## Rooms
 

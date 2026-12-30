@@ -76,6 +76,7 @@ private fun androidx.compose.foundation.layout.BoxScope.Show(app: AppModel, s: S
     Screen.Workshop -> WorkshopScreen(app)
     Screen.Settings -> SettingsScreen(app)
     is Screen.Done -> ResultsScreen(app, s.outcome)
+    Screen.CupDone -> CupDoneScreen(app)
     is Screen.RoomDone -> RoomResultsScreen(app, s.results)
 }
 

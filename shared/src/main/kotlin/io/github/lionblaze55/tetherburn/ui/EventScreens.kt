@@ -3,6 +3,7 @@
  */
 package io.github.lionblaze55.tetherburn.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -26,23 +28,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lionblaze55.tetherburn.core.audio.Effect
 import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.data.Cup
 import io.github.lionblaze55.tetherburn.core.data.LEAGUES
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Story
 import io.github.lionblaze55.tetherburn.core.gfx.world.Scenery
+import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.Goals
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.Payout
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.race.Speed
+import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.race.Wager
 import io.github.lionblaze55.tetherburn.core.race.recordKey
+import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.util.Colour
 import io.github.lionblaze55.tetherburn.core.util.ordinal
@@ -138,25 +147,36 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
 
 // --- quick races ---
 
-enum class QuickEvent(val label: String, val blurb: String) { RACE("Race", "First across the line wins."), KNOCKOUT("Knockout", "Whoever is last when the clock runs out is eliminated. Outlast everyone."), TRIAL("Time trial", "You against the clock and the ghost of your best run.") }
-data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = 3, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false, val speed: Speed = Speed.FAST) {
-    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, (Math.random() * 1e6).toInt(), items && event != QuickEvent.TRIAL, speed)
+enum class QuickEvent(val label: String, val blurb: String) { RACE("Race", "First across the line wins."), CUP("Cup", "Four races against the same rivals, with points for each. The most points takes the trophy."), KNOCKOUT("Knockout", "Whoever is last when the clock runs out is eliminated. Outlast everyone."), TRIAL("Time trial", "You against the clock and the ghost of your best run.") }
+data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false, val speed: Speed = Speed.FAST) {
+    /** The cup [course] is in, which is what gets raced in a cup. */
+    val cup get() = Cup.of(course)
+    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, seed(), items && event != QuickEvent.TRIAL, speed)
+    /** Race [n] of the cup, against [cast] once it is known. */
+    fun cupSetup(n: Int, cast: List<Entry>?) = cup.courses[n].let { RaceSetup(Mode.CUP, it, reverse, it.laps, tier = difficulty, skill = RaceSetup.QUICK_SKILL[difficulty], fights = fights, seed = seed(), items = items, speed = speed, goal = "${cup.label}, race ${n + 1} of ${Standings.RACES}", cast = cast) }
+    private fun seed() = (Math.random() * 1e6).toInt()
 }
 
 private fun counts(vararg n: Int) = n.map { it to "$it" }
 
 @Composable
-fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, credits(app.profile.credits), full = true, footer = { HotBtn("Start race", Modifier.weight(1f)) { app.race(app.quick.setup(), Screen.Quick) } }) {
+fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, credits(app.profile.credits), full = true, footer = { val cup = app.quick.event == QuickEvent.CUP; HotBtn(if (cup) "Start the ${app.quick.cup.label}" else "Start race", Modifier.weight(1f)) { if (cup) app.startCup() else app.race(app.quick.setup(), Screen.Quick) } }) {
     val q = app.quick; val p = app.profile; val folds = rememberFolds(); fun set(n: QuickChoice) { app.quick = n }
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1.75f)) { Grid(3, Course.ALL) { c ->
-            val key = recordKey(c, q.reverse, q.speed); val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { "Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { "Best lap ${raceTime(it)}" }
-            CourseItem(c.name, run ?: lap ?: c.place, c === q.course, lines = 1, edge = remember(c) { val m = Scenery.of(c.biome).middle; rgb(Colour.of(m.x, m.y, m.z)) }) { set(q.copy(course = c)) }
-        } }
+        Column(Modifier.weight(1.75f)) {
+            val whole = q.event == QuickEvent.CUP; CupPick(q.cup) { val c = it.courses[0]; set(q.copy(course = c, laps = c.laps)) }
+            Grid(2, q.cup.courses) { c ->
+                val key = recordKey(c, q.reverse, q.speed); val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { "Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { "Best lap ${raceTime(it)}" }; val on = whole || c === q.course; val ink = if (on) Look.ink else Look.cream
+                Item(if (whole) null else ({ set(q.copy(course = c, laps = c.laps)) }), on, true, edge = remember(c) { val m = Scenery.of(c.biome).middle; rgb(Colour.of(m.x, m.y, m.z)) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Say(c.name, size = 18, heavy = true, colour = ink, line = 1.1, lines = 1); Say(if (whole) "${c.laps} laps" else run ?: lap ?: c.place, size = 14, colour = if (on) Look.ink else Look.muted, lines = 1) }; Outline(c, ink) }
+                }
+            }
+            if (!whole) Say(q.course.note, Modifier.padding(top = 3.dp), 16, line = 1.25); trophy(p, q.cup)?.let { Say("Your best here: $it", Modifier.padding(top = 5.dp), 16, bold = true, colour = Look.yellow) }
+        }
         Column(Modifier.weight(1f)) {
             Fold(folds, "Event", q.event.label) { Pick(q.event, QuickEvent.entries.map { it to it.label }) { set(q.copy(event = it)) }; Blurb(q.event.blurb) }
             FoldPick(folds, "Speed", q.speed, Speed.entries.map { it to it.label }) { set(q.copy(speed = it)) }
-            val laps = q.event != QuickEvent.KNOCKOUT; val way = if (q.reverse) "Reverse" else "Normal"
+            val laps = q.event == QuickEvent.RACE || q.event == QuickEvent.TRIAL; val way = if (q.reverse) "Reverse" else "Normal"
             Fold(folds, if (laps) "Laps and direction" else "Direction", if (laps) "${q.laps}, $way" else way) { if (laps) Pick(q.laps, counts(1, 2, 3, 5, 7)) { set(q.copy(laps = it)) }; Switch("Reverse", q.reverse) { set(q.copy(reverse = it)) } }
             if (q.event != QuickEvent.TRIAL) {
                 val race = q.event == QuickEvent.RACE; val skill = RaceSetup.DIFFICULTIES
@@ -165,5 +185,32 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
             }
         }
     }
+}
 
+/** The six cups, with a column for each difficulty. */
+@Composable
+fun CupPick(value: Cup, enabled: Boolean = true, onPick: (Cup) -> Unit) = Column(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(6.dp)) { Grid(3, Cup.entries.sortedBy { it.ordinal % 2 }, 7.dp) { c -> Chip(c.label.removeSuffix(" Cup"), c == value, enabled, note = c.grade.label, modifier = Modifier.padding(bottom = 6.dp).fillMaxWidth()) { onPick(c) } } }
+
+/** The best trophy won in [cup]: against the hardest rivals first. */
+private fun trophy(p: Profile, cup: Cup) = RaceSetup.DIFFICULTIES.indices.reversed().firstNotNullOfOrNull { d -> p.trophies[Payout.trophyKey(cup, d)]?.let { "${TROPHIES[it - 1]} against ${RaceSetup.DIFFICULTIES[d].lowercase()} rivals" } }
+val TROPHIES = listOf("Gold", "Silver", "Bronze")
+
+/** The shape of a course seen from above. */
+@Composable
+fun Outline(c: Course, colour: Color) = Canvas(Modifier.size(44.dp, 34.dp)) {
+    val l = c.points; val x0 = l.minOf { it.first }; val x1 = l.maxOf { it.first }; val z0 = l.minOf { it.second }; val z1 = l.maxOf { it.second }; val k = minOf((size.width - 6.dp.toPx()) / (x1 - x0), (size.height - 6.dp.toPx()) / (z1 - z0))
+    fun at(i: Int) = l[i.mod(l.size)].let { (x, z) -> Offset((size.width / 2 + (x - (x0 + x1) / 2) * k).toFloat(), (size.height / 2 + (z - (z0 + z1) / 2) * k).toFloat()) }
+    fun mid(i: Int) = (at(i) + at(i + 1)) / 2f
+    val p = Path(); p.moveTo(mid(-1).x, mid(-1).y); for (i in l.indices) p.quadraticTo(at(i).x, at(i).y, mid(i).x, mid(i).y); drawPath(p, colour, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
+}
+
+/** A finished cup: who won, and what you got. */
+@Composable
+fun BoxScope.CupDoneScreen(app: AppModel) {
+    val c = app.cup ?: return; val ids = c.standings.ranked(c.order.map { it.cupId }); val place = ids.indexOf("me") + 1
+    Sheet(if (place <= 3) "${TROPHIES[place - 1]} in the ${c.cup.label}" else "${ordinal(place)} in the ${c.cup.label}", null, credits(app.profile.credits)) {
+        if (c.prize > 0) Say("Prize ${credits(c.prize)}", Modifier.padding(bottom = 8.dp), 20, heavy = true, colour = Look.good)
+        Table(listOf("", "Pilot", "Points"), ids.mapIndexed { i, id -> listOf("${i + 1}", c.order.first { it.cupId == id }.name, "${c.standings.points[id]}") }, place - 1)
+        Buttons { val m = Modifier.weight(1f).padding(top = 10.dp); HotBtn("Choose another cup", m) { app.home(Screen.Quick) }; Btn("Menu", m) { app.home() } }
+    }
 }

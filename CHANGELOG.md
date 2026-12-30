@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.4.0
+
+- **24 courses in six cups.** Twelve are new, and the twelve you know have been rebuilt so that each has a trick
+  of its own. Frontier and Drifter are for beginners, Torrent and Ember are harder, and Tempest and Eclipse are
+  for experts.
+- **New things on the road:** loops, mass drivers, repulsors to bounce off, half-pipes, rapids, tides of
+  water and lava, sheet ice, mud, moving belts, presses, wrecking balls, traffic, boulders, worms,
+  twisters, crosswinds and lightning. One course has no walls.
+- **More to see beside the road:** domed settlements, masts, dishes, sky docks and ships that didn't make it.
+- **Cups:** four races with points, prize money and a trophy, on your own or in a room.
+- Every course has its own usual number of laps, which you can still change.
+- Best laps and time trial ghosts on the rebuilt courses start again, because the roads are different. Money,
+  parts, story and career are as you left them.
+
 ## 5.3.0
 
 - **New room lobby.** The host can add bots one at a time, set how good each one is, and remove any bot or

@@ -32,6 +32,7 @@ enum class Event {
     PAD, FIX, CELL, CRATE, /** Near miss [chain so far]. */ NEAR, JUMP, /** [seconds in the air] */ LAND,
     BLOWUP, /** The first racer wrecked the other. */ TAKEDOWN, RAM, BUMP,
     /** Drove into an item box. */ BOX, /** Used an item [which one, as a [Power]'s number], on the other if it was a harpoon. */ USE,
+    /** Off something bouncy, out of a mass driver, and into water or mud. */ BOUNCE, LAUNCH, SPLASH, /** Picked up by a twister. */ TOSS, /** On lava. */ SIZZLE,
     /** Ran over the other's mine [1, or 0 if it did nothing]. */ MINED, /** Off the other's harpoon [1 if it was shaken off]. */ UNHOOKED,
 }
 
@@ -147,7 +148,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     /** The steering that takes [r] to [target] metres right of the middle. */
     private fun steerTo(r: Racer, target: Double): Double {
-        val want = clamp((target - r.d) * 2.1, -30.0, 30.0) + push(r, track.bendAt(r.s + r.v * 0.12)); val v = r.stats.sideSpeed
+        val want = clamp((target - r.d) * 2.1, -30.0, 30.0) + push(r, track.bendAt(r.s + r.v * 0.12)) - r.shove; val v = r.stats.sideSpeed
         return if (r.drift != 0.0) clamp((want * r.drift / (v * 1.5) - 0.3) / 0.7, -0.45, 1.0) * r.drift else clamp(want / v, -1.0, 1.0)
     }
 
@@ -160,6 +161,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         }
         val i = track.index(r.s + max(26.0, r.v * 0.5)); val edge = track.half[i] - r.stats.halfWidth - 1
         var target = track.line[i] + r.aiOffset * (1 - min(1.0, abs(track.bend[i].toDouble()) * 70)) + r.aiError
+        if (track.zones.isNotEmpty()) target = bestGround(r, w, target, edge)
         // go after someone
         if (rules.fights && r.aggro > 0 && go) {
             var best: Racer? = null; var closest = 1e9
@@ -188,7 +190,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
                 if (dodgeAt == NONE || ds < dodgeAt) { dodgeAt = ds; dodgeD = od + side * (gap + 0.6) }
             }
         }
-        track.obstaclesNear(w, 0, 4) { o ->
+        val way = if (track.lively) wayThrough(r, w, target, edge) else null
+        if (way != null) target = way else track.obstaclesNear(w, 0, 4) { o ->
             val ds = track.ahead(o.s, w); val eta = ds / max(30.0, r.v)
             val quiet = o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0 && o.erupting(t + eta + 0.15) == 0.0
             if (ds >= -1 && ds <= r.v * 1.45 + 16 && !quiet && !(dodgeAt != NONE && ds > dodgeAt + 18)) avoid(ds, eta, o.dAt(t + eta), o.r)
@@ -206,6 +209,9 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
                 val room = max(0.0, abs(b - a) / 2 - r.stats.halfWidth - 0.5); target = clamp(target, mid - room, mid + room)
             }
         }
+        // line up for a mass driver, and for the next repulsor to bounce on
+        for (c in track.launchers) { val ds = track.ahead(c.s, w); if (ds > -4 && ds < 150) target = 0.0 }
+        for (c in track.caps) { val ds = track.ahead(c.s, w); if (ds > -c.far * 0.12 && ds < 70) { target = if (c.r > 20) clamp(target, -7.0, 7.0) else c.d; break } }
         r.input.steer = steerTo(r, clamp(target, -edge, edge))
         // drift the bends that need it
         val bend = track.bendAt(r.s + r.v * 0.18); val need = abs(bend) * r.v / speed
@@ -217,6 +223,37 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         val straight = abs(track.bendAt(r.s + r.v * 0.6)) < 1.0 / 120 && need < 1.1
         r.input.boost = if (r.boosting) r.burn > 0.04 && (straight || r.tetherburn > 0)
             else straight && track.gapAt(r.s + 30) == null && (r.burn >= FULL || (r.burn > (if (r.aiSaving) 0.97 else 0.42) && r.skill > 0.75))
+    }
+
+    /** The clearest way between things that move, or null if there are none ahead. Tries places across the road and picks the one with least in the way. */
+    private fun wayThrough(r: Racer, w: Double, target: Double, edge: Double): Double? {
+        val see = r.v * (0.6 + r.skill) + 20; val near = ArrayList<Obstacle>(); var moving = false
+        track.obstaclesNear(w, 1, 5) { o -> val ds = track.ahead(o.sAt(t), w); if (ds > -o.len - 3 && ds < see * (if (o.along < 0) 1.35 else 1.0)) { near += o; if (o.kind > Obstacle.Kind.GEYSER) moving = true } }
+        if (!moving) return null
+        var best = target; var least = 1e9
+        for (q in -6..6) {
+            val d = if (q == 0) target else q / 6.0 * edge; var cost = abs(d - target) * 0.12 + abs(d - r.d) * 0.22
+            for (o in near) {
+                val ds = track.ahead(o.sAt(t), w); val eta = max(0.0, ds - o.len) / max(if (o.along == 0.0) 30.0 else 6.0, r.v - o.along); val out = eta + 2 * o.len / max(20.0, r.v - o.along)
+                if (o.along > 0 && eta > 2.2 || o.timed && !(o.solid(t + eta - 0.08) || o.solid(t + (eta + out) / 2) || o.solid(t + out + 0.12))) continue
+                val gap = o.r + r.stats.halfWidth + 1.0 + (1 - r.skill) * 4; 
+                // where it would have got to by then
+                val far = REACH * speed * max(0.0, eta - 0.12); val here = r.d + r.slideV * min(eta, 0.2); val at = here + clamp(d - here, -far, far)
+                val off = min(abs(at - o.dAt(t + eta)), abs(at - o.dAt(t + out)))
+                if (off < gap) cost += (8 + 26 * (1 - off / gap)) * (1.25 - min(1.0, max(0.0, ds) / see))
+            }
+            if (cost < least) { least = cost; best = d }
+        }
+        return best
+    }
+
+    /** Where to be on ground that isn't all the same: out of the lava and the mud, and on the belts going the right way. */
+    private fun bestGround(r: Racer, w: Double, target: Double, edge: Double): Double {
+        val s = w + max(20.0, r.v * 0.55); val at = t + 0.55; var here = false
+        fun worth(d: Double): Double { var x = 0.0; for (z in track.zones) if (z.from - 25 < s && z.to > s - r.v * 0.3 && z.kind != Zone.Kind.WIND && z.kind != Zone.Kind.ICE) { here = true; if (z.covers(d, at) || z.tidal && z.covers(d, at + 0.5)) x += when (z.kind) { Zone.Kind.LAVA -> -60.0; Zone.Kind.TIDE -> -26.0; Zone.Kind.MUD -> -24.0; else -> z.push * 0.7 * r.skill } }; return x }
+        var best = target; var most = worth(target) + 4; if (!here) return target
+        for (q in -4..4) { val d = q / 4.0 * edge; val v = worth(d) - abs(d - target) * 0.25 - abs(d - r.d) * 0.3; if (v > most) { most = v; best = d } }
+        return best
     }
 
     // --- one racer, one step ---
@@ -251,6 +288,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             r.burn = if (want) max(0.0, r.burn - st.burnRate * dt) else max(r.burn, min(0.6, r.burn + 0.012 * dt))
         }
 
+        feel(r)
+
         // --- speed ---
         var top = st.top * speed * (0.86 + 0.14 * r.hp) * (if (r.ai) r.aiSpeed else 1.0)
         if (r.tetherburn > 0) top *= 1.5 + st.boostGain * 0.5 else if (r.boosting) top *= 1.18 + st.boostGain
@@ -259,9 +298,10 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < 44 && abs(it.d - r.d) < 4.5 }
         if (r.drafting) { top *= 1.05; gain(r, 0.05 * dt) }
         if (powers != null) { if (r.hook != null) top *= 1.2; if (powers.hookedBy(r) != null) top *= 0.88 }
+        if (r.bog > 0) top *= 1 - r.bog * (if (r.tetherburn > 0) 0.0 else if (r.boosting || r.pad > 0) 0.4 else 1.0)
         if (r.finished) top = st.top * speed * 0.7
         val pull = st.accel * speed * (if (r.tetherburn > 0) 3.0 else if (r.boosting || r.kick > 0 || r.pad > 0) 2.1 else if (r.hook != null) 1.8 else 1.0)
-        if (r.v < top) r.v += pull * min(1.0, 1.25 - r.v / top) * dt else r.v -= (r.v - top) * 0.95 * dt
+        if (r.v < top) r.v += pull * min(1.0, 1.25 - r.v / top) * dt else r.v -= (r.v - top) * (0.95 + r.bog * 4) * dt
 
         // --- steering and drifting ---
         r.steer += (clamp(hands.steer, -1.2, 1.2) - r.steer) * min(1.0, dt * 13)
@@ -275,17 +315,52 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             r.v -= r.v * 0.03 * dt
         } else r.v -= r.v * min(0.16, abs(bend) * r.v * max(0.0, r.steer * sgn(bend)) * 0.09) * dt // hard cornering without a drift scrubs speed
         val heading = asin(clamp((slide(r, r.steer) - push(r, bend)) / max(30.0, r.v), -0.6, 0.6))
-        r.drive += (heading - r.drive) * min(1.0, dt * (if (r.drift != 0.0) 6.2 else 7.2) * GRIP.getValue(track.biome) * (if (grounded) 1.0 else 0.5))
+        r.drive += (heading - r.drive) * min(1.0, dt * (if (r.drift != 0.0) 6.2 else 7.2) * GRIP.getValue(track.biome) * r.grip * (if (grounded) 1.0 else 0.5))
         if (assist(r) > 0 && !r.ai && !r.finished) cushion(r, dt)
         val lean = if (r.drift != 0.0) r.drift * (0.34 + 0.2 * r.steer * r.drift) else clamp(r.steer * 0.2, -0.22, 0.22)
         r.yaw += (r.drive + lean - r.yaw) * min(1.0, dt * (if (r.drift != 0.0) 7 else 11))
-        val dd = r.v * sin(r.drive); r.s += ds * dt; r.d += dd * dt; r.slideV = dd
+        if (r.fly > 0) { r.v = r.flyV; r.fly -= r.v * dt; r.s += r.v * dt } else r.s += (ds + r.carry) * dt
+        val dd = r.v * sin(r.drive); r.d += (dd + r.shove) * dt; r.slideV = dd; if (track.caps.isNotEmpty() || track.launchers.isNotEmpty()) leap(r)
 
         walls(r); floor(r); powers?.step(r, dt)
         if (r.safeT > 3.2 && r.hp < 1) r.hp = min(1.0, r.hp + st.repairRate * dt)
         settle(r, dt, ds)
         if (!rules.remote) countLap(r)
         if (!(r.s + r.d + r.v + r.drive + r.y).isFinite()) { r.d = 0.0; r.yaw = 0.0; r.drive = 0.0; r.v = 40.0; r.y = track.at(r.s, 0.0, 2.0).y }
+    }
+
+    /** What the ground under [r] and the wind are doing to it. */
+    private fun feel(r: Racer) {
+        r.carry = 0.0; r.shove = 0.0; r.bog = 0.0; r.grip = 1.0; val down = r.air < 0.12; val steep = track.steep(r.s); if (steep != 0.0 && down) r.shove -= steep * r.d * 26
+        if (track.zones.isEmpty()) return
+        val w = track.wrap(r.s); var wet = false
+        for (i in track.zones.indices) {
+            val z = track.zones[i]; if (w < z.from || w > z.to) continue
+            if (z.kind == Zone.Kind.WIND) { if (r.fly <= 0) r.shove += z.push * z.gust(t); continue }
+            if (!down || !z.covers(r.d, t)) continue
+            when (z.kind) {
+                Zone.Kind.BELT -> r.carry += z.push * speed; Zone.Kind.STREAM -> { r.carry += z.push * speed; r.grip = 0.75; wet = true }; Zone.Kind.ICE -> r.grip = 0.36
+                Zone.Kind.MUD, Zone.Kind.TIDE -> { r.bog = 0.42; wet = true }
+                else -> { r.bog = 0.3; if (t - r.burnedAt > 0.45) { r.burnedAt = t; hurt(r, 0.11 * r.stats.armorMul); tell(Event.SIZZLE, r) } }
+            }
+        }
+        if (wet && !r.wet) tell(Event.SPLASH, r); r.wet = wet
+    }
+
+    /** Off a repulsor, or out of a mass driver. Either way the arc is worked out to come down in the right place at any speed. */
+    private fun leap(r: Racer) {
+        val w = track.wrap(r.s); val g = GRAVITY * speed * speed; val h = r.y - track.heightAt(r.s, r.d)
+        for (c in track.caps) {
+            val x = track.ahead(c.s, w); if (r.fly > 6 || abs(x) > (if (c.r > 20) 6.0 else c.r + 7) || abs(r.d - c.d) > c.r + 1.8 || h > (if (c.r > 20) 9.0 else 1.8) || h < -5) continue
+            r.v = max(r.v, 52 * speed); r.fly = c.far + x; r.flyV = r.v; val time = r.fly / r.v; r.vy = (track.heightAt(c.s + c.far, c.next) - track.heightAt(r.s, r.d)) / time + g * time / 2; r.y = max(r.y, track.heightAt(r.s, r.d) + 1.7); r.air = 0.01; r.kick = max(r.kick, 0.25); gain(r, 0.03); tell(Event.BOUNCE, r); return
+        }
+        // people get a little help towards the next one
+        if (!r.ai && r.air > 0.1) for (c in track.caps) { val x = track.ahead(c.s, w); if (x > 0 && x < HOP) { r.d += clamp(c.d - r.d, -1.0, 1.0) * assist(r) * 7 * STEP; break } }
+        for (c in track.launchers) {
+            val x = track.ahead(c.s, w); if (r.fly > 0 || x > 0 || x < -8 || h > 11) continue
+            val far = c.to - c.s + x; r.flyV = max(r.v, r.stats.top * speed * 1.35); r.fly = far; val time = far / r.flyV
+            r.vy = (track.heightAt(c.to, 0.0) - track.heightAt(c.s, 0.0)) / time + g * time / 2; r.air = 0.01; endDrift(r, true); link(r); tell(Event.LAUNCH, r)
+        }
     }
 
     private fun countLap(r: Racer) {
@@ -302,7 +377,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         var s = r.s - 6; val gap = track.gapAt(s) ?: track.gapAt(s + 20)
         if (gap != null) s = r.s + track.ahead(gap.to + 8, track.wrap(r.s))
         val q = track.island(s); r.s = s; r.d = if (q != null) q.c - q.side * (track.islandWidth(q, s) + 7) else track.lineAt(s) * 0.3
-        r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * speed * 0.55; r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0
+        r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * speed * 0.55; r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0; r.fly = 0.0
         r.y = track.heightAt(r.s, r.d) + 2; tell(Event.RESPAWN, r)
     }
 
@@ -318,8 +393,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (r.drift != 0.0) return
         var nudge = 0.0; val w = track.wrap(r.s)
         track.obstaclesNear(w, 0, 2) { o ->
-            val ds = track.ahead(o.s, w); val eta = ds / r.v
-            if (ds >= 4 && ds <= r.v * 0.62 && !(o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0)) {
+            val ds = track.ahead(o.sAt(t), w); val eta = ds / max(1.0, r.v - o.along)
+            if (ds >= 4 && ds <= (r.v - o.along) * 0.62 && o.kind != Obstacle.Kind.TWISTER && !(o.timed && o.erupting(t + eta) == 0.0)) {
                 val x = r.d + r.v * sin(r.drive) * eta - o.dAt(t + eta); val gap = o.r + st.halfWidth * 0.62 + 0.7
                 if (abs(x) < gap) nudge = (if (x >= 0) 1 else -1) * (1 - abs(x) / gap * 0.5)
             }
@@ -329,7 +404,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     private fun walls(r: Racer) {
         val st = r.stats; val limit = track.halfAt(r.s) - st.halfWidth; var side = 0.0; var to = 0.0
-        if (abs(r.d) > limit) { side = sgn(r.d); to = side * limit }
+        if (abs(r.d) > limit && !(track.open && track.turning(r.s) == null && !track.inTunnel(r.s))) { side = sgn(r.d); to = side * limit }
         val q = track.island(r.s)
         if (q != null) {
             val wide = track.islandWidth(q, r.s); val gap = wide + st.halfWidth * 0.9; val x = r.d - q.c
@@ -353,7 +428,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** Everything standing or lying on the course. */
     private fun floor(r: Racer) {
         val w = track.wrap(r.s); val st = r.stats; val low = r.y - track.heightAt(r.s, r.d) < 5
-        track.obstaclesNear(w, 1, 1) { o -> meet(r, o, track.ahead(o.s, w), low) }
+        track.obstaclesNear(w, 1, 1) { o -> meet(r, o, track.ahead(o.sAt(t), w), low) }
         track.padsNear(w) { p ->
             if (abs(track.ahead(p.s, w)) < 5 && abs(p.d - r.d) < p.w + 1.2 && fresh(r, p) && r.air < 0.2) {
                 touch(r, p)
@@ -373,8 +448,9 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** [r] is [ds] metres short of [o]: hit it, smash it, or shave past it. */
     private fun meet(r: Racer, o: Obstacle, ds: Double, low: Boolean) {
         val st = r.stats; val x = r.d - o.dAt(t); val reach = o.r + st.halfWidth * (if (r.ai) 0.8 else 0.6); val geyser = o.kind == Obstacle.Kind.GEYSER
-        if (abs(ds) < o.r + 1.6 && abs(x) < reach && (low || o.h > 12)) {
-            if (geyser && o.erupting(t) < 0.4) return
+        if (abs(ds) < o.len + 1.6 && abs(x) < reach && (low || o.h > 12)) {
+            if (!o.solid(t)) return
+            if (o.kind == Obstacle.Kind.TWISTER) { if (r.hitT <= 0 && r.air < 0.3) { r.hitT = 1.2; touch(r, o); r.vy = 24.0 * speed; r.air = 0.01; r.drive += (if (x >= 0) 0.2 else -0.2); tell(Event.TOSS, r, item = o) }; return }
             if (r.tetherburn > 0 || r.shield > 0) {
                 if (r.tetherburn > 0 && fresh(r, o)) { touch(r, o); r.tetherburn = min(r.tetherburnFull, r.tetherburn + 0.12); tell(Event.SMASH, r, item = o) }
                 return
@@ -382,11 +458,12 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             if (r.hitT > 0) return
             r.hitT = 0.7; touch(r, o)
             if (geyser) { hurt(r, 0.16 * st.armorMul); r.vy = 16.0 * speed; r.air = 0.01; r.v *= 0.86; tell(Event.HIT, r, item = o); return }
+            if (o.kind == Obstacle.Kind.BOLT) { hurt(r, 0.18 * st.armorMul); r.v *= 0.7; r.chain = 0; tell(Event.HIT, r, item = o); return }
             val side = if (x >= 0) 1 else -1; val square = abs(x) < reach * 0.55
             r.v *= if (square) 0.42 else 0.68; r.d += side * 1.2; r.drive = side * 0.24; r.chain = 0; endDrift(r, false)
             hurt(r, (if (square) 0.34 else 0.18) * st.armorMul); tell(Event.HIT, r, item = o)
-        } else if (ds < -o.r && ds > -o.r - 8 && fresh(r, o) && r.v > 45 * speed) {
-            touch(r, o); if (abs(x) < reach + NEAR && (!geyser || o.erupting(t) > 0.2)) nearMiss(r)
+        } else if (ds < -o.len && ds > -o.len - 8 && fresh(r, o) && r.v > 45 * speed) {
+            touch(r, o); if (abs(x) < reach + NEAR && (!o.timed || o.erupting(t) > 0.2)) nearMiss(r)
         }
     }
 
@@ -394,10 +471,11 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     /** Ride the surface, leave it when it drops away, and fall if there is no floor. */
     private fun settle(r: Racer, dt: Double, ds: Double) {
-        val surface = track.heightAt(r.s, r.d) + 1.05 + 0.55 * r.ride + 0.05 * sin(t * 6 + r.id); val gap = track.gapAt(r.s) != null; val climb = track.ty[track.index(r.s)] * ds
+        val surface = track.heightAt(r.s, r.d) + 1.05 + 0.55 * r.ride + 0.05 * sin(t * 6 + r.id); val off = track.open && abs(r.d) > track.halfAt(r.s) + 0.4 && track.turning(r.s) == null; val gap = track.gapAt(r.s) != null || off; val climb = track.ty[track.index(r.s)] * ds
         r.vy -= GRAVITY * speed * speed * dt; r.y += r.vy * dt
         if (gap && r.y < surface - 9) { if (!rules.remote) { r.hp = 0.0; wreck(r) }; return }
-        if (!gap && r.y <= surface) {
+        val stuck = r.air < 0.3 && r.vy <= climb + 1 && r.y < surface + 4 && track.steep(r.s) != 0.0
+        if (!gap && (r.y <= surface || stuck)) {
             if (r.air > 0.38) { gain(r, min(0.2, 0.1 * r.air + 0.04)); r.airTotal += r.air; tell(Event.LAND, r, r.air); if (r.air > 0.6) link(r) }
             r.y = surface; if (r.vy < climb) r.vy = climb; r.air = 0.0
         } else { if (r.air == 0.0 && r.y - surface > 0.5) tell(Event.JUMP, r); r.air += dt }
@@ -465,6 +543,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private const val NEAR = 3.4
         private const val TETHERBURN_TIME = 3.4
         private const val NONE = 1e9
+        /** Metres a second rivals count on being able to move across. */
+        private const val REACH = 17.0
         /** Seconds of drift for each tier, and the seconds of speed and the Burn it pays. */
         private val DRIFT_AT = doubleArrayOf(0.45, 1.05, 1.8)
         private val DRIFT_KICK = doubleArrayOf(0.45, 0.8, 1.25)
@@ -472,6 +552,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private val GRIP = mapOf(
             Biome.DESERT to 0.95, Biome.SALT to 1.0, Biome.VOLCANO to 0.95, Biome.ICE to 0.78, Biome.JUNGLE to 0.95, Biome.CITY to 1.05,
             Biome.SWAMP to 0.9, Biome.SKY to 1.0, Biome.CRYSTAL to 0.92, Biome.ASH to 0.88, Biome.SCRAP to 0.97, Biome.MESA to 1.0,
+            Biome.ARENA to 1.05, Biome.COAST to 0.95, Biome.MAPLE to 0.95, Biome.FACTORY to 1.0, Biome.PEAK to 0.88, Biome.NIGHT to 0.92, Biome.CANYON to 1.0, Biome.FORGE to 0.97, Biome.BLIZZARD to 0.82, Biome.SUNSET to 1.05, Biome.REEF to 0.95, Biome.SPACE to 1.0,
         )
     }
 }

@@ -31,6 +31,12 @@ they're ready again; changing the bots doesn't. The race starts when all are rea
 
 You can go to the Workshop from the lobby; the room sees your changes.
 
+## Cups
+
+Turn on **Race a whole cup** under Match settings to race all four courses of a cup, with points for every
+place. The lobby shows how many points everyone has between races. After the fourth, the first three get extra
+prize money. Changing the cup starts the points again. In a team cup, the teams' points add up too.
+
 ## Teams
 
 The host can turn on **Teams**, which splits the racers into Blue and Orange. The host can move any player or

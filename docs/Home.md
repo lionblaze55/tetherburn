@@ -1,7 +1,7 @@
 # Tetherburn wiki
 
 Tetherburn is a podracing game for Android and Linux. You sit in a small cockpit, dragged behind two
-or more very large engines, and race it around twelve courses against seven rivals who would be happy to
+or more very large engines, and race it around 24 courses against seven rivals who would be happy to
 see you hit a wall. There's a story, a career you can lose, multiplayer for six, and a workshop where you
 can change almost everything about your pod.
 

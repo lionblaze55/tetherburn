@@ -26,12 +26,14 @@ import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.Outcome
 import io.github.lionblaze55.tetherburn.core.race.Payout
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.save.SaveData
 import io.github.lionblaze55.tetherburn.core.save.SaveJson
 import io.github.lionblaze55.tetherburn.core.save.Settings
 import io.github.lionblaze55.tetherburn.core.save.Steering
 import io.github.lionblaze55.tetherburn.core.sim.Race
+import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.winningTeam
 import io.github.lionblaze55.tetherburn.game.Engine
 import io.github.lionblaze55.tetherburn.game.Stage
@@ -68,8 +70,14 @@ sealed class Screen {
     data object Workshop : Screen()
     data object Settings : Screen()
     class Done(val outcome: Outcome) : Screen()
+    data object CupDone : Screen()
     class RoomDone(val results: List<Result>) : Screen()
 }
+
+/** A cup being raced alone: the same [cast] in all four races of [choice]. */
+class CupRun(val choice: QuickChoice, val cast: List<Entry>) { val cup get() = choice.cup; var standings = Standings(); /** Everyone, best last race first. */ var order = emptyList<Racer>(); /** Paid at the end. */ var prize = 0 }
+/** What a racer is kept under in a cup's standings. */
+val Racer.cupId get() = if (local) "me" else name
 
 /** What is on: menus, the loading screen, or a race. */
 enum class Phase { MENU, LOADING, RACING }
@@ -166,6 +174,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
             is Screen.Restore -> if (data.current < 0) Stage(Exhibit.Person(Pilot()), 0.0) else pod(false, shift = 0.0)
             is Screen.Ask -> pod(false, shift = 0.0)
             is Screen.RoomDone -> pod(false)
+            Screen.CupDone -> cup?.let { c -> val top = c.standings.ranked(c.order.map { it.cupId }); Stage(Exhibit.Podium(top.take(3).map { id -> c.order.first { it.cupId == id }.pilot })) }
             else -> pod(true)
         }
     }
@@ -180,6 +189,13 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
         val me = if (setup.entries == null) Entry(p.pilot.name, p.build, p.pilot, ai = false, upkeep = p.upkeep(setup.mode == Mode.CAREER)) else null
         val ghost = if (setup.mode == Mode.TRIAL) p.ghosts[setup.trialRecord] else null; val start = Start(setup, me, room.takeIf { setup.mode == Mode.ROOM }, ghost, p.seen.toSet()); engine.post { load(start) }
     }
+    /** The cup being raced, or just finished. */
+    var cup by mutableStateOf<CupRun?>(null); private set
+    fun startCup() { val q = quick; cup = CupRun(q, q.cupSetup(0, null).grid()); nextInCup() }
+    fun nextInCup() { val c = cup ?: return; race(c.choice.cupSetup(c.standings.round, c.cast), Screen.Quick) }
+    /** All four races are done: hands out the prizes. */
+    fun endCup() { val c = cup ?: return; val place = c.standings.ranked(c.order.map { it.cupId }).indexOf("me") + 1; c.prize = Payout.cup(data.profile, c.cup, c.choice.difficulty, place); changed(); flush(); home(Screen.Quick, Screen.CupDone); play(Effect.FINISH) }
+
     fun again() { last?.let { race(it, *stack.drop(1).filter { s -> s !is Screen.Done }.toTypedArray()) } }
 
     fun pause(on: Boolean) {
@@ -196,6 +212,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     private fun finished(race: Race, path: IntArray) {
         phase = Phase.MENU; paused = false; val o = Outcome(last!!, race, race.player!!); Payout.settle(data.profile, o, path); changed(); flush()
         if (o.setup.mode == Mode.ROOM) { room?.finish(race); return }
+        cup?.takeIf { o.setup.mode == Mode.CUP }?.let { it.order = race.order.toList(); it.standings = it.standings.after(race.order.map { r -> r.cupId }) }
         open(Screen.Done(o)); play(Effect.FINISH); val c = o.setup.chapter?.let { Story.CHAPTERS[it] }; if (c != null && !o.passed) c.lost.firstOrNull()?.let { l -> say("${l.who?.let { Story.character(it).name } ?: data.profile.pilot.name}: ${l.text}", 4200) }
     }
 
@@ -234,6 +251,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     override fun onGone(id: String) = engine.post { leaves(id) }
     override fun onResults(results: List<Result>) {
         val r = room ?: return; if (!r.hosting) { if (phase != Phase.MENU) stopRace(); val i = results.indexOfFirst { it.netId == r.myId }; if (i >= 0) { data.profile.credits += Payout.room(i + 1, results[i].takedowns, results[i].team != null && results[i].team == winningTeam(results.map { it.team })); changed() } }
+        if (r.rules.cup && r.standings.over) { val place = r.standings.ranked(results.map { it.id }).indexOf(r.myId) + 1; if (place > 0) { data.profile.credits += Payout.roomCup(place); changed() } }
         stack.clear(); stack += listOf(Screen.Title, Screen.Rooms, Screen.Lobby); open(Screen.RoomDone(results)); play(Effect.FINISH)
     }
     override fun onEnd(why: String) { room = null; if (phase != Phase.MENU) stopRace(); if (stack.any { it == Screen.Lobby }) home(Screen.Rooms); roomError = why; say(why, 4000) }

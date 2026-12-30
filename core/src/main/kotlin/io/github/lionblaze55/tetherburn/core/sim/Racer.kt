@@ -53,6 +53,15 @@ class Racer(
     /** Metres a second across the road. */
     @JvmField var slideV = 0.0
 
+    /** What the ground and the wind are doing: metres a second along and across the road, grip, and how bogged down it is. */
+    @JvmField var carry = 0.0
+    @JvmField var shove = 0.0
+    @JvmField var grip = 1.0
+    @JvmField var bog = 0.0
+    /** Metres left to fly from a mass driver, and how fast. */
+    @JvmField var fly = 0.0
+    @JvmField var flyV = 0.0
+
     // --- hull and Burn ---
     @JvmField var hp = 1.0
     @JvmField var burn = 0.25
@@ -119,6 +128,8 @@ class Racer(
     internal var passed: Racer? = null
     internal var passedAt = -9.0
     internal var bumpedAt = 0.0
+    internal var burnedAt = -9.0
+    internal var wet = false
     internal var held = false
     internal var itemHeld = false
     internal var launchReady = true

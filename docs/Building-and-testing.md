@@ -29,7 +29,10 @@ on that release or newer.
 
 - **OriginalTest** checks the game still is the one it was ported from. Version 4 was written in
   JavaScript, and `core/src/test/resources/original/` holds what it made: random numbers, courses, pods,
-  scenery, and twelve whole races, step by step.
+  scenery, and twelve whole races, step by step. The courses have been rebuilt since, so it uses the old
+  layouts, kept in `OriginalCourses.kt`, and it skips the scenery of places that have been redecorated.
+- **CourseTest** races every course both ways and checks that rivals get round without falling much, that roads
+  don't run into each other, and that mass drivers and repulsors reach the other side at any speed.
 - **CareerTest** does the same for money, wear, bets, debt and who turns up on the grid, and loads an old
   backup.
 - **ItemsTest** checks where item boxes stand, what each item does and what it's worth in seconds, and runs

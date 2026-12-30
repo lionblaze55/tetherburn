@@ -159,10 +159,10 @@ fun SureBtn(text: String, sure: String, modifier: Modifier = Modifier, enabled: 
 
 /** One of a few choices. */
 @Composable
-fun Chip(text: String, on: Boolean, enabled: Boolean = true, note: String? = null, noteColour: Color? = null, edge: Color? = null, onClick: () -> Unit) {
+fun Chip(text: String, on: Boolean, enabled: Boolean = true, note: String? = null, noteColour: Color? = null, edge: Color? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }; val play = LocalPlay.current; val ink = if (on) Look.ink else Look.cream
     Column(
-        Modifier.alpha(if (enabled || on) 1f else 0.55f).inked(if (on) Look.yellow else Look.panel2, 9.dp, 2.5.dp).stripe(edge, 9.dp).focusOutline(src, 9.dp).clickable(src, null, enabled) { play(Effect.TICK); onClick() }
+        modifier.alpha(if (enabled || on) 1f else 0.55f).inked(if (on) Look.yellow else Look.panel2, 9.dp, 2.5.dp).stripe(edge, 9.dp).focusOutline(src, 9.dp).clickable(src, null, enabled) { play(Effect.TICK); onClick() }
             .defaultMinSize(minHeight = 38.dp, minWidth = if (note != null) 88.dp else 0.dp).padding(start = if (edge != null) 19.dp else 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), Arrangement.Center,
     ) { Say(text, bold = true, colour = ink, line = 1.1); if (note != null) Say(note, size = 13, colour = noteColour ?: ink) }
 }

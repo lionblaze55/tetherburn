@@ -1,20 +1,22 @@
 # Tetherburn
 
 A podracing game for Android and Linux. You ride in a small cockpit, dragged behind two or more very large
-engines, around twelve courses full of rock, ice, lava and other racers.
+engines, around 24 courses full of loops, mass drivers, lava, traffic and other racers.
 
 **[Website](https://joshfaber.com/tetherburn/)** ·
 **[Download](https://joshfaber.com/tetherburn/download.html)** ·
 **[Wiki](https://joshfaber.com/tetherburn/wiki/)**
 
 ![A race through Undercity Loop](site/assets/shots/neon.webp)
+![A loop in Somersault Canyon](site/assets/shots/loop.webp)
 
 ## Features
 
 - **Fill your Burn** by drifting, jumping and shaving past rocks, then spend it a little at a time or all
   at once in a Tetherburn that goes straight through things.
 - **Wreck your rivals.** Swerve into them hard enough and they come apart. They'll try the same.
-- **Twelve courses**, each drivable in reverse, with races, knockouts and time trials against your own ghost.
+- **24 courses in six cups**, from a frontier arena to a road through space, each with tricks of its own. Race
+  them forwards or in reverse, as cups, single races, knockouts or time trials against your own ghost.
 - **Items**, if you want them: harpoons, mines, patch kits and Burn, in quick races and rooms.
 - **A story** in twelve chapters, with a choice that changes how it ends.
 - **A career you can lose:** entry fees, repairs, worn parts, bets, pink slips and a loan office that takes

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.data.Cup
 import io.github.lionblaze55.tetherburn.core.data.Rivals
 import io.github.lionblaze55.tetherburn.core.net.MOST_PEOPLE
 import io.github.lionblaze55.tetherburn.core.net.MOST_PODS
@@ -20,10 +21,12 @@ import io.github.lionblaze55.tetherburn.core.net.Result
 import io.github.lionblaze55.tetherburn.core.net.RoomRules
 import io.github.lionblaze55.tetherburn.core.net.entryFrom
 import io.github.lionblaze55.tetherburn.core.net.message
+import io.github.lionblaze55.tetherburn.core.net.standingsFrom
 import io.github.lionblaze55.tetherburn.core.net.toJson
 import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.save.flag
 import io.github.lionblaze55.tetherburn.core.save.list
 import io.github.lionblaze55.tetherburn.core.save.num
@@ -40,9 +43,7 @@ import io.github.lionblaze55.tetherburn.net.HostTransport
 import io.github.lionblaze55.tetherburn.net.Updates
 import io.github.lionblaze55.tetherburn.platform.Platform
 import io.github.lionblaze55.tetherburn.platform.clock
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -70,6 +71,8 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
     var joined by mutableStateOf(hosting); private set
     var members by mutableStateOf(emptyList<Member>()); private set
     var rules by mutableStateOf(RoomRules()); private set
+    /** Cups: how many races are done, and everyone's points. */
+    var standings by mutableStateOf(Standings()); private set
     val chat = mutableStateListOf<Said>()
     var racing = false; private set
     val me get() = members.firstOrNull { it.id == myId }
@@ -155,22 +158,24 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
     private fun add(s: Said) { if (s.text.isBlank()) return; chat += s; if (chat.size > 40) chat.removeAt(0); tellAll() }
     private fun tellAll() {
         val h = host ?: return; h.advertise(members[0].name + "'s room", people.size)
-        h.broadcast(message("lobby") { put("members", buildJsonArray { members.forEach { add(it.toJson()) } }); put("rules", rules.toJson()); put("chat", buildJsonArray { chat.takeLast(30).forEach { s -> add(buildJsonObject { put("n", s.who); put("m", s.text) }) } }) })
+        h.broadcast(message("lobby") { put("members", buildJsonArray { members.forEach { add(it.toJson()) } }); put("rules", rules.toJson()); put("standings", standings.toJson()); put("chat", buildJsonArray { chat.takeLast(30).forEach { s -> add(buildJsonObject { put("n", s.who); put("m", s.text) }) } }) })
     }
 
     /** Changes the race. Everyone has to say they are ready again. */
-    fun set(r: RoomRules) { rules = r; unready(); tellAll() }
+    fun set(r: RoomRules) { if (r.cup != rules.cup || r.cup && r.course != rules.course) standings = Standings(); rules = r; unready(); tellAll() }
     private fun unready() { members = members.map { it.copy(ready = it.host || it.bot) } }
 
     fun start() {
         if (!canStart) return
+        if (standings.over) standings = Standings()
+        val course = if (rules.cup) Cup.of(Course.of(rules.course)!!).courses[standings.round] else null; val rules = if (course != null) rules.copy(course = course.id, laps = course.laps) else rules
         val grid = rules.grid(members, (1..1_000_000_000).random()); racing = true; hands.clear(); loading += people.filter { !it.host }.map { it.id }; loadBy = clock() + 15
         broadcast(message("start") { put("rules", rules.toJson()); put("grid", buildJsonArray { grid.forEach { add(it.toJson()) } }) }); app.onStart(setup(rules, grid))
     }
-    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, speed = r.speed, entries = grid)
+    private fun setup(r: RoomRules, grid: List<Entry>) = RaceSetup(Mode.ROOM, Course.of(r.course)!!, r.reverse, r.laps, fights = r.fights, items = r.items, speed = r.speed, entries = grid, goal = if (r.cup) "${Cup.of(Course.of(r.course)!!).label}, race ${standings.round + 1} of ${Standings.RACES}" else "")
 
     /** The race the host ran is over. */
-    fun finish(race: Race) { racing = false; val l = race.order.map(::Result); broadcast(message("end") { put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); unready(); tellAll(); app.onResults(l) }
+    fun finish(race: Race) { racing = false; val l = race.order.map(::Result); if (rules.cup) standings = standings.after(l.map { it.id }, l.map { it.team }); broadcast(message("end") { put("standings", standings.toJson()); put("results", buildJsonArray { l.forEach { add(it.toJson()) } }) }); unready(); tellAll(); app.onResults(l) }
 
     // --- as a guest ---
 
@@ -187,9 +192,9 @@ class Room(val hosting: Boolean, private val platform: Platform, private val app
         when (o["k"].text) {
             "welcome" -> { myId = o["id"].text.orEmpty(); joined = true }
             "deny" -> end(o["why"].text ?: "The host closed the room.")
-            "lobby" -> { members = o["members"].list.mapNotNull { it.obj?.let(Member::from) }; rules = RoomRules.from(o["rules"]); chat.clear(); chat += o["chat"].list.mapNotNull { it.obj }.map { Said(it["n"].text, it["m"].text.orEmpty()) } }
+            "lobby" -> { members = o["members"].list.mapNotNull { it.obj?.let(Member::from) }; rules = RoomRules.from(o["rules"]); standings = standingsFrom(o["standings"]); chat.clear(); chat += o["chat"].list.mapNotNull { it.obj }.map { Said(it["n"].text, it["m"].text.orEmpty()) } }
             "start" -> { racing = true; snapshots.clear(); app.onStart(setup(RoomRules.from(o["rules"]), o["grid"].list.mapNotNull { it.obj?.let(::entryFrom) })) }
-            "end" -> { racing = false; app.onResults(o["results"].list.mapNotNull { it.obj?.let(Result::from) }) }
+            "end" -> { racing = false; standings = standingsFrom(o["standings"]); app.onResults(o["results"].list.mapNotNull { it.obj?.let(Result::from) }) }
         }
     }
 

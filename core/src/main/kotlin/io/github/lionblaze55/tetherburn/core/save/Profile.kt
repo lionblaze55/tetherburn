@@ -61,6 +61,8 @@ class Profile(var pilot: Pilot) {
     /** Best laps by track key, and best time trials by track key and laps. */
     val bestLaps = HashMap<String, Double>()
     val ghosts = HashMap<String, Ghost>()
+    /** Best place in each cup, by [io.github.lionblaze55.tetherburn.core.race.Payout.trophyKey]. */
+    val trophies = HashMap<String, Int>()
     /** Hints that have been shown. */
     val seen = LinkedHashSet<String>()
 

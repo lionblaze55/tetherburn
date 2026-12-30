@@ -90,10 +90,10 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         private const val ROW = 21
         /** What a guest feels at once on their own pod, without waiting for the host. */
         private val MINE = setOf(
-            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT, Event.BOX,
+            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT, Event.BOX, Event.BOUNCE, Event.LAUNCH, Event.SPLASH, Event.TOSS,
         )
         /** Too small to be worth telling everyone about. */
-        private val SMALL = setOf(Event.SCRAPE, Event.CELL, Event.CRATE, Event.NEAR, Event.TIER, Event.DRIFT, Event.TETHERBURN_END, Event.GO, Event.BOX)
+        private val SMALL = setOf(Event.SCRAPE, Event.CELL, Event.CRATE, Event.NEAR, Event.TIER, Event.DRIFT, Event.TETHERBURN_END, Event.GO, Event.BOX, Event.BOUNCE, Event.SPLASH)
 
         /** An event for the next [snapshot], or null if guests don't need it. */
         fun event(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double): JsonArray? = if (e in SMALL) null else buildJsonArray { add(JsonPrimitive(e.name)); add(JsonPrimitive(r?.id ?: -1)); add(JsonPrimitive(other?.id ?: -1)); add(JsonPrimitive(item?.id ?: -1)); add(JsonPrimitive(value)) }

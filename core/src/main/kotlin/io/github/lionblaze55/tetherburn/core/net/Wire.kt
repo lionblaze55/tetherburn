@@ -17,6 +17,7 @@ import io.github.lionblaze55.tetherburn.core.data.partKey
 import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.race.Speed
+import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.save.buildFrom
 import io.github.lionblaze55.tetherburn.core.save.flag
 import io.github.lionblaze55.tetherburn.core.save.int
@@ -57,8 +58,8 @@ data class Member(val id: String, val pilot: Pilot, val build: Build, val levels
 }
 
 /** What the host has chosen. With [stock] everyone races starter parts. */
-data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = 3, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false, val speed: Speed = Speed.FAST, val teams: Boolean = false) {
-    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("fights", fights); put("stock", stock); put("items", items); put("speed", speed.name); put("teams", teams) }
+data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false, val speed: Speed = Speed.FAST, val teams: Boolean = false, /** Race all four courses of the cup [course] is in. */ val cup: Boolean = false) {
+    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("fights", fights); put("stock", stock); put("items", items); put("speed", speed.name); put("teams", teams); put("cup", cup) }
 
     /** Who races: the bots in front, then the people. In a team race everyone's pod glows in their team's colour. */
     fun grid(members: List<Member>, seed: Int): List<Entry> {
@@ -74,7 +75,7 @@ data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean
     companion object {
         fun from(e: JsonElement?): RoomRules {
             val o = e.obj ?: return RoomRules(); val u = RoomRules()
-            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items, Speed.entries.firstOrNull { it.name == o["speed"].text } ?: u.speed, o["teams"].flag ?: u.teams)
+            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items, Speed.entries.firstOrNull { it.name == o["speed"].text } ?: u.speed, o["teams"].flag ?: u.teams, o["cup"].flag ?: u.cup)
         }
     }
 }
@@ -88,10 +89,15 @@ private fun levelsFrom(e: JsonElement?) = Slot.entries.flatMap { s -> s.parts.ma
 
 /** How someone's race went, for the results at the end. */
 class Result(val name: String, val netId: String?, val time: Double?, val bestLap: Double?, val takedowns: Int, val team: Team? = null) {
+    /** What they are kept under in [Standings]. */
+    val id get() = netId ?: name
     constructor(r: Racer) : this(r.name, r.netId.takeIf { r.human }, r.finishTime.takeIf { r.finished }, r.bestLap.takeIf { it.isFinite() }, r.takedowns, r.team)
     fun toJson() = buildJsonObject { put("name", name); put("net", netId); put("time", time); put("best", bestLap); put("wrecks", takedowns); team?.let { put("team", it.name) } }
     companion object { fun from(o: JsonObject) = Result(o["name"].text ?: "Racer", o["net"].text, o["time"].num, o["best"].num, o["wrecks"].int ?: 0, teamFrom(o["team"])) }
 }
+
+fun Standings.toJson() = buildJsonObject { put("round", round); put("points", points.toJson()) }
+fun standingsFrom(e: JsonElement?) = Standings(e.obj?.get("round").int ?: 0, e.obj?.get("points").obj.orEmpty().mapNotNull { (k, v) -> v.int?.let { k to it } }.toMap())
 
 /** Where everyone is, sent by the host every third step, with [events] since the last one. */
 fun snapshot(race: Race, events: List<JsonElement>) = message("s") {

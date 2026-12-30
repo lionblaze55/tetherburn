@@ -4,6 +4,7 @@
 package io.github.lionblaze55.tetherburn.game
 
 import io.github.lionblaze55.tetherburn.core.audio.Effect
+import io.github.lionblaze55.tetherburn.core.data.Feature
 import io.github.lionblaze55.tetherburn.core.gfx.RaceView
 import io.github.lionblaze55.tetherburn.core.gfx.Renderer
 import io.github.lionblaze55.tetherburn.core.race.Mode
@@ -15,6 +16,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
 import io.github.lionblaze55.tetherburn.core.sim.Racer
+import io.github.lionblaze55.tetherburn.core.sim.Zone
 import io.github.lionblaze55.tetherburn.core.util.clamp
 import io.github.lionblaze55.tetherburn.core.util.ordinal
 import io.github.lionblaze55.tetherburn.core.util.raceTime
@@ -104,6 +106,11 @@ class Cues(
             Event.TETHERBURN -> { synth.play(Effect.TETHERBURN); buzz(160); say("Tetherburn!", 1.1, true) }
             Event.TETHERBURN_END -> synth.play(Effect.TBEND)
             Event.LAND -> { synth.play(Effect.LAND, x); view.jolt(min(0.8, 0.2 + x * 0.35)); if (x > 0.6) pop("%.1f s of air".format(java.util.Locale.US, x), dy = -14.0) }
+            Event.BOUNCE -> { synth.play(Effect.BOUNCE); buzz(25) }
+            Event.LAUNCH -> { synth.play(Effect.LAUNCH); buzz(180); say("Launch!", 1.0, true) }
+            Event.TOSS -> { synth.play(Effect.BOUNCE); buzz(50); pop("Whoa!", dy = -14.0, loud = true) }
+            Event.SPLASH -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(20) }
+            Event.SIZZLE -> { synth.play(Effect.SIZZLE, 0.0, pan); jolt(0.35, 0.5, 30); pop("Hot!", ORANGE, dy = -12.0) }
             Event.PERFECT -> { synth.play(Effect.KICK, 3.0); say("Perfect launch", 1.1); buzz(30) }
             Event.LAP -> if (r.lap < race.rules.laps || knockout) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
             Event.FINISH -> { synth.play(Effect.FINISH); say(if (setup.mode == Mode.TRIAL) raceTime(r.finishTime) else if (r.finishPlace == 1) "You win!" else "${ordinal(r.finishPlace)} place", 3.0, true) }
@@ -124,7 +131,19 @@ class Cues(
         if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
         if (p.power != null) hint("item1", "${p.power!!.label}. ${if (platform.touch) "Tap it" else "Press E"} to use it")
         if (p.hp < 0.55) hint("hull3", "Go a few seconds without a hit and the hull mends itself")
+        ahead(p)?.let { (id, text) -> hint(id, text, 2.6) }
         if (race.rules.fights && race.racers.any { it !== p && !it.out && abs(it.s - p.s) < 9 && abs(it.d - p.d) < 11 }) hint("ram3", "Swerve hard into a rival to ram them", 2.4)
+    }
+
+    /** What to do about the next set piece, the first time you meet its kind. */
+    private fun ahead(p: Racer): Pair<String, String>? {
+        val f = race.track.features.firstOrNull { val ds = race.track.ahead(it.s - it.length / 2, race.track.wrap(p.s)); ds > 60 && ds < 260 } ?: return null
+        val text = when (f.type) {
+            Feature.BOUNCE -> "Steer in the air to land on the next repulsor"; Feature.LAUNCHER -> "Drive into the rings of the mass driver"; Feature.TIDE -> if (race.track.zones.any { it.kind == Zone.Kind.LAVA }) "Lava comes in waves. Keep to the dry side" else "Water slows you down. Keep to the dry side"
+            Feature.MIRE -> "Mud bogs you down. Go round it, or boost through"; Feature.SHEET -> "Ice ahead: turn early and gently"; Feature.BELTS -> "Yellow belts carry you along. Red ones hold you back"; Feature.PRESSES -> "Presses shake before they drop"; Feature.WORMS -> "Go under the middle of the worm, or right round it"
+            Feature.GALE -> "Crosswind: steer against it"; Feature.BOLTS -> "Lightning strikes where it glows"; Feature.TWISTERS -> "Twisters throw you up. Air fills Burn"; Feature.RAPIDS -> "The current in the middle is faster"; Feature.LOOP -> "Loop ahead. Just hold on"; Feature.ONCOMING -> "Trucks on one side are coming at you"; else -> return null
+        }
+        return "ahead-${f.type.name.lowercase()}" to text
     }
 
     private companion object { const val CREAM = 0xFFF3DC; const val YELLOW = 0xFFD23F; const val CORAL = 0xFF5D5D; const val ORANGE = 0xFF8F3C; const val TEAL = 0x2FD6C8; const val PINK = 0xFF4D8C; const val GREEN = 0x5DFFA0 }

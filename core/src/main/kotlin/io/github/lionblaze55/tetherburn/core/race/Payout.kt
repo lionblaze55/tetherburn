@@ -3,6 +3,7 @@
  */
 package io.github.lionblaze55.tetherburn.core.race
 
+import io.github.lionblaze55.tetherburn.core.data.Cup
 import io.github.lionblaze55.tetherburn.core.data.LEAGUES
 import io.github.lionblaze55.tetherburn.core.data.League
 import io.github.lionblaze55.tetherburn.core.data.Slot
@@ -36,6 +37,7 @@ private fun money(x: Double) = round(x).toInt()
 
 object Payout {
     private val QUICK = listOf(1500, 1000, 700, 400, 260, 160, 100, 60)
+    private val CUP = listOf(2000, 1200, 700)
     private val CAREER = listOf(1500, 1000, 700, 450, 300, 180, 110, 70)
 
     /** What [r] is kept under in a career. */
@@ -49,7 +51,7 @@ object Payout {
         val me = o.me; val key = o.setup.record; if (!o.race.rules.items && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
         when (o.setup.mode) {
             Mode.TRIAL -> if (me.finished) { val k = o.setup.trialRecord; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
-            Mode.QUICK -> {
+            Mode.QUICK, Mode.CUP -> {
                 o.lines += BillLine("Prize for ${ordinal(me.place)}", money(purse(QUICK, me.place) * 0.4 * (1 + o.setup.tier * 0.6))); if (me.takedowns > 0) o.lines += BillLine("Takedown bounty x${me.takedowns}", me.takedowns * 40)
                 val stunts = me.nears + me.drifts; if (stunts > 0) o.lines += BillLine("Crowd money for stunts x$stunts", stunts * 4); p.credits += o.lines.sumOf { it.amount }
             }
@@ -58,6 +60,15 @@ object Payout {
             Mode.ROOM -> p.credits += room(me.place, me.takedowns, me.team != null && me.team == winningTeam(o.race.order.map { it.team }))
         }
     }
+
+    /** Settles a finished cup with [p]: money, and a trophy for the first three. Returns what it paid. */
+    fun cup(p: Profile, cup: Cup, difficulty: Int, place: Int): Int {
+        val pay = money(CUP.getOrElse(place - 1) { 0 } * (1 + cup.grade.ordinal * 0.5) * (1 + difficulty * 0.6)); p.credits += pay
+        if (place <= 3) { val k = trophyKey(cup, difficulty); p.trophies[k] = min(place, p.trophies[k] ?: 9) }; return pay
+    }
+    fun trophyKey(cup: Cup, difficulty: Int) = "${cup.name.lowercase()}$difficulty"
+    /** The same for a cup in a room, which has no difficulty. */
+    fun roomCup(place: Int) = CUP.getOrElse(place - 1) { 0 } / 2
 
     /** What a race in a room pays. [won] is for being on the winning team. */
     fun room(place: Int, takedowns: Int, won: Boolean = false) = money(purse(QUICK, place) * 0.3) + takedowns * 40 + (if (won) 200 else 0)

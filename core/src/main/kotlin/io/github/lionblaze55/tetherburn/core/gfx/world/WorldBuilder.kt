@@ -13,6 +13,7 @@ import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.METAL
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.PLAIN
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.PULSE
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.ROCK
+import io.github.lionblaze55.tetherburn.core.sim.Span
 import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.core.util.Rng
 import io.github.lionblaze55.tetherburn.core.util.V3
@@ -48,6 +49,8 @@ private class WorldBuilder(private val t: Track, detail: Int) {
     private val length = t.length
     private val rng = Rng(t.course.seed * 31 + 7)
     private val walled = b.walled; private val dune = b.style == Style.DUNE; private val city = b.style == Style.CITY
+    /** Surrounded by water. */
+    private val sea = t.biome == Biome.COAST || t.biome == Biome.REEF
     private val density = (if (detail >= 1) 1.0 else 0.6) * (if (dune || t.biome == Biome.JUNGLE) 1.25 else 1.0)
 
     /** One mesh for each 96 metres of road, so what is out of sight can be skipped. */
@@ -58,7 +61,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
     fun build(): World {
         if (!b.floating) terrain()
         for (side in intArrayOf(-1, 1)) roadside(side)
-        pits(); tunnels(); fins(); gates(); boards(); startGate(); props(); pads()
+        pits(); tunnels(); fins(); gates(); boards(); startGate(); props(); pads(); pieces()
         return World(b, far + sections.filter { it.count > 0 }, road(), lowest + (b.liquid?.y ?: 0.0))
     }
 
@@ -98,7 +101,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
 
     private fun landY(x: Double, z: Double, d: Double, y: Double): Double {
         if (d > 1e8) return average + hills(x, z)
-        return lerp(y, average, smoothstep(90.0, 240.0, d)) + hills(x, z) * smoothstep(if (walled) -60.0 else 20.0, if (walled) 40.0 else 130.0, d)
+        return lerp(y, average, smoothstep(90.0, 240.0, d)) + hills(x, z) * smoothstep(if (walled) -60.0 else 20.0, if (walled) 40.0 else 130.0, d) - (if (sea) 26 * smoothstep(34.0, 120.0, d) else 0.0)
     }
 
     private fun terrain() {
@@ -145,6 +148,8 @@ private class WorldBuilder(private val t: Track, detail: Int) {
     private fun outer(s: Double, side: Int, x: Double): V3 {
         val p = beside(s, side, x, 0.0); return V3(p.x, landY(p.x, p.z, max(field(near, p.x, p.z), 63.0), field(nearY, p.x, p.z)) - (if (walled) 1.0 else 0.5), p.z)
     }
+    /** Beside a loop, where a wall would get in the way of the road coming back down. */
+    private fun bare(s: Double) = t.loops.any { val w = t.wrap(s); w > it.from - 50 && w < it.to + 50 }
     private fun heading(f: Track.Frame) = atan2(f.t.x, f.t.z)
     private fun heading(s: Double) = t.index(s).let { atan2(t.tx[it].toDouble(), t.tz[it].toDouble()) }
 
@@ -166,10 +171,11 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         rows += length + 0.7 to rows[0].second
         var last: List<Pair<V3, Int>>? = null
         for ((q, k) in rows) {
-            val hw = t.half[t.index(q)].toDouble(); val deep = slot(q); if (b.floating && deep < 0.5) { last = null; continue }
+            val hw = t.half[t.index(q)].toDouble(); val deep = slot(q); if (b.floating && deep < 0.5 || t.turning(q) != null) { last = null; continue }
             val o = hw + 0.9; val p = ArrayList<Pair<V3, Int>>()
             fun row(x: Double, h: Double, kind: Int) { p += beside(q, side, x, h) to kind }
-            if (walled || deep > 0.45) {
+            if (bare(q)) { row(o, 0.05, BANK); row(o + 3, -0.4, BANK); row(o + 8, -0.8, BANK); row(o + 20, -0.9, BANK); p += beside(q, side, o + 44, -1.0) to BANK }
+            else if (walled || deep > 0.45) {
                 val back = k.back * (1 - deep) * min(1.0, b.height / 16); val h = lerp(max(b.height, 1.0), max(24.0, b.height * 1.25), deep) * k.height; val odd = k.odd * 1.4
                 row(o, 0.05, BANK); row(o + 1.1 + back * 0.35, 0.5 + k.odd, BANK); row(o + 1.7 + back, 2 + odd, BANK); row(o + 2.3 + back, h * 0.42, FACE); row(o + 4 + back + odd, h * 0.45, TOP)
                 row(o + 4.8 + back + odd, h * 0.95, FACE); row(o + 6 + back + odd, h, FACE); row(o + 16 + back, h * 1.02, TOP)
@@ -196,11 +202,24 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         if (b.floating) return
         for (g in t.gaps) {
             fun corner(s: Double, at: Double, side: Int, h: Double) = beside(s, side, t.halfAt(at) + 3, h)
+            if (g.to - g.from > 40) { chasm(g); continue }
             val mesh = section(g.from); val lava = b.liquid?.takeIf { it.kind == Liquid.Kind.LAVA }
             if (lava != null) mesh.paint(lava.colour, LAVA, 7, glow = 1.0) else mesh.paint(b.wall * 0.55, ROCK, 7)
             mesh.quad(corner(g.from - 3, g.from, -1, -30.0), corner(g.from - 3, g.from, 1, -30.0), corner(g.to + 3, g.to, 1, -30.0), corner(g.to + 3, g.to, -1, -30.0))
             mesh.paint(b.wall, ROCK, 1); for (s in doubleArrayOf(g.from, g.to)) mesh.quad(corner(s, s, -1, 0.0), corner(s, s, 1, 0.0), corner(s, s, 1, -30.0), corner(s, s, -1, -30.0))
         }
+    }
+
+    /** The bottom and the ends of a wide gap. */
+    private fun chasm(g: Span) {
+        val lava = b.liquid?.takeIf { it.kind == Liquid.Kind.LAVA }; val water = b.liquid?.takeIf { it.kind == Liquid.Kind.WATER }; val n = ceil((g.to - g.from + 6) / 12).toInt()
+        fun corner(s: Double, side: Int, h: Double) = beside(s, side, t.halfAt(s) + 3, h)
+        for (q in 0 until n) {
+            val a = g.from - 3 + q * 12.0; val c = min(a + 12, g.to + 3); val mesh = section(a)
+            if (lava != null) mesh.paint(lava.colour, LAVA, 7, glow = 1.0) else if (water != null) mesh.paint(water.colour, PLAIN, 7) else mesh.paint(b.wall * 0.55, ROCK, 7)
+            mesh.quad(corner(a, -1, -29.0), corner(a, 1, -29.0), corner(c, 1, -29.0), corner(c, -1, -29.0))
+        }
+        for (s in doubleArrayOf(g.from, g.to)) { val mesh = section(s); mesh.paint(b.wall, ROCK, 1); mesh.quad(corner(s, -1, 0.0), corner(s, 1, 0.0), corner(s, 1, -30.0), corner(s, -1, -30.0)) }
     }
 
     // --- tunnels ---
@@ -290,7 +309,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
 
     // --- gates, arches and signs ---
 
-    private fun busy(s: Double) = t.tunnels.any { val w = t.wrap(s); w > it.from - 26 && w < it.to + 26 } || t.gaps.any { abs(t.ahead(s, (it.from + it.to) / 2)) < 34 }
+    private fun busy(s: Double) = t.tunnels.any { val w = t.wrap(s); w > it.from - 26 && w < it.to + 26 } || t.gaps.any { abs(t.ahead(s, (it.from + it.to) / 2)) < 19 + (it.to - it.from) / 2 } || bare(s)
 
     private fun gates() {
         var n = 0; var s = 170.0
@@ -356,7 +375,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
 
     private fun props() {
         for (l in ledges) {
-            if (rng.next() > 0.5 * density || inTunnel(l.s)) continue
+            if (rng.next() > 0.5 * density || inTunnel(l.s) || bare(l.s)) continue
             var kind = rng.pick(b.props); val mesh = section(l.s); val k = rng.range(0.7, 1.2)
             if (walled) {
                 val alcove = l.block.back > 7 && rng.next() < 0.6
@@ -369,6 +388,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
             } else {
                 val big = kind == Prop.MONOLITH || kind == Prop.CRANE || kind == Prop.CONTAINERS; val x = t.halfAt(l.s) + rng.range(if (big) 9.0 else 5.0, 34.0); if (x > limit(t.index(l.s), l.side) * 0.9) continue
                 val p = beside(l.s, l.side, x, 0.0); var y = lerp(p.y + l.h * 0.8, landY(p.x, p.z, max(63.0, field(near, p.x, p.z)), field(nearY, p.x, p.z)), smoothstep(12.0, 50.0, x - t.halfAt(l.s)))
+                if (sea && y < lowest + b.liquid!!.y + 0.3) continue
                 if (b.liquid != null && kind != Prop.MANGROVE && kind != Prop.HUT) y = max(y, t.at(l.s, 0.0, 0.0).y - 1.5)
                 mesh.prop(kind, V3(p.x, y, p.z), k, rng, b)
             }
@@ -395,7 +415,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         }
         s = 0.0
         while (s < length) {
-            if (t.gapAt(s) == null && !inTunnel(s)) {
+            if (t.gapAt(s) == null && !inTunnel(s) && !above(s)) {
                 val p = t.at(s, 0.0, -1.4); val mesh = section(s); mesh.paint(b.metal, METAL, 170); mesh.box(p.up(-36.0), 4.0, 70.0, 4.0, s); mesh.box(p.up(-1.4), t.halfAt(s) * 1.7, 2.0, 3.4, heading(s))
             }
             s += 44
@@ -410,11 +430,17 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         }
     }
 
+    /** Whether another part of the course runs underneath [s]. */
+    private fun above(s: Double): Boolean {
+        if (t.turning(s) != null) return true
+        val p = t.at(s, 0.0, 0.0); for (i in 0 until m step 3) if (abs(t.ahead(i * Track.STEP, s)) > 80 && hypot(t.px[i] - p.x, t.pz[i] - p.z) < 26 && t.py[i] < p.y - 3) return true; return false
+    }
+
     /** Boost and mend pads, floating a hand's width over the road. */
     private fun pads() {
         for (p in t.pads) {
-            val mesh = section(p.s); val w = min(p.w, t.halfAt(p.s) - 1)
-            fun at(ds: Double, x: Double, h: Double) = t.at(p.s + ds, p.d + x, h)
+            val mesh = section(p.s); val w = min(p.w, t.halfAt(p.s) - 1); val lift = if (t.steep(p.s) > 0) 0.25 else 0.0
+            fun at(ds: Double, x: Double, h: Double) = t.at(p.s + ds, p.d + x, h + lift)
             fun q(ds: Double, x: Double) = at(ds, x, 0.13)
             mesh.paint(b.ink, PLAIN, 180); mesh.quad(at(-6.0, -w, 0.07), at(-6.0, w, 0.07), at(6.0, w, 0.07), at(6.0, -w, 0.07))
             if (p.boost) for (u in 0 until 3) {
@@ -427,6 +453,8 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         }
     }
 
+    private fun pieces() = WorldPieces(t, b, ::section).build()
+
     // --- the road itself ---
 
     /** The road across at one sample. */
@@ -434,8 +462,13 @@ private class WorldBuilder(private val t: Track, detail: Int) {
         val i = sample % m; val half = t.half[i].toDouble(); val up = V3(t.ux[i].toDouble(), t.uy[i].toDouble(), t.uz[i].toDouble()); val right = V3(t.nx[i].toDouble(), t.ny[i].toDouble(), t.nz[i].toDouble())
         private val mid = V3(t.px[i].toDouble(), t.py[i].toDouble(), t.pz[i].toDouble())
         /** How hard the road bends just ahead, for the arrows painted on it. */
+        val turning = t.turning(s) != null
         val bend = clamp(t.bend[(i + 20) % m].toDouble() * 60, -1.0, 1.0)
-        fun at(d: Double, h: Double) = mid.mad(right, d).mad(up, h)
+        /** Loops and pipes bend the road, so ask the track where it is. */
+        private val bent = t.turning(s) != null || t.steep(s) > 0 || t.loops.any { s > it.from - Track.APPROACH - 4 && s < it.to + Track.APPROACH + 4 }
+        fun at(d: Double, h: Double): V3 { if (!bent) return mid.mad(right, d).mad(up, h); val e = clamp(d, -half, half); return t.at(s, e, 0.0).let { p -> val f = t.tilted(s, e); p.mad(f.n, d - e).mad(f.u, h) } }
+        fun normal(d: Double) = if (bent) t.tilted(s, d).u else up
+        val pieces = if (t.steep(s) > 0) 10 else 2
     }
 
     private fun road(): List<RoadPiece> {
@@ -451,13 +484,13 @@ private class WorldBuilder(private val t: Track, detail: Int) {
 
     private fun roadStep(p: RoadMesh, a: Across, c: Across) {
         // the last number of a vertex says what it is: 0 road (with a bit of the bend added), 2 curb, 3 the end at a gap, 4 the underside
-        for ((from, to) in listOf(-1.0 to 0.0, 0.0 to 1.0)) p.quad(listOf(a to from, a to to, c to to, c to from)) { (r, d) -> RoadPoint(r.at(d * r.half, 0.0), r.up, d * r.half, r.s, r.bend * 0.4, r.half) }
+        val n = max(a.pieces, c.pieces); for (q in 0 until n) { val from = -1 + 2.0 * q / n; val to = -1 + 2.0 * (q + 1) / n; p.quad(listOf(a to from, a to to, c to to, c to from)) { (r, d) -> RoadPoint(r.at(d * r.half, 0.0), r.normal(d * r.half), d * r.half, r.s, r.bend * 0.4, r.half) } }
         for (side in intArrayOf(-1, 1)) {
             fun curb(x0: Double, y0: Double, x1: Double, y1: Double, facing: Int) = p.quad(listOf(Triple(a, x0, y0), Triple(a, x1, y1), Triple(c, x1, y1), Triple(c, x0, y0))) { (r, x, y) ->
                 RoadPoint(r.at(side * (r.half + x), y), if (facing == 0) r.up else r.right * (facing.toDouble() * side), side * (r.half + x), r.s, 2.0, r.half)
             }
-            curb(0.0, 0.0, 0.12, 0.34, -1); curb(0.12, 0.34, 1.0, 0.34, 0); curb(1.0, 0.34, 1.05, if (b.floating) -1.6 else -0.6, 1)
-            if (b.floating) p.quad(listOf(Triple(a, 1.0, -1.6), Triple(a, 0.0, -2.2), Triple(c, 0.0, -2.2), Triple(c, 1.0, -1.6))) { (r, x, y) -> RoadPoint(r.at(side * x * (r.half + 1), y), r.up * -1.0, 0.0, r.s, 4.0, r.half) }
+            curb(0.0, 0.0, 0.12, 0.34, -1); curb(0.12, 0.34, 1.0, 0.34, 0); curb(1.0, 0.34, 1.05, if (b.floating || a.turning) -1.6 else -0.6, 1)
+            if (b.floating || a.turning) p.quad(listOf(Triple(a, 1.0, -1.6), Triple(a, 0.0, -2.2), Triple(c, 0.0, -2.2), Triple(c, 1.0, -1.6))) { (r, x, y) -> RoadPoint(r.at(side * x * (r.half + 1), y), r.up * -1.0, 0.0, r.s, 4.0, r.half) }
         }
         for ((r, dir) in listOf(a to -1, c to 1)) if (t.gaps.any { abs(r.s - (if (dir > 0) it.from else it.to)) < 2.2 }) {
             val n = V3(t.tx[r.i].toDouble() * dir, 0.0, t.tz[r.i].toDouble() * dir)

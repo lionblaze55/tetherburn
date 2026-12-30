@@ -79,7 +79,7 @@ class WorldMesh {
         for (i in 0 until n) tri(m, top[i], top[(i + 1) % n])
     }
 
-    /** A smooth egg, for leaves, puffs and balloons. */
+    /** A smooth egg, for leaves, puffs and lamps. */
     fun blob(c: V3, rx: Double, ry: Double, rz: Double, around: Int = 9, rings: Int = 5) {
         fun p(i: Int, j: Int): V3 { val a = j.toDouble() / around * TAU; val b = i.toDouble() / rings * PI; return V3(sin(b) * cos(a), cos(b), sin(b) * sin(a)) }
         fun put(u: V3) = vertex(V3(c.x + u.x * rx, c.y + u.y * ry, c.z + u.z * rz), V3(u.x / rx, u.y / ry, u.z / rz).norm())

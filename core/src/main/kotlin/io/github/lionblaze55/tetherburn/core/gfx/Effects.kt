@@ -49,6 +49,9 @@ class Effects(private val r: Renderer) {
     /** A shape lying flat, reaching [x] and [z] from [p]. */
     fun flat(shape: Shape, p: V3, x: V3, z: V3, c: V3, alpha: Double) = quad(p - x - z, p + x - z, p + x + z, p - x + z, -1f, c, alpha, alpha, shape, 0, false)
 
+    /** A flat patch with these corners. */
+    fun sheet(a: V3, b: V3, c: V3, d: V3, colour: V3, alpha: Double) = quad(a, b, c, d, 0f, colour, alpha, alpha, Shape.SOLID, 0, false)
+
     /** A trail through [points], oldest first, that grows from nothing to [wide] along the matching [across]. */
     fun ribbon(points: List<V3>, across: List<V3>, wide: Double, c: V3, alpha: Double) {
         val n = points.size - 1.0
