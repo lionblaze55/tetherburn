@@ -52,7 +52,7 @@ class Cues(
         if (messageT > 0) { messageT -= dt; if (messageT <= 0) message = null }
         if (pops.isNotEmpty()) { val now = clock(); pops = pops.filter { now - it.born < 0.9 } }
         val n = if (race.t < 0) ceil(-race.t).toInt().let { if (it > 3) "" else "$it" } else ""; if (n != count) { count = n; if (n != "") synth.play(Effect.BEEP) }
-        hints()
+        slipstream(dt); hints()
     }
 
     override fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) {
@@ -118,6 +118,10 @@ class Cues(
         }
     }
 
+    private var draftT = 0.0; private var draftQuiet = 0.0
+    /** Says so when you have been in someone's slipstream for a moment, and not again straight away. */
+    private fun slipstream(dt: Double) { draftQuiet -= dt; draftT = if (me.drafting && !me.finished) draftT + dt else 0.0; if (draftT > 0.45 && draftQuiet <= 0) { draftQuiet = 5.0; pop("Slipstream", TEAL, dy = -13.0); synth.play(Effect.NEAR, 1.0) } }
+
     // --- hints, each shown once, when it first matters ---
 
     private fun hint(id: String, text: String, seconds: Double = 3.0) { if (messageT > 0 || !seen.add(id)) return; say(text, seconds); platform.post { onSeen(id) } }
@@ -130,6 +134,7 @@ class Cues(
         if (p.nears == 1) hint("near3", "Skim past rocks and rivals to fill Burn. Chain them for more")
         if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
         if (p.power != null) hint("item1", "${p.power!!.label}. ${if (platform.touch) "Tap it" else "Press E"} to use it")
+        if (race.behind(p) > 0.5) hint("behind1", "Far behind, Burn fills faster. Tuck in behind someone for a slipstream", 3.4)
         if (p.hp < 0.55) hint("hull3", "Go a few seconds without a hit and the hull mends itself")
         ahead(p)?.let { (id, text) -> hint(id, text, 2.6) }
         if (race.rules.fights && race.racers.any { it !== p && !it.out && abs(it.s - p.s) < 9 && abs(it.d - p.d) < 11 }) hint("ram3", "Swerve hard into a rival to ram them", 2.4)

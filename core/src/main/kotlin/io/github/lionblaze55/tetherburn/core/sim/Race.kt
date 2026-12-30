@@ -49,6 +49,8 @@ class RaceRules(
     val untilAllFinish: Boolean = false,
     /** Rivals ease off when far ahead and push when far behind. */
     val rubberBand: Boolean = true,
+    /** Whoever is behind gets help to come back: see [Race.behind]. */
+    val comebacks: Boolean = false,
     /** Item boxes on the course (Powers.kt). */
     val items: Boolean = false,
     /** How fast everyone goes: 1 is normal. Gravity goes with it, so every jump is the same arc at any speed. */
@@ -258,7 +260,18 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     // --- one racer, one step ---
 
-    internal fun gain(r: Racer, x: Double) { if (r.tetherburn <= 0 && !r.finished) r.burn = min(1.0, r.burn + x * r.stats.burnGain) }
+    /**
+     * How far [r] is behind the leader, from 0 to 1 at about six seconds. The further back, the faster Burn fills, the
+     * further and harder a slipstream pulls, and the quicker you are back from a wreck. Everyone in a room gets it;
+     * racing alone it is only for the player, because rivals have [RaceRules.rubberBand].
+     */
+    fun behind(r: Racer): Double {
+        if (!rules.comebacks || !go || r.finished || r.ai && rules.rubberBand) return 0.0
+        var lead = r.s; for (o in racers) if (!o.gone && !o.out && o.s > lead) lead = o.s
+        return clamp((lead - r.s - 40) / (BEHIND * speed), 0.0, 1.0)
+    }
+
+    internal fun gain(r: Racer, x: Double) { if (r.tetherburn <= 0 && !r.finished) r.burn = min(1.0, r.burn + x * r.stats.burnGain * (1 + BURN_BACK * behind(r))) }
     private fun link(r: Racer) { r.chain++; r.chainT = 3.2; r.maxChain = max(r.maxChain, r.chain) }
 
     fun stepRacer(r: Racer, dt: Double = STEP) {
@@ -274,6 +287,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.shield = max(0.0, r.shield - dt); r.hitT = max(0.0, r.hitT - dt); r.ramT = max(0.0, r.ramT - dt); r.wallT = max(0.0, r.wallT - dt); r.safeT += dt
         if (r.chainT > 0) { r.chainT -= dt; if (r.chainT <= 0) r.chain = 0 }
 
+        val back = behind(r)
+
         // --- boost and Tetherburn ---
         if (pressed && r.burn >= FULL && !r.finished && r.tetherburn <= 0) {
             r.tetherburn = TETHERBURN_TIME * (0.85 + st[Stat.BOOST] * 0.003); r.tetherburnFull = r.tetherburn; r.tetherburns++; tell(Event.TETHERBURN, r)
@@ -285,7 +300,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             val want = hands.boost && r.burn > 0 && !r.finished && (r.boosting || pressed || r.burn > 0.08)
             if (want && !r.boosting) tell(Event.BOOST, r)
             r.boosting = want
-            r.burn = if (want) max(0.0, r.burn - st.burnRate * dt) else max(r.burn, min(0.6, r.burn + 0.012 * dt))
+            r.burn = if (want) max(0.0, r.burn - st.burnRate * dt) else max(r.burn, min(0.6, r.burn + 0.012 * (1 + 1.5 * back) * dt))
         }
 
         feel(r)
@@ -295,8 +310,10 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (r.tetherburn > 0) top *= 1.5 + st.boostGain * 0.5 else if (r.boosting) top *= 1.18 + st.boostGain
         if (r.kick > 0) { r.kick -= dt; top *= 1.2 }
         if (r.pad > 0) { r.pad -= dt; top *= 1.24 }
-        r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < 44 && abs(it.d - r.d) < 4.5 }
-        if (r.drafting) { top *= 1.05; gain(r, 0.05 * dt) }
+        val reach = 44 + 56 * back
+        r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < reach && abs(it.d - r.d) < 4.5 }
+        if (r.drafting) { top *= 1.05 + 0.05 * back; gain(r, 0.05 * dt) }
+        top *= 1 + 0.012 * back
         if (powers != null) { if (r.hook != null) top *= 1.2; if (powers.hookedBy(r) != null) top *= 0.88 }
         if (r.bog > 0) top *= 1 - r.bog * (if (r.tetherburn > 0) 0.0 else if (r.boosting || r.pad > 0) 0.4 else 1.0)
         if (r.finished) top = st.top * speed * 0.7
@@ -377,7 +394,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         var s = r.s - 6; val gap = track.gapAt(s) ?: track.gapAt(s + 20)
         if (gap != null) s = r.s + track.ahead(gap.to + 8, track.wrap(r.s))
         val q = track.island(s); r.s = s; r.d = if (q != null) q.c - q.side * (track.islandWidth(q, s) + 7) else track.lineAt(s) * 0.3
-        r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * speed * 0.55; r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0; r.fly = 0.0
+        r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * speed * (0.55 + 0.3 * behind(r)); r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0; r.fly = 0.0
         r.y = track.heightAt(r.s, r.d) + 2; tell(Event.RESPAWN, r)
     }
 
@@ -491,7 +508,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     private fun wreck(r: Racer) {
         if (r.respawn > 0) return
-        r.hp = 0.0; r.hook = null; r.respawn = 1.7; r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15, r.burn * 0.6); tell(Event.BLOWUP, r)
+        r.hp = 0.0; r.hook = null; r.respawn = 1.7 - 0.6 * behind(r); r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15 + 0.35 * behind(r), r.burn * 0.6); tell(Event.BLOWUP, r)
         val by = r.attacker; if (by != null && t - r.attackedAt < 3.5) { by.takedowns++; gain(by, 0.35); link(by); wrecks += by to r; tell(Event.TAKEDOWN, by, other = r) }
     }
 
@@ -543,6 +560,9 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private const val NEAR = 3.4
         private const val TETHERBURN_TIME = 3.4
         private const val NONE = 1e9
+        /** Metres behind the leader that counts as all the way back, and how much more Burn that is worth. */
+        private const val BEHIND = 480.0
+        private const val BURN_BACK = 0.6
         /** Metres a second rivals count on being able to move across. */
         private const val REACH = 17.0
         /** Seconds of drift for each tier, and the seconds of speed and the Burn it pays. */

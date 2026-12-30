@@ -44,6 +44,18 @@ blow up within a few seconds of your last hit, that's a takedown.
 
 Some rivals will try this on you.
 
+## Coming back from behind
+
+The further you are behind the leader, up to about six seconds, the more help you get:
+
+- Burn fills up to 60% faster, and trickles back quicker by itself.
+- A slipstream reaches further and pulls harder. Sit straight behind someone to get one.
+- After a wreck you're back sooner, going faster and with more Burn.
+
+It fades away as you catch up, and the leader never gets any. Everyone in a room gets it, bots included. Racing
+alone, rivals don't, but they ease off a little when they're far ahead of you and push when they're behind.
+Time trials don't have it.
+
 ## Items
 
 Quick races and rooms can have items. It's off unless you turn it on. Each lap has two rows of teal boxes

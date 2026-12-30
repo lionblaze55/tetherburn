@@ -33,6 +33,8 @@ on that release or newer.
   layouts, kept in `OriginalCourses.kt`, and it skips the scenery of places that have been redecorated.
 - **CourseTest** races every course both ways and checks that rivals get round without falling much, that roads
   don't run into each other, and that mass drivers and repulsors reach the other side at any speed.
+- **ComebackTest** checks that a decent driver can recover from a mistake, and that it still costs them. Run it
+  after changing anything about speed or Burn.
 - **CareerTest** does the same for money, wear, bets, debt and who turns up on the grid, and loads an old
   backup.
 - **ItemsTest** checks where item boxes stand, what each item does and what it's worth in seconds, and runs

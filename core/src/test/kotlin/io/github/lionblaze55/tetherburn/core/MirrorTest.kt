@@ -43,8 +43,8 @@ class MirrorTest {
         val bots = Rivals.NAMES.take(6).mapIndexed { i, n -> Member.bot("b$i", n, 1, if (i % 2 == 0) Team.BLUE else Team.ORANGE) }
         val grid = RoomRules(teams = items).grid(people + bots, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
         val track = Track(Course.of(course)!!); val news = ArrayList<JsonElement>(); val said = ArrayList<Event>()
-        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> said += e; Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
-        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, remote = true, items = items, speed = speed), Rng(7)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
+        val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, comebacks = true, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> said += e; Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
+        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, comebacks = true, remote = true, items = items, speed = speed), Rng(7)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
         host.racers.zip(guest.racers).forEach { (a, b) -> assertEquals(a.stats.top, b.stats.top, 1e-9); assertEquals(a.name, b.name) }
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)

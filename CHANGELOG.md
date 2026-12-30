@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.4.1
+
+- **Comebacks are possible now.** The further behind you are, the faster Burn fills, the further a slipstream
+  reaches, and the quicker you're back from a wreck. It fades as you catch up, and works in rooms too.
+- You can see and hear it when you're in someone's slipstream.
+
 ## 5.4.0
 
 - **24 courses in six cups.** Twelve are new, and the twelve you know have been rebuilt so that each has a trick

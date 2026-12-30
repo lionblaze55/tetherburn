@@ -249,7 +249,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         fun ease(now: V3?, want: V3, k: Double) = if (now == null) want else (now + (want - now) * min(1.0, dt * k)).norm()
         heading = heading?.let { carried(q, it, dt) }; above = above?.let { carried(q, it, dt) }
         val ahead = ease(heading, (f.t * cos(turn) + f.n * sin(turn)).norm(), 7.0); heading = ahead; val up = ease(above, f.u, 6.0); above = up
-        speed = ease(speed, if (burning) 1.0 else if (q.boosting) 0.62 else if (surge) 0.45 else max(0.0, fast - 0.72) * 0.7, 5.0); glow = ease(glow, if (burning) 1.0 else 0.0, 7.0); hurt = max(0.0, hurt - dt * 1.6)
+        speed = ease(speed, if (burning) 1.0 else if (q.boosting) 0.62 else if (surge) 0.45 else max(if (q.drafting) 0.38 else 0.0, max(0.0, fast - 0.72) * 0.7), 5.0); glow = ease(glow, if (burning) 1.0 else 0.0, 7.0); hurt = max(0.0, hurt - dt * 1.6)
         val far = if (options.farCamera) 1.35 else 0.0; val wide = clamp(d.shape.reach / 2.4, 0.92, 1.35)
         behind = ease(behind, (5.7 + far * 2.4) * wide + fast * 0.35 + (if (surge) 1.0 else 0.0) + (if (burning) 0.8 else 0.0), 3.4)
         var eye = V3.mix(d.cockpit, d.at.mad(ahead, -d.shape.tether), 0.45).mad(ahead, -behind).mad(up, (2.75 + far) * sqrt(wide))
