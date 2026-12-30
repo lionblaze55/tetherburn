@@ -89,7 +89,8 @@ class Jump(@JvmField val s: Double, @JvmField val run: Double, @JvmField val hei
 /** A set piece laid out around [s]. */
 class Placed(@JvmField val type: Feature, @JvmField val s: Double, @JvmField val length: Double, @JvmField val bend: Double)
 
-class Track(val course: Course, val reverse: Boolean = false) {
+/** [tidy] is off only for the version 4 courses the tests still race on, where set pieces may crowd each other. */
+class Track(val course: Course, val reverse: Boolean = false, private val tidy: Boolean = true) {
     val biome: Biome get() = course.biome
     val name = course.name + if (reverse) " Reverse" else ""
 
@@ -168,6 +169,9 @@ class Track(val course: Course, val reverse: Boolean = false) {
             }
             features += Placed(type, best, len, least)
         }
+        // each on its own stretch usually works out. Where it leaves two on top of each other or one round a tight bend, look at the whole lap instead
+        fun cramped(f: Placed) = f.type != Feature.TUNNEL && f.type != Feature.SLOT && f.type != Feature.LOOP && bendAround(f.s, f.length / 2) > TIGHT
+        if (tidy && (features.any(::cramped) || features.zipWithNext().any { (a, b) -> b.s - a.s - (a.length + b.length) / 2 < 15 })) spread(from, space, ::bendAround)
 
         // --- width ---
         val wide = FloatArray(m) { course.halfWidth.toFloat() }
@@ -243,6 +247,24 @@ class Track(val course: Course, val reverse: Boolean = false) {
         placeBoxes(); for (l in listOf(boxes, roamers)) l.forEachIndexed { i, o -> o.s = wrap(o.s); o.index = i; o.id = all.size; all += o }; items = all
     }
 
+    /** Lays the set pieces out again in the same order, 30 metres apart or more, wherever the bends suit them best over the whole lap. */
+    private fun spread(from: Double, space: Double, bendAround: (Double, Double) -> Double) {
+        val old = features.toList(); val n = ((length - 150 - from) / 10).toInt(); fun spot(p: Int) = from + p * 10.0
+        val cost = Array(old.size) { DoubleArray(n) { 1e9 } }; val before = Array(old.size) { IntArray(n) { -1 } }
+        for ((q, f) in old.withIndex()) {
+            val h = f.length / 2; val apart = if (q > 0) old[q - 1].length / 2 + h + 30 else 0.0; var best = -1; var seen = 0
+            for (p in 0 until n) {
+                val s = spot(p); if (f.type != Feature.LOOP && (s < from + h || s > length - 150 - h)) continue
+                if (q > 0) { while (seen < p && s - spot(seen) >= apart) { if (best < 0 || cost[q - 1][seen] < cost[q - 1][best]) best = seen; seen++ }; if (best < 0 || cost[q - 1][best] >= 1e9) continue }
+                if (f.type == Feature.LOOP && abs(s - f.s) > 5) continue // the road was made for these
+                val x = bendAround(s, h) / TIGHT; val fit = if (f.type == Feature.SLOT || f.type == Feature.TUNNEL) -0.4 * min(x, 1.5) else x * x * (if (x > 1) 20 else 1)
+                val far = (s - from) / space - q - 0.5; cost[q][p] = fit + far * far * 0.4 + (if (q > 0) cost[q - 1][best] else 0.0); before[q][p] = best
+            }
+        }
+        var p = (0 until n).minByOrNull { cost.last()[it] }!!; if (cost.last()[p] >= 1e9) return
+        for (q in old.indices.reversed()) { val f = old[q]; if (f.type != Feature.LOOP) features[q] = Placed(f.type, spot(p), f.length, bendAround(spot(p), f.length / 2)); p = before[q][p] }
+    }
+
     /** Two rows of boxes a lap, wherever the road is straight and clear, and a gold one in the tight lane of a fork or right beside a rock. */
     private fun placeBoxes() {
         fun clear(s: Double) = zones.none { s > it.from - 10 && s < it.to + 10 } && pipes.none { s > it.from && s < it.to } && loops.none { s > it.from - APPROACH && s < it.to + APPROACH } && roamers.none { s > it.from - 10 && s < it.from + it.range + 10 } && gapAt(s) == null && gapAt(s + 25) == null && gapAt(s - 25) == null && island(s) == null && !inTunnel(s) && (obstacles + pads + crates).none { abs(ahead(it.s, s)) < 16 }
@@ -296,7 +318,8 @@ class Track(val course: Course, val reverse: Boolean = false) {
                     val s = s0 - h * 0.85 + q * h * 1.7 / 5; val d = (if (q % 2 == 1) -1 else 1) * side * rng.range(5.5, 17.0)
                     rock(s, d, rng.range(2.2, 4.0)); if (q % 2 == 0) cells += Cell(s, d - sgn(d) * 6.4, 1.6)
                 }
-                pads += Pad(s0 + h * 0.2, -side * 13, 4.5, true); pads += Pad(s0 - h * 0.1, side * 20, 5.0, false)
+                fun open(s: Double, d: Double) = if (!tidy) s else (0..8).map { s + it * 4 }.first { q -> obstacles.none { abs(it.s - q) < 11 && abs(it.d - d) < it.r + 5 } }
+                pads += Pad(open(s0 + h * 0.2, -side * 13), -side * 13, 4.5, true); pads += Pad(open(s0 - h * 0.1, side * 20), side * 20, 5.0, false)
             }
             Feature.MOVER -> {
                 for (q in 0 until 3) obstacles += Obstacle(Obstacle.Kind.MOVER, s0 - h * 0.65 + q * h * 0.65, 0.0, 3.0, 6.0).apply {
@@ -402,6 +425,8 @@ class Track(val course: Course, val reverse: Boolean = false) {
     companion object {
         /** Metres between samples. */
         const val STEP = 2.0
+        /** Bends sharper than this are no place for a set piece. */
+        private const val TIGHT = 1.0 / 75
         /** How long before and after a loop the road moves over to miss itself. */
         const val APPROACH = 90.0
         private const val MIN_RADIUS = 56.0

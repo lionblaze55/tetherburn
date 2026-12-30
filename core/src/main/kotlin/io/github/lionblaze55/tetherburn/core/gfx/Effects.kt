@@ -10,21 +10,23 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** What effects.frag draws. */
-enum class Shape { PUFF, FLAME, GLOW, STAR, RING, SOLID, SHADOW }
+enum class Shape { PUFF, FLAME, GLOW, STAR, RING, SOLID, SHADOW, /** A puff you can see the road through. */ SMOKE }
 
 class Effects(private val r: Renderer) {
     private val program = Program(r.gl, "effects.vert", "effects.frag")
     private val data = directBytes(MOST * STRIDE)
     private val mesh = GpuMesh(r.gl, MOST, STRIDE, listOf(Attribute(0, 3, Gl.FLOAT, 0), Attribute(1, 2, Gl.FLOAT, 12), Attribute(2, 4, Gl.UNSIGNED_BYTE, 20), Attribute(3, 4, Gl.UNSIGNED_BYTE, 24)), null)
     private var count = 0
+    /** Fades everything added, 1 for not at all. */
+    var strength = 1.0
 
-    fun begin() { count = 0 }
+    fun begin() { count = 0; strength = 1.0 }
 
     private fun corner(p: V3, u: Float, v: Float, c: V3, alpha: Double, shape: Shape, odd: Int, inked: Boolean) {
         if (count >= MOST) return
         val at = count++ * STRIDE
         data.putFloat(at, p.x.toFloat()); data.putFloat(at + 4, p.y.toFloat()); data.putFloat(at + 8, p.z.toFloat()); data.putFloat(at + 12, u); data.putFloat(at + 16, v)
-        data.put(at + 20, byte(c.x)); data.put(at + 21, byte(c.y)); data.put(at + 22, byte(c.z)); data.put(at + 23, byte(alpha)); data.put(at + 24, shape.ordinal.toByte()); data.put(at + 25, odd.toByte()); data.put(at + 26, if (inked) -1 else 0)
+        data.put(at + 20, byte(c.x)); data.put(at + 21, byte(c.y)); data.put(at + 22, byte(c.z)); data.put(at + 23, byte(alpha * strength)); data.put(at + 24, shape.ordinal.toByte()); data.put(at + 25, odd.toByte()); data.put(at + 26, if (inked) -1 else 0)
     }
     private fun byte(v: Double) = (clamp(v, 0.0, 1.0) * 255).toInt().toByte()
 
@@ -52,10 +54,10 @@ class Effects(private val r: Renderer) {
     /** A flat patch with these corners. */
     fun sheet(a: V3, b: V3, c: V3, d: V3, colour: V3, alpha: Double) = quad(a, b, c, d, 0f, colour, alpha, alpha, Shape.SOLID, 0, false)
 
-    /** A trail through [points], oldest first, that grows from nothing to [wide] along the matching [across]. */
+    /** A trail through [points], oldest first, that grows from nothing to [wide] along the matching [across]. It gets thinner right by the camera. */
     fun ribbon(points: List<V3>, across: List<V3>, wide: Double, c: V3, alpha: Double) {
         val n = points.size - 1.0
-        for (i in 0 until points.size - 1) { val p = points[i]; val q = points[i + 1]; val u = i / n; val v = (i + 1) / n; quad(p.mad(across[i], -wide * u), p.mad(across[i], wide * u), q.mad(across[i + 1], wide * v), q.mad(across[i + 1], -wide * v), 0f, c, alpha * u, alpha * v, Shape.SOLID, 0, false) }
+        for (i in 0 until points.size - 1) { val p = points[i]; val q = points[i + 1]; val u = i / n; val v = (i + 1) / n; val wide = wide * clamp((p - r.eye).length / 12, 0.2, 1.0); quad(p.mad(across[i], -wide * u), p.mad(across[i], wide * u), q.mad(across[i + 1], wide * v), q.mad(across[i + 1], -wide * v), 0f, c, alpha * u, alpha * v, Shape.SOLID, 0, false) }
     }
 
     fun draw(s: Scenery) {

@@ -60,7 +60,8 @@ void main() {
         id = (4. + b) / 255.;
         nl = clamp(l / 220. - .2, 0., .8);
     } else {
-        c = uWall * (t > 3.5 ? .6 : .8);
+        c = uWall * (t > 3.5 ? .62 : .8);
+        if (t > 3.5) c *= 1. - .3 * step(.84, fract(s / 6.)) * near; // ribs under it
         id = 6. / 255.;
     }
     float df = dot(N, uSun), sh = df > 0. ? shadow(vP, N) : 0., li = smoothstep(.02, .08, df) * sh;

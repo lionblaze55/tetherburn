@@ -73,7 +73,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
     /** [grow] is added to its size each second, [fall] pulls it down, [long] stretches solid ones along their path. */
     private class Particle(var p: V3, var v: V3, val shape: Shape, var size: Double, val c: V3, val life: Double, val grow: Double, val fall: Double, val inked: Boolean, val long: Double) { var left = life; val turn = Math.random() * 6.28; val odd = (Math.random() * 255).toInt() }
     /** A piece of something broken. */
-    private class Wreckage(var p: V3, var v: V3, val thing: Thing) { val size = 0.35 + Math.random() * 0.7; val spin = (Math.random() - 0.5) * 16; var rx = Math.random() * 6; var ry = Math.random() * 6; var left = 1.6 }
+    private class Wreckage(var p: V3, var v: V3, val thing: Thing) { val size = 0.3 + Math.random() * 0.45; val spin = (Math.random() - 0.5) * 16; var rx = Math.random() * 6; var ry = Math.random() * 6; var left = 0.9 }
 
     private val particles = ArrayList<Particle>()
     private val wreckage = ArrayList<Wreckage>()
@@ -206,7 +206,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         val q = d.racer; val pose = d.pose; if (q.respawn > 0 || pose == null || (d.at - r.eye).length > 300) { d.ribbon.clear(); return }
         val me = q === race.player; val low = q.air < 0.1; val fast = clamp((q.v - 25) / 60, 0.0, 1.0); val n = 60 * dt; val g = d.shape; val back = d.forward * (q.v * 0.72); val going = V3(d.forward.x * q.v, 0.0, d.forward.z * q.v)
         fun under(x: Double, y: Double, z: Double) = d.at.mad(d.right, x).mad(d.up, y).mad(d.forward, z)
-        if (low && chance(0.42 * n * fast * (if (me) 1.0 else 0.6))) {
+        if (low && chance(0.42 * n * fast * (if (me) 0.7 else 0.3))) {
             val side = if (chance(0.5)) -1 else 1; spawn(under(side * (g.reach + 0.3), -1.1, g.tail), going * 0.25 + V3(d.right.x * side * 5, 1.5 + Math.random() * 2, d.right.z * side * 5), 0.5 + Math.random() * 0.3, 0.5, dust, Shape.PUFF, grow = 3.4)
         }
         if (q.drift != 0.0 && low) {
@@ -214,7 +214,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 val away = -q.drift * (8 + Math.random() * 14)
                 spawn(under(-q.drift * g.reach * 0.9, -1.0, g.tail * 0.8), going * 0.45 + V3(d.right.x * away, 3 + Math.random() * 9, d.right.z * -q.drift * (8 + Math.random() * 14)), 0.32, if (q.tier > 0) 0.15 else 0.1, TIERS[q.tier], Shape.SOLID, fall = 24.0, long = 1.5)
             }
-            if (chance(0.5 * n)) spawn(under(-q.drift * g.reach, -1.0, 0.0), (back + jitter3(3.0)) * 0.4, 0.6, 0.8, dust, Shape.PUFF, grow = 5.0, inked = me)
+            if (chance((if (me) 0.4 else 0.2) * n)) spawn(under(-q.drift * g.reach, -1.0, 0.0), (back + jitter3(3.0)) * 0.4, 0.5, 0.7, dust, Shape.PUFF, grow = 3.0, inked = me)
         }
         val trail = q.build[Look.TRAIL]
         if (trail != "none" && chance((if (q.boosting) 0.9 else 0.4) * n * (if (me) 1.0 else 0.5))) {
@@ -229,7 +229,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 else -> spawn(at, wind(1.0), 0.3, 0.5, d.trail, Shape.GLOW, grow = 2.0)
             }
         }
-        if (q.hp < 0.42 && chance((0.6 - q.hp) * 1.3 * n)) spawn(pose.engines[0].position.mad(d.up, 0.4), (going * 0.6).up(5.0), 0.9, 0.7, if (chance(0.3)) V3(1.0, 0.5, 0.15) else V3(0.32, 0.27, 0.36), Shape.PUFF, grow = 4.0, inked = me)
+        if (q.hp < 0.42 && chance((0.6 - q.hp) * 1.3 * n)) spawn(pose.engines[0].position.mad(d.up, 0.4), (going * 0.6).up(5.0), 0.7, 0.45, if (chance(0.3)) V3(1.0, 0.5, 0.15) else V3(0.32, 0.27, 0.36), Shape.PUFF, grow = 1.8, inked = me)
         // ribbons of light behind the outer engines while surging
         if (q.boosting || q.kick > 0 || q.pad > 0 || q.drift != 0.0) {
             d.ribbon += Triple(pose.engines.first().position.mad(d.forward, g.tail).mad(d.right, -g.radius), pose.engines.last().position.mad(d.forward, g.tail).mad(d.right, g.radius), d.up)
@@ -240,6 +240,8 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
     // --- the camera ---
 
     private var heading: V3? = null; private var above: V3? = null
+    /** How many rivals are just ahead, eased: the camera rises to see over them. */
+    private var crowd = 0.0
     private var behind = 5.0; private var fov = 1.05; private var speed = 0.0; private var glow = 0.0; private var finishedAt = Double.NaN
 
     private fun camera(dt: Double) {
@@ -250,9 +252,10 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         heading = heading?.let { carried(q, it, dt) }; above = above?.let { carried(q, it, dt) }
         val ahead = ease(heading, (f.t * cos(turn) + f.n * sin(turn)).norm(), 7.0); heading = ahead; val up = ease(above, f.u, 6.0); above = up
         speed = ease(speed, if (burning) 1.0 else if (q.boosting) 0.62 else if (surge) 0.45 else max(if (q.drafting) 0.38 else 0.0, max(0.0, fast - 0.72) * 0.7), 5.0); glow = ease(glow, if (burning) 1.0 else 0.0, 7.0); hurt = max(0.0, hurt - dt * 1.6)
+        val near = race.racers.count { val ds = it.s - q.s; it !== q && it.respawn <= 0 && !it.gone && !it.out && ds > 3 && ds < 48 && abs(it.d - q.d) < 11 }; crowd = ease(crowd, if (track.turning(q.s) != null || track.inTunnel(q.s)) 0.0 else min(1.0, near * 0.5), 2.2)
         val far = if (options.farCamera) 1.35 else 0.0; val wide = clamp(d.shape.reach / 2.4, 0.92, 1.35)
-        behind = ease(behind, (5.7 + far * 2.4) * wide + fast * 0.35 + (if (surge) 1.0 else 0.0) + (if (burning) 0.8 else 0.0), 3.4)
-        var eye = V3.mix(d.cockpit, d.at.mad(ahead, -d.shape.tether), 0.45).mad(ahead, -behind).mad(up, (2.75 + far) * sqrt(wide))
+        behind = ease(behind, (5.7 + far * 2.4) * wide + fast * 0.35 + (if (surge) 1.0 else 0.0) + (if (burning) 0.8 else 0.0) + crowd * 0.9, 3.4)
+        var eye = V3.mix(d.cockpit, d.at.mad(ahead, -d.shape.tether), 0.45).mad(ahead, -behind).mad(up, (2.75 + far) * sqrt(wide) + crowd * 2.1)
         // stay between the walls and off the ground
         val s = q.s - d.shape.tether - behind; val c = track.frame(s); val from = eye - track.at(s, 0.0, 0.0); val x = from dot c.n; val edge = track.halfAt(s) - 0.6; if (abs(x) > edge) eye = eye.mad(c.n, sgn(x) * edge - x)
         val h = (from dot c.u) - track.steep(s) * x * x; val lift = if (h < 1.5 && q.air < 0.2) 1.5 - h else 0.0; eye = eye.mad(c.u, lift)
@@ -268,14 +271,22 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
 
     // --- drawing ---
 
+    /** Draws the course and your own pod only, to measure how much everything else hides. */
+    var alone = false
     /** Turned off when the phone can't keep up. */
     var shadows = options.quality > 0
 
-    private fun shown(d: Drawn, reach: Double) = d.racer.respawn <= 0 && live(d) && d.pose != null && r.visible(d.at, reach) && !(d.racer !== race.player && blocks(d))
+    private fun shown(d: Drawn, reach: Double) = !(alone && d.racer !== race.player) && d.racer.respawn <= 0 && live(d) && d.pose != null && r.visible(d.at, reach) && !(d.racer !== race.player && blocks(d))
     /** A rival between the camera and your pod is left out rather than filling the screen. */
     private fun blocks(d: Drawn): Boolean {
         val me = drawn[(race.player ?: return false).id]; val depth = (me.cockpit - r.eye) dot r.forward
         return listOf(d.at, d.cockpit, V3.mix(d.at, d.cockpit, 0.5), d.at.mad(d.forward, d.shape.nose)).any { val q = it - r.eye; val z = q dot r.forward; z > -3 && z < depth + 1.5 && abs(q dot r.right) < 2.6 + z * 0.16 }
+    }
+
+    /** How see-through a rival is: those right beside or just ahead of you are so big on the screen that they'd hide the road. */
+    private fun thin(d: Drawn): Double {
+        val q = race.player ?: return 0.0; if (d.racer === q || q.finished || race.t < 0) return 0.0
+        val mine = (drawn[q.id].at - r.eye) dot r.forward; val z = (d.cockpit - r.eye) dot r.forward; return (1 - smoothstep(mine - 1.0, mine + 5.0, z)) * (0.62 + 0.16 * (1 - smoothstep(mine - 8.0, mine - 2.0, z)))
     }
 
     /** Draws the frame onto [target], a framebuffer, at [x], [y] and [w] by [h] pixels. */
@@ -283,14 +294,19 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         val me = race.player; val focus = drawn[(me ?: race.racers[0]).id]; r.shadows = shadows; val centre = focus.at.mad(r.forward, 78.0)
         r.shadows(scenery, centre, 112.0) { r.shadowWorld(); things(); for (d in drawn) if (d.racer.respawn <= 0 && live(d) && d.pose != null && (d.at - centre).length < 140) r.pods.pod(d.racer.build, null, d.pose!!) }
         r.begin(scenery); r.pods.begin(scenery)
-        for (d in drawn) if (shown(d, 24.0)) { r.pods.flash = if (d.racer.shield > 0 && sin(race.t * 40) > 0) 0.55 else 0.0; r.pods.pod(d.racer.build, d.racer.pilot, d.pose!!, (1 - d.racer.hp) * 0.8) }
+        for (d in drawn) if (shown(d, 24.0)) { r.pods.thin = thin(d); r.pods.flash = if (d.racer.shield > 0 && sin(race.t * 40) > 0) 0.55 else 0.0; r.pods.pod(d.racer.build, d.racer.pilot, d.pose!!, (1 - d.racer.hp) * 0.8) }
+        r.pods.thin = 0.0
         ghost?.let { if (it.pose != null && !it.racer.gone && (it.at - r.eye).length > 7 && r.visible(it.at, 24.0)) { r.pods.flash = 0.6; r.pods.pod(it.racer.build, null, it.pose!!) } }
         r.drawWorld(); r.beginThings(scenery); things(); r.drawSky(scenery)
-        r.fx.begin(); if (track.zones.isNotEmpty() || track.lively) weather(); geysers(); for (d in drawn) if (shown(d, 30.0)) effects(d); if (race.powers != null) items(); startLights()
-        for (a in particles) {
+        r.fx.begin(); if (track.zones.isNotEmpty() || track.lively) weather(); geysers(); for (d in drawn) if (shown(d, 30.0)) { r.fx.strength = max(0.0, 1 - 1.3 * thin(d)); effects(d) }; r.fx.strength = 1.0; if (race.powers != null) items(); startLights()
+        if (!alone) for (a in particles) {
             val k = a.left / a.life
-            if (a.shape == Shape.SOLID) r.fx.beam(Shape.SOLID, a.p, a.p.mad(a.v.norm(), -a.long * (0.4 + 0.6 * k)), a.size * k, a.size * k * 0.2, a.c, 1.0)
-            else if (((a.p - r.eye) dot r.forward) >= 5 + a.size) r.fx.sprite(a.shape, a.p, max(0.01, a.size), a.c, if (a.shape == Shape.PUFF) min(1.0, k * 1.7) else k, a.inked, if (a.shape == Shape.RING) 0.0 else a.turn, a.odd)
+            if (a.shape == Shape.SOLID) { val near = ((a.p - r.eye) dot r.forward) / 14; if (near > 0.3) { val z = min(1.0, near); r.fx.beam(Shape.SOLID, a.p, a.p.mad(a.v.norm(), -a.long * z * (0.4 + 0.6 * k)), a.size * z * k, a.size * z * k * 0.2, a.c, 1.0) } }
+            else {
+                // nothing that only decorates may fill the view: the nearer it is, the smaller it is allowed to be
+                val depth = (a.p - r.eye) dot r.forward; val puff = a.shape == Shape.PUFF
+                if (depth >= 5 + a.size) r.fx.sprite(if (puff) Shape.SMOKE else a.shape, a.p, clamp(a.size, 0.01, depth * (if (a.shape == Shape.RING) 0.16 else if (a.shape == Shape.STAR) 0.05 else 0.075)), a.c, if (puff) min(1.0, k * 1.7) else k, a.inked, if (a.shape == Shape.RING) 0.0 else a.turn, a.odd)
+            }
         }
         r.fx.draw(scenery)
         r.finish.speed = if (options.streaks) clamp(speed, 0.0, 1.0) else 0.0; r.finish.tetherburn = glow
@@ -331,7 +347,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             for (o in track.boxes) { val ds = track.ahead(o.s, w); if (ds > -30 && ds < ahead * 40 && !taken(o)) { val p = track.at(o.s, o.d, 2.3 + sin(t * 2.6 + o.d) * 0.22); if (shadow || r.visible(p, 3.0)) put(if (o.gold) Thing.GOLD_BOX else Thing.BOX, p, track.frame(o.s), 1.6, 1.6, 1.6, t * 1.6 + o.index, 31) } }
             for (m in l.mines) { val ds = track.ahead(m.s, w); if (ds > -30 && ds < ahead * 40) { val p = track.at(m.s, m.d, 0.1); if (shadow || r.visible(p, 3.0)) put(Thing.MINE, p, track.frame(m.s), 1.35, 1.35, 1.35, t * 0.8, 32) } }
         }
-        if (!shadow) for (a in wreckage) r.thing(meshes.getValue(a.thing), Mat4().translate(a.p.x, a.p.y, a.p.z).scale(a.size).rotate(a.rx, a.ry, 0.0), 40)
+        if (!shadow && !alone) for (a in wreckage) if (((a.p - r.eye) dot r.forward) > 16) r.thing(meshes.getValue(a.thing), Mat4().translate(a.p.x, a.p.y, a.p.z).scale(a.size).rotate(a.rx, a.ry, 0.0), 40)
     }
 
     /** A thin pole from [a] to [b]. */
@@ -364,21 +380,22 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             } else if (o.kind == Obstacle.Kind.BOLT) {
                 val c = o.cycle(t); val f = track.frame(o.s); val p = track.at(o.s, o.d, 0.15); val hot = V3(1.0, 0.92, 0.45)
                 if (c > 0.55 && c < 0.88) { val k = (c - 0.55) / 0.33; val w2 = o.r * (1.5 - 0.5 * k); fx.flat(Shape.RING, p, f.n * w2, f.t * w2, hot, 0.5 + 0.5 * k); fx.flat(Shape.GLOW, p, f.n * o.r, f.t * o.r, hot, 0.2 + 0.7 * k) }
-                val k = o.erupting(t); if (k > 0) { var a = p.up(70.0) + V3(sin(o.s) * 14, 0.0, cos(o.s) * 14); for (q in 1..7) { val u = q / 7.0; val b = V3.mix(p.up(70.0), p, u) + V3(sin(q * 5.3 + o.index) * 7 * (1 - u), 0.0, cos(q * 7.1 + o.index) * 7 * (1 - u)); fx.beam(Shape.SOLID, a, b, 1.5 * k, 1.3 * k, scenery.ink, 1.0); fx.beam(Shape.SOLID, a, b, 0.9 * k, 0.8 * k, V3(1.0, 1.0, 0.85), 1.0); a = b }; fx.sprite(Shape.STAR, p.up(1.0), 6.0 * k, hot, 1.0, inked = true, turn = t * 20); fx.sprite(Shape.GLOW, p.up(2.0), 14 * k, hot, 0.8) }
+                val k = o.erupting(t); if (k > 0) { var a = p.up(70.0) + V3(sin(o.s) * 14, 0.0, cos(o.s) * 14); for (q in 1..7) { val u = q / 7.0; val b = V3.mix(p.up(70.0), p, u) + V3(sin(q * 5.3 + o.index) * 7 * (1 - u), 0.0, cos(q * 7.1 + o.index) * 7 * (1 - u)); fx.beam(Shape.SOLID, a, b, 1.5 * k, 1.3 * k, scenery.ink, 1.0); fx.beam(Shape.SOLID, a, b, 0.9 * k, 0.8 * k, V3(1.0, 1.0, 0.85), 1.0); a = b }; fx.sprite(Shape.STAR, p.up(1.0), 6.0 * k, hot, 1.0, inked = true, turn = t * 20); fx.sprite(Shape.GLOW, p.up(2.0), 8 * k, hot, 0.8) }
             }
         }
     }
 
     /** Water or lava over one side of the road, with a bright line of foam along its edge. */
     private fun tide(z: Zone) {
-        val t = race.t; val edge = z.edge(t); val n = 9; if (abs(edge - z.left) < 1.2) return
+        val t = race.t; val edge = z.edge(t); val n = 14; if (abs(edge - z.left) < 1.2) return
         val hot = z.kind == Zone.Kind.LAVA; val c = scenery.liquid?.let { if (hot) it.colour else V3.mix(it.colour, WHITE, 0.08) } ?: V3(0.2, 0.6, 0.8); val foam = scenery.liquid?.colour2 ?: WHITE
-        fun at(q: Int, d: Double, h: Double): V3 { val s = lerp(z.from, z.to, q / n.toDouble()); val room = track.halfAt(s) + 0.4; return track.at(s, clamp(d, -room, room), h) }
-        fun rim(q: Int) = edge + sin(q * 2.1 + t * 2.4) * 0.8
+        fun along(q: Int): Double { val u = q / n.toDouble(); return lerp(z.from, z.to, 0.5 - 0.5 * cos(u * PI)) } // finer at the ends, where it curves
+        fun at(q: Int, d: Double, h: Double): V3 { val s = along(q); val room = track.halfAt(s) + 0.4; return track.at(s, clamp(d, -room, room), h) }
+        fun rim(q: Int) = z.edge(t, along(q)) + sin(q * 2.1 + t * 2.4) * 0.8 * min(1, min(q, n - q))
         for (q in 0 until n) {
             r.fx.sheet(at(q, z.left, 0.22), at(q, rim(q), 0.22), at(q + 1, rim(q + 1), 0.22), at(q + 1, z.left, 0.22), c, if (hot) 1.0 else 0.88)
             val way = sgn(z.right - z.left); r.fx.sheet(at(q, rim(q) - way * 1.3, 0.26), at(q, rim(q), 0.26), at(q + 1, rim(q + 1), 0.26), at(q + 1, rim(q + 1) - way * 1.3, 0.26), foam, 1.0)
-            for (u in 1..2) { val d = z.left + (edge - z.left) * (u / 3.0) + sin(q + t + u) * 1.2; r.fx.sheet(at(q, d, 0.25), at(q, d + 0.5, 0.25), at(q + 1, d + 0.9, 0.25), at(q + 1, d + 0.5, 0.25), foam, 0.6) }
+            for (u in 1..2) { val d = z.left + (rim(q) - z.left) * (u / 3.0) + sin(q + t + u) * 1.2 * min(1, min(q, n - 1 - q)); r.fx.sheet(at(q, d, 0.25), at(q, d + 0.5, 0.25), at(q + 1, d + 0.9, 0.25), at(q + 1, d + 0.5, 0.25), foam, 0.6) }
         }
     }
 

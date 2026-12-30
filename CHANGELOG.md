@@ -1,10 +1,26 @@
 # Changelog
 
-## 5.4.1
+## 5.5.0
 
 - **Comebacks are possible now.** The further behind you are, the faster Burn fills, the further a slipstream
   reaches, and the quicker you're back from a wreck. It fades as you catch up, and works in rooms too.
 - You can see and hear it when you're in someone's slipstream.
+- **You can always see where you're going.** Pods right beside you turn see-through instead of filling the
+  screen, and the camera rises a little in a crowd. Smoke and dust are see-through too, bits of wreckage no
+  longer fly in your face, and speed streaks and the Tetherburn glow stay at the edges. Words like
+  "Bam!" pop up in the sky instead of over the road.
+- **Every course has been gone over, both ways round:**
+  - Set pieces no longer crowd each other or sit in tight bends. Sinkmire and Glasswake are a bit longer to
+    make room.
+  - The grandstands were built back to front and stuck out over the road. They now face it, and Crown Ring has
+    a full house at last.
+  - Wrecks, dishes, windsocks, arrow boards and pillars no longer stick into the road.
+  - Boost and repair pads show properly on ramps and in half-pipes, where they looked like black holes, and
+    you can spot them from further off.
+  - Mud looks like mud, and water, ice and lava have natural edges.
+  - The ground around loops no longer hangs in the air, and there's no seam in the northern lights.
+- Best laps and ghosts start again on the 18 courses where things have moved. Bantam Bowl, Assembly Nine,
+  Undercity Loop, Rush Heights, Crown Ring and Aphelion keep theirs.
 
 ## 5.4.0
 

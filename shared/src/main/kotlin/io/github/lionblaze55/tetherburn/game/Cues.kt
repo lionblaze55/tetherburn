@@ -41,10 +41,10 @@ class Cues(
     private fun buzz(ms: Int) { if (vibrate) platform.buzz(ms) }
     private fun say(text: String, seconds: Double, big: Boolean = false) { message = Message(++id, text, big); messageT = seconds }
 
-    /** Puts [text] by your pod, [dx] and [dy] hundredths of the screen away, above any others there. */
-    private fun pop(text: String, colour: Int = CREAM, dx: Double = 0.0, dy: Double = -10.0, loud: Boolean = false) {
-        val at = renderer.project(view.drawn[me.id].at) ?: (0.5 to 0.6); val now = clock(); val x = clamp(at.first * 100 + dx, 8.0, 92.0) / 100; val crowd = pops.count { now - it.born < 0.52 && abs(it.x - x) < 0.18 }
-        pops = pops.takeLast(4) + Pop(++id, text, loud, if (loud && colour == CREAM) YELLOW else colour, x.toFloat(), (clamp(at.second * 100 + dy - crowd * 8.5, 9.0, 86.0) / 100).toFloat(), now)
+    /** Puts [text] in the sky over your pod, off the road ahead, [dx] hundredths of the screen to the right, in place of any other there. */
+    private fun pop(text: String, colour: Int = CREAM, dx: Double = 0.0, loud: Boolean = false) {
+        val at = renderer.project(view.drawn[me.id].at) ?: (0.5 to 0.6); val now = clock(); val x = clamp(at.first * 100 + dx, 8.0, 92.0) / 100
+        pops = pops.filter { abs(it.x - x) > 0.25 } + Pop(++id, text, loud, if (loud && colour == CREAM) YELLOW else colour, x.toFloat(), 0.38f, now)
     }
 
     /** Call every frame. */
@@ -62,10 +62,10 @@ class Cues(
         when {
             e == Event.TAKEDOWN -> if (mine) { synth.play(Effect.TAKEDOWN); buzz(60); say("Takedown! ${other!!.name}", 1.5) } else if (other === me) say("Wrecked by ${r.name}", 1.6)
             e == Event.OUT -> if (mine) { synth.play(Effect.BLOW); say("You are out", 3.0, true) } else { synth.play(Effect.OUT); say("${r.name} is out", 1.3) }
-            e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, dy = -14.0, loud = true) }
+            e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, loud = true) }
             e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); say("Harpooned by ${r.name}. Swerve or drift!", 1.8) }
-            e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off", dy = -13.0) }
-            e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW, dy = -14.0) }
+            e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off") }
+            e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW) }
             mine -> mine(e, r, other, side, value)
             else -> {
                 val far = abs(me.s - r.s); val heard = when (e) { Event.BLOWUP -> Effect.BLOW; Event.RAM -> Effect.RAM; Event.HIT, Event.MINED -> Effect.HIT; else -> null }
@@ -80,37 +80,37 @@ class Cues(
     private fun mine(e: Event, r: Racer, other: Racer?, side: Int, x: Double) {
         val pan = side * 0.55; val n = x.toInt()
         when (e) {
-            Event.WALL -> { synth.play(Effect.WALL, 0.0, pan); jolt(0.8, 0.55, 40); pop("Crunch!", dx = side * 9.0, dy = -8.0, loud = true) }
+            Event.WALL -> { synth.play(Effect.WALL, 0.0, pan); jolt(0.8, 0.55, 40); pop("Crunch!", dx = side * 9.0, loud = true) }
             Event.SCRAPE -> if (Math.random() < 0.25) synth.play(Effect.SCRAPE, 0.0, pan)
-            Event.HIT -> { synth.play(Effect.HIT, 0.0, pan); jolt(1.2, 1.0, 90); pop("Crack!", dy = -15.0, loud = true) }
-            Event.SMASH -> { synth.play(Effect.SMASH, 0.0, pan); jolt(0.5, 0.0, 30); pop("Smash!", dx = side * -7.0, dy = -12.0, loud = true) }
+            Event.HIT -> { synth.play(Effect.HIT, 0.0, pan); jolt(1.2, 1.0, 90); pop("Crack!", loud = true) }
+            Event.SMASH -> { synth.play(Effect.SMASH, 0.0, pan); jolt(0.5, 0.0, 30); pop("Smash!", dx = side * -7.0, loud = true) }
             Event.BUMP -> { synth.play(Effect.BUMP); jolt(0.35, 0.0, 20) }
             Event.RAM -> { val way = if (other!!.d > r.d) 1 else -1; synth.play(Effect.RAM, 0.0, way * 0.5); jolt(0.8, 0.0, 60); pop("Bam!", dx = way * 9.0, loud = true) }
             Event.BLOWUP -> { synth.play(Effect.BLOW); jolt(1.5, 1.0, 240); pop("Boom!", loud = true) }
             Event.RESPAWN -> synth.play(Effect.PAD)
             Event.BOOST -> synth.play(Effect.BOOST)
             Event.PAD -> { synth.play(Effect.PAD); buzz(15) }
-            Event.FIX -> { synth.play(Effect.FIX); pop("Hull +50%", GREEN, dy = -12.0) }
+            Event.FIX -> { synth.play(Effect.FIX); pop("Hull +50%", GREEN) }
             Event.CELL -> { cells = if (race.t - cellAt < 1.4) cells + 1 else 0; cellAt = race.t; synth.play(Effect.CELL, cells.toDouble()) }
             Event.CRATE -> { synth.play(Effect.CRATE, 0.0, pan); buzz(12) }
             Event.BOX -> { synth.play(Effect.CRATE, 0.0, pan); synth.play(Effect.PING); buzz(20) }
             Event.USE -> when (Power.entries[n]) {
-                Power.CELL -> { synth.play(Effect.PAD); pop("Burn +50%", YELLOW, dy = -12.0) }; Power.OVERCHARGE -> { synth.play(Effect.KICK, 3.0); buzz(60); pop("Full Burn!", YELLOW, dy = -14.0, loud = true) }
-                Power.PATCH -> { synth.play(Effect.FIX); pop("Hull +35%", GREEN, dy = -12.0) }; Power.MINE -> synth.play(Effect.DROP); Power.HARPOON -> { synth.play(Effect.HOOK); buzz(40) }
+                Power.CELL -> { synth.play(Effect.PAD); pop("Burn +50%", YELLOW) }; Power.OVERCHARGE -> { synth.play(Effect.KICK, 3.0); buzz(60); pop("Full Burn!", YELLOW, loud = true) }
+                Power.PATCH -> { synth.play(Effect.FIX); pop("Hull +35%", GREEN) }; Power.MINE -> synth.play(Effect.DROP); Power.HARPOON -> { synth.play(Effect.HOOK); buzz(40) }
             }
-            Event.MINED -> if (n > 0) { synth.play(Effect.HIT); synth.play(Effect.SMASH); jolt(1.2, 1.0, 110); pop("Mine!", CORAL, dy = -15.0, loud = true) } else synth.play(Effect.SMASH)
-            Event.UNHOOKED -> if (n > 0) { synth.play(Effect.BUMP); pop("Shaken off!", TEAL, dy = -13.0) }
-            Event.NEAR -> { synth.play(Effect.NEAR, x, side * -0.6); buzz(12); pop(if (n > 1) "Near miss x$n" else "Near miss", if (n > 3) ORANGE else if (n > 1) YELLOW else CREAM, side * -8.0, -9.0) }
+            Event.MINED -> if (n > 0) { synth.play(Effect.HIT); synth.play(Effect.SMASH); jolt(1.2, 1.0, 110); pop("Mine!", CORAL, loud = true) } else synth.play(Effect.SMASH)
+            Event.UNHOOKED -> if (n > 0) { synth.play(Effect.BUMP); pop("Shaken off!", TEAL) }
+            Event.NEAR -> { synth.play(Effect.NEAR, x, side * -0.6); buzz(12); pop(if (n > 1) "Near miss x$n" else "Near miss", if (n > 3) ORANGE else if (n > 1) YELLOW else CREAM, side * -8.0) }
             Event.TIER -> { synth.play(Effect.TIER, x); buzz(10 + n * 6) }
-            Event.KICK -> { synth.play(Effect.KICK, x); buzz(20 + n * 12); pop(listOf("Good drift", "Great drift!", "Perfect drift!")[n - 1], listOf(TEAL, ORANGE, PINK)[n - 1], dy = -13.0) }
+            Event.KICK -> { synth.play(Effect.KICK, x); buzz(20 + n * 12); pop(listOf("Good drift", "Great drift!", "Perfect drift!")[n - 1], listOf(TEAL, ORANGE, PINK)[n - 1]) }
             Event.TETHERBURN -> { synth.play(Effect.TETHERBURN); buzz(160); say("Tetherburn!", 1.1, true) }
             Event.TETHERBURN_END -> synth.play(Effect.TBEND)
-            Event.LAND -> { synth.play(Effect.LAND, x); view.jolt(min(0.8, 0.2 + x * 0.35)); if (x > 0.6) pop("%.1f s of air".format(java.util.Locale.US, x), dy = -14.0) }
+            Event.LAND -> { synth.play(Effect.LAND, x); view.jolt(min(0.8, 0.2 + x * 0.35)); if (x > 0.6) pop("%.1f s of air".format(java.util.Locale.US, x)) }
             Event.BOUNCE -> { synth.play(Effect.BOUNCE); buzz(25) }
             Event.LAUNCH -> { synth.play(Effect.LAUNCH); buzz(180); say("Launch!", 1.0, true) }
-            Event.TOSS -> { synth.play(Effect.BOUNCE); buzz(50); pop("Whoa!", dy = -14.0, loud = true) }
+            Event.TOSS -> { synth.play(Effect.BOUNCE); buzz(50); pop("Whoa!", loud = true) }
             Event.SPLASH -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(20) }
-            Event.SIZZLE -> { synth.play(Effect.SIZZLE, 0.0, pan); jolt(0.35, 0.5, 30); pop("Hot!", ORANGE, dy = -12.0) }
+            Event.SIZZLE -> { synth.play(Effect.SIZZLE, 0.0, pan); jolt(0.35, 0.5, 30); pop("Hot!", ORANGE) }
             Event.PERFECT -> { synth.play(Effect.KICK, 3.0); say("Perfect launch", 1.1); buzz(30) }
             Event.LAP -> if (r.lap < race.rules.laps || knockout) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
             Event.FINISH -> { synth.play(Effect.FINISH); say(if (setup.mode == Mode.TRIAL) raceTime(r.finishTime) else if (r.finishPlace == 1) "You win!" else "${ordinal(r.finishPlace)} place", 3.0, true) }
@@ -120,7 +120,7 @@ class Cues(
 
     private var draftT = 0.0; private var draftQuiet = 0.0
     /** Says so when you have been in someone's slipstream for a moment, and not again straight away. */
-    private fun slipstream(dt: Double) { draftQuiet -= dt; draftT = if (me.drafting && !me.finished) draftT + dt else 0.0; if (draftT > 0.45 && draftQuiet <= 0) { draftQuiet = 5.0; pop("Slipstream", TEAL, dy = -13.0); synth.play(Effect.NEAR, 1.0) } }
+    private fun slipstream(dt: Double) { draftQuiet -= dt; draftT = if (me.drafting && !me.finished) draftT + dt else 0.0; if (draftT > 0.45 && draftQuiet <= 0) { draftQuiet = 5.0; pop("Slipstream", TEAL); synth.play(Effect.NEAR, 1.0) } }
 
     // --- hints, each shown once, when it first matters ---
 

@@ -3,6 +3,8 @@
  * one picture, with its options after commas:
  *
  *   race:<course>,at=<seconds>[,reverse][,feature=<set piece>][,far][,low]   a race driven by the game
+ *   tour:<course>[,n=12][,reverse][,pack]                                   a lap in [n] small pictures, alone or in a full race,
+ *                                                                            and how much of the road ahead a pack hides
  *   pod[,yaw=1.1][,species=quill][,seed=3][,stand]                           the paddock with a pod
  *   pilot:<species>[,gear=cap][,yaw=0.4][,mood=idle]                         one pilot, full length
  *   lineup                                                                   all ten kinds of pilot
@@ -55,6 +57,7 @@ fun main(args: Array<String>) {
         fun pilot(s: Species, gear: String) = Pilot("x", s.id, s.skins[0], s.eyes[0], s.hair[0], headgear = gear)
         when (shot.kind) {
             "race" -> race(shot, r, screen)
+            "tour" -> tour(shot, r, screen, file)
             "pod" -> { val rng = Rng(shot.number("seed", 3.0).toInt()); val b = if ("seed" in shot) Rivals.build(rng, 2, "x") else Build(); show(Exhibit.Pod(b, pilot(Species.of(shot["species"]), "cap"), "stand" in shot), shot.number("yaw", 1.1)) }
             "pilot" -> show(Exhibit.Person(pilot(Species.of(shot.what), shot["gear"] ?: "none"), Mood.valueOf((shot["mood"] ?: "idle").uppercase())), shot.number("yaw", 0.4))
             "podium" -> show(Exhibit.Podium(listOf("human", "vaskari", "mireling").map { pilot(Species.of(it), "cap") }), 0.0)
@@ -65,7 +68,7 @@ fun main(args: Array<String>) {
             }
             else -> error("no such picture: $text")
         }
-        if (shot.kind != "lineup") screen.save(file)
+        if (shot.kind != "lineup" && shot.kind != "tour") screen.save(file)
         println(file)
     }
 }
@@ -81,4 +84,25 @@ private fun race(shot: Shot, r: Renderer, screen: Headless) {
         me.ai = true; me.skill = 0.95; race.think(me); me.skill = 1.0; me.ai = false; race.step(); view.update(STEP)
     }
     view.draw(screen.target, 0, 0, screen.w, screen.h)
+}
+
+/** Drives a lap and takes a picture every so often. With a pack, also measures how much of the road ahead the others and their smoke hide. */
+private fun tour(shot: Shot, r: Renderer, screen: Headless, file: File) {
+    val track = Track(Course.of(shot.what)!!, "reverse" in shot); r.loadWorld(track, 1); val rng = Rng(4); val pack = "pack" in shot; val n = shot.number("n", 12.0).toInt()
+    val rivals = if (pack) List(7) { i -> Racer("AI$i", Rivals.build(rng, 2, "AI$i"), Rivals.pilot(rng, "x"), ai = true, skill = 0.9 + i * 0.012, aggro = if (i % 3 > 0) 0.0 else 0.5) } else emptyList()
+    val me = Racer("P", Build().with(Slot.ENGINE, "ramscoop").with(Slot.COCKPIT, "dart"), Pilot(), ai = false, local = true); val race = Race(track, rivals + me, RaceRules(laps = 5, comebacks = true), Rng(9)::next)
+    val view = RaceView(r, race, ViewOptions()); race.listener = io.github.lionblaze55.tetherburn.core.sim.RaceListener(view::on); val w = screen.w; val h = screen.h; val all = BufferedImage(w * 4, h * ((n + 3) / 4), BufferedImage.TYPE_INT_RGB)
+    fun picture(): BufferedImage { view.draw(screen.target, 0, 0, w, h); screen.save(file); return ImageIO.read(file) }
+    var k = 0; val hidden = ArrayList<Double>(); var steps = 0; val g = all.graphics
+    while (race.t < 200 && k < n) {
+        me.ai = true; me.skill = 0.9; race.think(me); me.skill = 1.0; me.ai = false; race.step(); view.update(STEP); steps++
+        if (pack && race.t > 1 && steps % 40 == 0) {
+            val full = picture(); view.alone = true; val clean = picture(); view.alone = false; var seen = 0; var lost = 0
+            for (ds in 14..110 step 6) for (q in -3..3) { val s = me.s + ds; if (track.gapAt(s) != null) continue; val p = r.project(track.at(s, q / 3.4 * track.halfAt(s), 0.2)) ?: continue; val x = (p.first * w).toInt(); val y = (p.second * h).toInt(); if (x !in 0 until w || y !in 0 until h) continue
+                seen++; val a = full.getRGB(x, y); val b = clean.getRGB(x, y); if ((0..2).sumOf { kotlin.math.abs((a shr it * 8 and 255) - (b shr it * 8 and 255)) } > 110) lost++ }
+            if (seen > 20) hidden += lost * 100.0 / seen
+        }
+        if (me.s >= k * track.length / n + 5) { val i = picture(); g.drawImage(i, k % 4 * w, k / 4 * h, null); g.drawString("%s %.0f m".format(shot.what, track.wrap(me.s)), k % 4 * w + 6, k / 4 * h + 14); k++ }
+    }
+    ImageIO.write(all, "png", file); if (pack) println("hidden %-9s average %4.1f%%, worst tenth %4.1f%%, worst %3.0f%%".format(shot.what, hidden.average(), hidden.sorted().let { it[it.size * 9 / 10] }, hidden.max()))
 }

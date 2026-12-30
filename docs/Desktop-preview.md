@@ -13,6 +13,7 @@ The pictures land in `desktop/out/`.
 |---|---|
 | `race:<course>,at=<seconds>` | A race driven by the game. Add `reverse`, `far` (the far camera), `low` (low detail) or `items`. |
 | `race:<course>,feature=<set piece>` | The same, on reaching `slot`, `fork`, `jump`, `pillars`, `tunnel`, `basin`, `mover`, `geyser`, `crates` or `box` |
+| `tour:<course>` | A lap in 12 small pictures (`n=16` for more). Add `reverse`, or `pack` for a full race, which also prints how much of the road ahead was hidden. |
 | `pod` | A pod in the paddock. Add `seed=3` for a rival's, `species=quill`, `stand` or `yaw=1.1`. |
 | `pilot:<species>` | One pilot. Add `gear=full`, `mood=cheer` or `yaw=0.4`. |
 | `lineup` | All ten kinds of pilot |

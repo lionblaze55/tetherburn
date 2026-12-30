@@ -72,7 +72,7 @@ void main() {
     float h = d.y, az = atan(d.z, d.x) + 3.14159;
     vec3 c = skyc(h);
     {
-        float b = floor(h * 22. + noise(vec2(az * 3., h * 30.)) * .7) / 22.;
+        float b = floor(h * 22. + noise(vec2(sin(az) * 5. + cos(az) * 3., h * 30.)) * .7) / 22.;
         c = mix(c, skyc(b), .45);
     }
     if (uStars > 0. && h > .03) {
@@ -84,10 +84,10 @@ void main() {
         c = mix(c, vec3(1., .97, .86), st * uStars * smoothstep(.03, .2, h));
     }
     if (uAurora > 0. && h > .06) {
-        float n = noise(vec2(az * 4. + uTime * .05, 1.)) + .5 * noise(vec2(az * 11. - uTime * .07, 4.));
+        float n = smooth2(az + uTime * .012, 25.) + .5 * smooth2(az - uTime * .006, 69.); // whole waves round the sky, so there is no seam
         float b = .16 + .22 * n;
         float k = smoothstep(b, b + .02, h) * smoothstep(b + .3, b + .03, h);
-        float r = step(.35, noise(vec2(az * 34., uTime * .1)));
+        float r = step(.35, smooth2(az + uTime * .003, 214.));
         c = mix(c, mix(vec3(.45, 1., .75), vec3(.65, .6, 1.), smoothstep(b, b + .25, h)), k * uAurora * (.45 + .3 * r));
     }
     {

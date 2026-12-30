@@ -99,7 +99,7 @@ private fun Effects.flames(g: PodShape, p: PodPlace, t: Double, o: Thrust, engin
         val w = (when (kind) { "wide" -> 1.35; "long" -> 0.78; else -> 1.0 }) * r * (if (nozzle == "flare") 1.2 else 1.0) * (if (o.tetherburn) 1.25 else 1.0); val odd = (t * 400 + q.x * 40).toInt() and 255
         fun tongue(from: V3, wide: Double) = beam(Shape.FLAME, from, from.mad(p.forward, -len), wide, wide * 0.2, c, 1.0, odd = odd)
         if (kind == "twin" || nozzle == "twinport") bothSides { tongue(a.mad(p.right, it * r * 0.5), w * 0.55) } else tongue(a, w)
-        if (kind == "ring" || o.tetherburn) for (u in 1 until 4) sprite(Shape.RING, a.mad(p.forward, -len * u / 4.6), w * (1.25 - u * 0.18), V3(1.0, 1.0, 0.9), 0.5)
+        if (kind == "ring" || o.tetherburn) for (u in 1 until 4) sprite(Shape.RING, a.mad(p.forward, -len * u / 4.6), w * (1.25 - u * 0.18), V3(1.0, 1.0, 0.9), 0.25)
         sprite(Shape.GLOW, a, w * (if (o.boost) 4.4 else 3.0), c, 0.75)
     }
 }

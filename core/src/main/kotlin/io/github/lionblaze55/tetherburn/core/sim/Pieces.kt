@@ -19,6 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Road from [from] to [to] and [left] to [right] that does something to whoever is on it. */
 class Zone(@JvmField val kind: Kind, @JvmField val from: Double, @JvmField val to: Double, @JvmField val left: Double, @JvmField val right: Double, /** Metres a second it carries you: along the road, or for wind across it. */ @JvmField val push: Double = 0.0) {
@@ -28,12 +29,13 @@ class Zone(@JvmField val kind: Kind, @JvmField val from: Double, @JvmField val t
     @JvmField var period = 0.0
     @JvmField var phase = 0.0
     private fun wave(t: Double) = 0.5 - 0.5 * kotlin.math.cos((t + phase) / period * TAU)
+    val middle get() = (from + to) / 2
     val tidal get() = kind == Kind.TIDE || kind == Kind.LAVA
     /** How hard the wind blows at race time [t], from 0 to 1. */
     fun gust(t: Double) = smoothstep(0.3, 0.75, wave(t))
-    /** Where a tide's edge is at [t]. It comes in from [left] towards [right], whichever way round those are. */
-    fun edge(t: Double) = left + (right - left) * smoothstep(0.12, 0.88, wave(t))
-    fun covers(d: Double, t: Double) = if (tidal) { val e = edge(t); if (right > left) d < e - 0.4 else d > e + 0.4 } else d > left && d < right
+    /** Where a tide's edge is at [t], [s] along the lap. It comes in from [left] towards [right], whichever way round those are, and less far at its ends. */
+    fun edge(t: Double, s: Double = middle) = left + (right - left) * smoothstep(0.12, 0.88, wave(t)) * sqrt(clamp(min(s - from, to - s) / 22, 0.0, 1.0))
+    fun covers(d: Double, t: Double, s: Double) = if (tidal) { val e = edge(t, s); if (right > left) d < e - 0.4 else d > e + 0.4 } else d > left && d < right
 }
 
 /** A repulsor to bounce off, in or before a gap. [far] is how many metres on the next one is, and [next] how far across. */

@@ -27,10 +27,10 @@ class ComebackTest {
         val without = race(RaceRules()); assertEquals(0.0, without.behind(without.racers[0]), 1e-9)
     }
 
-    /** How often a decent driver makes the podium against Hard rivals after stopping dead for [stop] seconds. */
-    private fun podiums(stop: Double, help: Boolean): Int {
-        var n = 0
-        for (id in listOf("ochre", "salt", "tide", "frost", "neon", "skyhook", "storm", "crown")) for (seed in 1..4) {
+    /** How often in a hundred a decent driver makes the podium against Hard rivals after stopping dead for [stop] seconds, and how long their race takes. */
+    private fun podiums(stop: Double, help: Boolean): Pair<Int, Double> {
+        var n = 0; var time = 0.0
+        for (id in listOf("ochre", "salt", "tide", "frost", "neon", "skyhook", "storm", "crown")) for (seed in 1..6) {
             val c = Course.of(id)!!; val track = Track(c); val me = Racer("me", Rivals.build(Rng(seed), 2, "me"), Pilot(), ai = false, local = true); val g = Rng(seed * 31 + 5); var held = stop; var lazy = 0.0; var hold = false
             val grid = RaceSetup(Mode.QUICK, c, laps = c.laps, tier = 2, skill = RaceSetup.QUICK_SKILL[2], seed = seed * 7919).grid().map { it.racer() }; val race = Race(track, grid + me, RaceRules(laps = c.laps, comebacks = help), g::next)
             while (!race.over && race.t < 400) {
@@ -38,13 +38,14 @@ class ComebackTest {
                 lazy -= STEP; if (lazy <= 0) { lazy = 1.5; hold = g.next() < 0.45 }; if (hold && !me.boosting) me.input.boost = false // people don't always boost when they could
                 if (me.s > track.length * c.laps * 0.4 && held > 0) { held -= STEP; me.v = 4.0; me.input.boost = false }; race.step()
             }
-            if (me.place <= 3) n++
+            if (me.place <= 3) n++; time += me.finishTime
         }
-        return n * 100 / 32
+        return n * 100 / 48 to time / 48
     }
 
     @Test fun aComebackIsPossibleButAMistakeStillCosts() {
         val clean = podiums(0.0, true); val slip = podiums(4.0, true); val before = podiums(4.0, false)
-        println("podiums against Hard rivals: $clean% clean, $slip% after losing 4 seconds, which was $before% without help"); assertTrue(slip >= before + 15); assertTrue(slip < clean)
+        println("podiums against Hard rivals: ${clean.first}% clean, ${slip.first}% after losing 4 seconds, which was ${before.first}% without help. The 4 seconds cost " + "%.1f at the finish".format(slip.second - clean.second))
+        assertTrue(slip.first >= before.first + 15); assertTrue(slip.second > clean.second + 2)
     }
 }

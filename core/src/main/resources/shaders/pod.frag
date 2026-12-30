@@ -5,7 +5,7 @@ flat in int vCh;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 uniform vec3 uC1, uC2, uC3, uHelmet, uCanopy, uGlowC, uSkin, uEye, uHair;
-uniform float uRough, uMetal, uClear, uPearl, uWear, uGrime, uPatS, uPatA, uDmg, uPart, uPilot, uFlash;
+uniform float uRough, uMetal, uClear, uPearl, uWear, uGrime, uPatS, uPatA, uDmg, uPart, uPilot, uFlash, uThin;
 uniform int uPat;
 uniform sampler2D uDecal;
 uniform vec4 uDecalR;
@@ -87,7 +87,14 @@ float mask(vec3 L) {
     return 0.;
 }
 
+// Pods too close to the camera are printed in halftone dots, so the road shows between them.
+void halftone() {
+    vec2 q = mat2(.707, -.707, .707, .707) * gl_FragCoord.xy / 5., f = fract(q) - .5;
+    if (length(f) > .74 * sqrt(1. - uThin)) discard;
+}
+
 void main() {
+    if (uThin > .02) halftone();
     vec3 N = normalize(vN), V = normalize(uCam - vP);
     if (dot(N, V) < 0.) N = -N;
     vec3 a;
@@ -152,6 +159,9 @@ void main() {
         metal *= 1. - s;
         gloss *= 1. - s;
     }
+    // and in plain colours, so that a crowd of them stays easy on the eye
+    a = mix(a, uC1, clamp(uThin * 1.4, 0., .85));
+    metal *= 1. - clamp(uThin * 1.6, 0., 1.);
     float d = dot(N, uSun), sh = shadow(vP, N);
     float li = smoothstep(.02, .07, d) * sh;
     vec3 R = reflect(-V, N);
@@ -175,5 +185,5 @@ void main() {
     if (em > .5) c = mix(a * 1.05, vec3(1.), .12 + .1 * sin(uTime * 7.));
     c = mix(c, vec3(1.), uFlash);
     o0 = vec4(fog(c, vP), 1.);
-    o1 = gb(N, (uPart + float(vCh) * 5.) / 255., 0.);
+    o1 = gb(N, (uPart + float(vCh) * 5.) / 255., uThin > .02 ? 1. : 0.);
 }

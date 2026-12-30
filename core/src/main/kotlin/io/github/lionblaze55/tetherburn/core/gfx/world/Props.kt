@@ -26,8 +26,8 @@ enum class Prop {
     /** Settlements and what has fallen on them. */ DOME, MAST, DISH, HULL, ARM, SKYDOCK
 }
 
-/** Draws [kind] at [p], [k] times its usual size. */
-fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
+/** Draws [kind] at [p], [k] times its usual size. [yaw] is the way the road goes, for what faces it. */
+fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery, yaw: Double = 0.0) {
     fun at(x: Double, y: Double, z: Double) = V3(p.x + x, p.y + y, p.z + z)
     when (kind) {
         Prop.STACK -> {
@@ -143,7 +143,7 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
             val h = r.range(9.0, 16.0); val a = r.next() * 0.8 - 0.4; part(b.metal, METAL); tube(at(0.0, -20.0, 0.0), at(0.0, h, 0.0), 0.5, 0.4); part(V3(0.06, 0.08, 0.2)); box(at(0.0, h, 0.0), 8.0, 5.0, 0.6, a)
             part(r.pick(b.lights), glow = 1.0); box(at(0.0, h + 1.1, 0.0), 6.4, 0.7, 0.8, a); box(at(0.0, h - 0.2, 0.0), 6.4, 0.7, 0.8, a); box(at(-1.4 * cos(a), h - 1.5, 1.4 * sin(a)), 3.4, 0.7, 0.8, a)
         }
-        Prop.STANDS -> grandstand(p, r, b, 0.0)
+        Prop.STANDS -> grandstand(p, r, b, yaw)
         Prop.DOME -> { // a house half under the sand
             val w = r.range(4.0, 6.5) * k; val a = r.next() * 6; val skin = V3.mix(b.wall2, V3(1.0, 0.95, 0.85), 0.55); part(skin); column(at(0.0, -1.2, 0.0), 0.0 to w * 1.04, 1.8 to w, 2.0 + w * 0.32 to w * 0.86, 2.0 + w * 0.56 to w * 0.5, 2.0 + w * 0.64 to 0.1, n = 12)
             part(b.metal, METAL); column(at(0.0, 0.5, 0.0), 0.0 to w * 1.05, 0.5 to w * 1.05, n = 12); box(at(cos(a) * w * 0.9, 0.9, -sin(a) * w * 0.9), 2.4 * k, 4.2, 3.4 * k, a); part(V3(1.0, 0.78, 0.4), glow = 0.9); box(at(cos(a) * w * 1.12, 0.8, -sin(a) * w * 1.12), 0.5 * k, 2.4, 1.6 * k, a)
@@ -215,7 +215,7 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery) {
     }
 }
 
-/** Six steps of seats full of people, under an awning, facing the way [yaw] turns it. */
+/** Six steps of seats full of people, under an awning. They rise along +x, turned by [yaw]. */
 fun WorldMesh.grandstand(p: V3, r: Rng, b: Scenery, yaw: Double) {
     val c = cos(yaw); val s = sin(yaw); fun at(x: Double, y: Double, z: Double) = V3(p.x + x * c + z * s, p.y + y, p.z - x * s + z * c)
     for (q in 0 until 6) {

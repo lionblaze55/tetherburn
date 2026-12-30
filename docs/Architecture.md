@@ -72,8 +72,9 @@ screen and writes the file a moment later.
 ## Courses
 
 A course in `data/Courses.kt` is a loop of corner points and a list of set pieces. `Track` turns the points into
-a road and gives each piece its share of the lap: straight pieces go where the road bends least. `Pieces.kt`
-fills them in. Anything that moves is worked out from the race time alone, so every player in a room sees the
+a road and gives each piece its share of the lap: straight pieces go where the road bends least. If
+that crowds two together or leaves one in a tight bend, it looks for the best arrangement over the whole lap.
+`Pieces.kt` fills them in. Anything that moves is worked out from the race time alone, so every player in a room sees the
 same thing without it being sent.
 
 A loop is only drawn bent over. To the driving it's a straight road, which is why nobody falls off one.

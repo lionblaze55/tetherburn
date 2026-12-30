@@ -97,7 +97,7 @@ class Course(
             Course(
                 "ochre", "Ochre Gorge", "Red canyon", Biome.DESERT, seed = 11, halfWidth = 14.0,
                 listOf(SLOT, JUMP, SLOT, FORK, CRATES, TUNNEL, SLOT),
-                rocks = 0.4, height = 0.0, hills = 30.0, layout = 2,
+                rocks = 0.4, height = 0.0, hills = 30.0, layout = 3,
                 note = "Narrow canyons, and a fork with a tight lane and a wide one.",
                 points = listOf(
                     0.0 to 0.0, 400.0 to -60.0, 800.0 to -40.0, 1100.0 to 100.0, 1180.0 to 380.0, 1000.0 to 560.0,
@@ -109,7 +109,7 @@ class Course(
             Course(
                 "verdance", "Verdance Run", "Green hills", Biome.JUNGLE, seed = 67, halfWidth = 15.0,
                 listOf(BOUNCE, PILLARS, CRATES, BOUNCE, JUMP),
-                rocks = 0.45, height = 26.0, hills = 18.0, layout = 2,
+                rocks = 0.45, height = 26.0, hills = 18.0, layout = 3,
                 note = "Bounce across the ravines on floating repulsors.",
                 points = listOf(
                     0.0 to 0.0, 280.0 to 90.0, 560.0 to 30.0, 700.0 to -200.0, 1000.0 to -300.0, 1300.0 to -140.0,
@@ -121,7 +121,7 @@ class Course(
             Course(
                 "salt", "Salt Mirror", "White salt flat", Biome.SALT, seed = 23, halfWidth = 23.0,
                 listOf(TWISTERS, ZIP, BASIN, TWISTERS, JUMP, CRATES),
-                rocks = 0.35, height = 0.0, hills = 3.0, scale = 0.8, layout = 2,
+                rocks = 0.35, height = 0.0, hills = 3.0, scale = 0.8, layout = 3,
                 note = "Wide and flat out. Twisters throw you in the air, which fills Burn.",
                 points = listOf(
                     0.0 to 0.0, 700.0 to -30.0, 1400.0 to -20.0, 1900.0 to 70.0, 2060.0 to 320.0, 1840.0 to 580.0,
@@ -133,7 +133,7 @@ class Course(
             Course(
                 "tide", "Low Tide", "Shore of a drowned moon", Biome.COAST, seed = 211, halfWidth = 16.0,
                 listOf(TIDE, JUMP, TIDE, CRATES, ZIP),
-                rocks = 0.35, height = 5.0, hills = 5.0,
+                rocks = 0.35, height = 5.0, hills = 5.0, layout = 2,
                 note = "Waves wash over one side of the road and then draw back.",
                 points = listOf(
                     0.0 to 0.0, 420.0 to -60.0, 840.0 to -20.0, 1240.0 to -100.0, 1640.0 to -40.0, 1920.0 to 140.0,
@@ -144,7 +144,7 @@ class Course(
             Course(
                 "amber", "Amber Falls", "Autumn river", Biome.MAPLE, seed = 223, halfWidth = 14.0,
                 listOf(RAPIDS, JUMP, RAPIDS, CRATES, RAPIDS),
-                rocks = 0.35, height = 20.0, hills = 0.0,
+                rocks = 0.35, height = 20.0, hills = 0.0, layout = 2,
                 note = "Ride the current down the middle of the river, or climb the sides.",
                 points = listOf(
                     0.0 to 0.0, 380.0 to 40.0, 700.0 to -80.0, 1040.0 to -40.0, 1260.0 to 200.0, 1160.0 to 480.0,
@@ -157,7 +157,7 @@ class Course(
             Course(
                 "scrap", "Rustbelt Yards", "Scrapyard under cranes", Biome.SCRAP, seed = 167, halfWidth = 13.0,
                 listOf(WRECKERS, CRATES, SLOT, WRECKERS, JUMP, CRATES),
-                rocks = 0.5, height = 10.0, hills = 12.0, layout = 2,
+                rocks = 0.5, height = 10.0, hills = 12.0, layout = 3,
                 note = "Wrecking balls swing across the road, and there are crates to smash everywhere.",
                 points = listOf(
                     0.0 to 0.0, 360.0 to 0.0, 700.0 to -80.0, 960.0 to 40.0, 960.0 to 320.0, 760.0 to 460.0,
@@ -169,7 +169,7 @@ class Course(
             Course(
                 "ash", "Ashveil Dunes", "Grey dunes and ruins", Biome.ASH, seed = 149, halfWidth = 17.0,
                 listOf(WHOOPS, JUMP, WHOOPS, BASIN, WHOOPS),
-                rocks = 0.4, height = 6.0, hills = 14.0, laps = 2, layout = 2,
+                rocks = 0.4, height = 6.0, hills = 14.0, laps = 2, layout = 3,
                 note = "Rows of dunes to fly between. Time in the air fills Burn.",
                 points = listOf(
                     0.0 to 0.0, 500.0 to -60.0, 980.0 to -40.0, 1400.0 to 120.0, 1500.0 to 440.0, 1260.0 to 640.0,
@@ -182,7 +182,7 @@ class Course(
             Course(
                 "frost", "Hollowfrost", "Glacier gorge", Biome.ICE, seed = 51, halfWidth = 14.0,
                 listOf(SHEET, TUNNEL, JUMP, BOULDERS, SLOT, SHEET),
-                rocks = 0.3, height = 10.0, hills = 22.0, layout = 2,
+                rocks = 0.3, height = 10.0, hills = 22.0, layout = 3,
                 note = "Sheets of ice where steering barely bites, and snowballs rolling at you.",
                 points = listOf(
                     0.0 to 0.0, 320.0 to 60.0, 620.0 to -40.0, 860.0 to -220.0, 1160.0 to -180.0, 1280.0 to 100.0,
@@ -194,7 +194,7 @@ class Course(
             Course(
                 "sink", "Sinkmire", "Fog swamp on stilts", Biome.SWAMP, seed = 97, halfWidth = 12.0,
                 listOf(MIRE, BOUNCE, FORK, MIRE, PILLARS, MIRE),
-                rocks = 0.45, height = 8.0, hills = 8.0, layout = 2,
+                rocks = 0.45, height = 8.0, hills = 8.0, scale = 1.12, layout = 3,
                 note = "Mud on alternating sides bogs you down. Boost to power through it.",
                 points = listOf(
                     0.0 to 0.0, 340.0 to 40.0, 640.0 to -60.0, 900.0 to -20.0, 1100.0 to 180.0, 960.0 to 420.0,
@@ -218,7 +218,7 @@ class Course(
             Course(
                 "cinder", "Cinder Maw", "Lava fields", Biome.VOLCANO, seed = 37, halfWidth = 14.0,
                 listOf(GEYSER, TIDE, SLOT, JUMP, TIDE, GEYSER),
-                rocks = 0.55, height = 40.0, hills = 26.0, layout = 2,
+                rocks = 0.55, height = 40.0, hills = 26.0, layout = 3,
                 note = "Lava spills over the road in waves, between geysers on a timer.",
                 points = listOf(
                     0.0 to 0.0, 300.0 to -80.0, 600.0 to -20.0, 760.0 to 200.0, 640.0 to 420.0, 380.0 to 420.0,
@@ -243,7 +243,7 @@ class Course(
             Course(
                 "skyhook", "Skyhook Pass", "Mountain at dusk", Biome.PEAK, seed = 229, halfWidth = 15.0,
                 listOf(LAUNCHER, PIPE, WHOOPS, PIPE, JUMP, CRATES),
-                rocks = 0.4, height = 30.0, hills = 0.0,
+                rocks = 0.4, height = 30.0, hills = 0.0, layout = 2,
                 note = "A mass driver throws you up the mountain. Snowy half-pipes bring you back down.",
                 points = listOf(
                     0.0 to 0.0, 400.0 to -40.0, 800.0 to -40.0, 1200.0 to 20.0, 1440.0 to 220.0, 1420.0 to 520.0,
@@ -256,7 +256,7 @@ class Course(
             Course(
                 "glass", "Glasswake", "Crystal fields at dusk", Biome.CRYSTAL, seed = 131, halfWidth = 13.0,
                 listOf(BRAID, GEYSER, BRAID, JUMP, PILLARS, BRAID),
-                rocks = 0.45, height = 20.0, hills = 20.0, layout = 2,
+                rocks = 0.45, height = 20.0, hills = 20.0, scale = 1.14, layout = 3,
                 note = "Crystal fins split the road again and again. The tight side always has a boost.",
                 points = listOf(
                     0.0 to 0.0, 300.0 to 80.0, 600.0 to 0.0, 820.0 to -180.0, 1100.0 to -120.0, 1180.0 to 160.0,
@@ -268,7 +268,7 @@ class Course(
             Course(
                 "gullet", "Gullet Sands", "Moonlit desert", Biome.NIGHT, seed = 233, halfWidth = 17.0,
                 listOf(WORMS, WHOOPS, WORMS, BASIN, SLOT, WORMS),
-                rocks = 0.45, height = 4.0, hills = 16.0,
+                rocks = 0.45, height = 4.0, hills = 16.0, layout = 2,
                 note = "Worms burst out and arch over the road. Go under the middle or round the outside.",
                 points = listOf(
                     0.0 to 0.0, 460.0 to 20.0, 900.0 to -60.0, 1300.0 to 60.0, 1480.0 to 380.0, 1340.0 to 720.0,
@@ -281,7 +281,7 @@ class Course(
             Course(
                 "storm", "Stormspire", "Roads above the clouds", Biome.SKY, seed = 113, halfWidth = 13.0,
                 listOf(GALE, JUMP, BOLTS, GALE, JUMP, BOLTS, GALE),
-                rocks = 0.35, height = 120.0, hills = 30.0, layout = 2,
+                rocks = 0.35, height = 120.0, hills = 30.0, layout = 3,
                 note = "Gusts push you across the road while lightning picks its spots.",
                 points = listOf(
                     0.0 to 0.0, 460.0 to -40.0, 860.0 to 20.0, 1160.0 to 200.0, 1240.0 to 520.0, 1020.0 to 760.0,
@@ -293,7 +293,7 @@ class Course(
             Course(
                 "somer", "Somersault Canyon", "Painted canyon", Biome.CANYON, seed = 239, halfWidth = 13.0,
                 listOf(LOOP, SLOT, LOOP, JUMP, WRECKERS, LOOP),
-                rocks = 0.4, height = 14.0, hills = 14.0, laps = 2,
+                rocks = 0.4, height = 14.0, hills = 14.0, laps = 2, layout = 2,
                 note = "Three loops, with canyons and wrecking balls in between.",
                 points = listOf(
                     0.0 to 0.0, 480.0 to -20.0, 960.0 to -20.0, 1300.0 to 120.0, 1340.0 to 420.0, 1080.0 to 600.0,
@@ -305,7 +305,7 @@ class Course(
             Course(
                 "forge", "The Foundry", "Steelworks over lava", Biome.FORGE, seed = 241, halfWidth = 13.0,
                 listOf(BELTS, TIDE, PRESSES, LAUNCHER, GEYSER, PRESSES, BELTS),
-                rocks = 0.4, height = 30.0, hills = 10.0, laps = 2,
+                rocks = 0.4, height = 30.0, hills = 10.0, laps = 2, layout = 2,
                 note = "Belts, presses, lava and a mass driver, one after the other.",
                 points = listOf(
                     0.0 to 0.0, 420.0 to 0.0, 840.0 to 0.0, 1100.0 to 120.0, 1120.0 to 420.0, 900.0 to 560.0,
@@ -317,7 +317,7 @@ class Course(
             Course(
                 "white", "Whiteout", "Blizzard on the ridge", Biome.BLIZZARD, seed = 251, halfWidth = 12.0,
                 listOf(BOULDERS, SHEET, PIPE, LAUNCHER, BOULDERS, SHEET),
-                rocks = 0.5, height = 20.0, hills = 0.0,
+                rocks = 0.5, height = 20.0, hills = 0.0, layout = 2,
                 note = "Snowballs, sheet ice and a road that keeps falling away.",
                 points = listOf(
                     0.0 to 0.0, 420.0 to 20.0, 840.0 to -40.0, 1200.0 to 60.0, 1300.0 to 320.0, 1040.0 to 460.0,
@@ -344,7 +344,7 @@ class Course(
             Course(
                 "reef", "Leviathan Reef", "Atoll in a storm", Biome.REEF, seed = 263, halfWidth = 13.0,
                 listOf(TIDE, WORMS, RAPIDS, BOUNCE, TIDE, WORMS),
-                rocks = 0.4, height = 6.0, hills = 8.0,
+                rocks = 0.4, height = 6.0, hills = 8.0, layout = 2,
                 note = "The tide comes in and something big comes with it.",
                 points = listOf(
                     0.0 to 0.0, 420.0 to -20.0, 800.0 to 60.0, 1120.0 to 260.0, 1300.0 to 580.0, 1240.0 to 920.0,

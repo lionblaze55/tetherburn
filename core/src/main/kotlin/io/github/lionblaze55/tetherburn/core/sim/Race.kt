@@ -252,7 +252,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** Where to be on ground that isn't all the same: out of the lava and the mud, and on the belts going the right way. */
     private fun bestGround(r: Racer, w: Double, target: Double, edge: Double): Double {
         val s = w + max(20.0, r.v * 0.55); val at = t + 0.55; var here = false
-        fun worth(d: Double): Double { var x = 0.0; for (z in track.zones) if (z.from - 25 < s && z.to > s - r.v * 0.3 && z.kind != Zone.Kind.WIND && z.kind != Zone.Kind.ICE) { here = true; if (z.covers(d, at) || z.tidal && z.covers(d, at + 0.5)) x += when (z.kind) { Zone.Kind.LAVA -> -60.0; Zone.Kind.TIDE -> -26.0; Zone.Kind.MUD -> -24.0; else -> z.push * 0.7 * r.skill } }; return x }
+        fun worth(d: Double): Double { var x = 0.0; for (z in track.zones) if (z.from - 25 < s && z.to > s - r.v * 0.3 && z.kind != Zone.Kind.WIND && z.kind != Zone.Kind.ICE) { here = true; if (z.covers(d, at, z.middle) || z.tidal && z.covers(d, at + 0.5, z.middle)) x += when (z.kind) { Zone.Kind.LAVA -> -60.0; Zone.Kind.TIDE -> -26.0; Zone.Kind.MUD -> -24.0; else -> z.push * 0.7 * r.skill } }; return x }
         var best = target; var most = worth(target) + 4; if (!here) return target
         for (q in -4..4) { val d = q / 4.0 * edge; val v = worth(d) - abs(d - target) * 0.25 - abs(d - r.d) * 0.3; if (v > most) { most = v; best = d } }
         return best
@@ -354,7 +354,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         for (i in track.zones.indices) {
             val z = track.zones[i]; if (w < z.from || w > z.to) continue
             if (z.kind == Zone.Kind.WIND) { if (r.fly <= 0) r.shove += z.push * z.gust(t); continue }
-            if (!down || !z.covers(r.d, t)) continue
+            if (!down || !z.covers(r.d, t, w)) continue
             when (z.kind) {
                 Zone.Kind.BELT -> r.carry += z.push * speed; Zone.Kind.STREAM -> { r.carry += z.push * speed; r.grip = 0.75; wet = true }; Zone.Kind.ICE -> r.grip = 0.36
                 Zone.Kind.MUD, Zone.Kind.TIDE -> { r.bog = 0.42; wet = true }

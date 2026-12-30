@@ -34,6 +34,8 @@ class PodRenderer(private val r: Renderer) {
 
     /** Whitens everything drawn, from 0 to 1. */
     var flash = 0.0
+    /** Shows this much of what is behind the pod, from 0 to 1, as gaps between dots. */
+    var thin = 0.0
 
     private fun upload(a: FloatArray) = GpuMesh(gl, a.size / Mesh.STRIDE, Mesh.STRIDE * 4, LAYOUT, directBytes(a))
 
@@ -49,7 +51,7 @@ class PodRenderer(private val r: Renderer) {
     }
 
     /** Call before drawing pods into the picture. */
-    fun begin(s: Scenery) { r.light(program, s); flash = 0.0 }
+    fun begin(s: Scenery) { r.light(program, s); flash = 0.0; thin = 0.0 }
 
     private fun set(name: String, rgb: Int) = program.set(name, Colour.rgb(rgb))
 
@@ -74,7 +76,7 @@ class PodRenderer(private val r: Renderer) {
 
     /** Draws a pod, with [pilot] in it if there is one. [damage] is the cockpit's. */
     fun pod(b: Build, pilot: Pilot?, pose: PodPose, damage: Double = 0.0) {
-        val m = meshes(b); if (!r.inShadow) paint(b, false)
+        val m = meshes(b); if (!r.inShadow) { paint(b, false); program.set("uThin", thin) }
         pose.engines.forEachIndexed { i, e -> draw(if (e.side < 0) m.left else m.right, e.at, i % 2 * 2, e.damage) }
         if (pose.wing != null) draw(wing, pose.wing, 1, damage)
         if (r.inShadow) { draw(m.body, pose.cockpit); return }
@@ -100,7 +102,7 @@ class PodRenderer(private val r: Renderer) {
 
     /** Draws a pilot standing at [root], or only the pieces in [only]. */
     fun pilot(p: Pilot, mood: Mood, t: Double, root: Mat4, size: Double = 1.0, seated: Seated = Seated(), only: Set<Piece>? = null) {
-        val m = meshes(p); m.rig.pose(mood, t, root, size, seated); if (!r.inShadow) paint(p)
+        val m = meshes(p); m.rig.pose(mood, t, root, size, seated); if (!r.inShadow) { paint(p); program.set("uThin", thin) }
         for (j in m.rig.joints) {
             if (only != null && j.piece !in only) continue
             val at = m.rig.matrices[j.ordinal]; if (j.piece == Piece.HEAD) at.scale(m.rig.bones.head); draw(m.pieces.getValue(j.piece), at, 100 + j.limb)

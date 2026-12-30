@@ -14,9 +14,9 @@ void main() {
     vec2 p = vU * .5 + .5, dx = vec2(uPx.x * uW, 0.), dy = vec2(0., uPx.y * uW);
     vec3 c = texture(uC, p).rgb;
     vec2 q = vec2(vU.x * uAsp, vU.y);
-    float R = length(q);
+    float R = length(q) / length(vec2(uAsp, 1.)) * 2.24; // 0 in the middle, 2.24 in the corners of any screen
     if (uSpeed > .02) {
-        vec2 dir = vU * uSpeed * .024 * smoothstep(.55, 1.6, R);
+        vec2 dir = vU * uSpeed * .024 * smoothstep(.85, 1.9, R);
         if (dot(dir, dir) > 1e-8) {
             c = (c * 2. + texture(uC, p - dir * .25).rgb + texture(uC, p - dir * .5).rgb + texture(uC, p - dir * .75).rgb +
                  texture(uC, p - dir).rgb) /
@@ -26,7 +26,9 @@ void main() {
     vec4 n = texture(uN, p);
     float z = iz(p);
     vec4 a = texture(uN, p + dx), b = texture(uN, p - dx), e = texture(uN, p + dy), f = texture(uN, p - dy);
-    float l1 = abs(iz(p + dx) + iz(p - dx) - 2. * z) / max(z, 1e-6), l2 = abs(iz(p + dy) + iz(p - dy) - 2. * z) / max(z, 1e-6);
+    // halftone dots (1) get no lines, and neither does what shows between them
+    float l1 = max(a.a, b.a) > .95 ? 0. : abs(iz(p + dx) + iz(p - dx) - 2. * z) / max(z, 1e-6);
+    float l2 = max(e.a, f.a) > .95 ? 0. : abs(iz(p + dy) + iz(p - dy) - 2. * z) / max(z, 1e-6);
     float ed = smoothstep(.05, .11, max(l1, l2));
     float dist = 1. / max(z, 1e-6);
     float ok = 1. - n.a;
@@ -42,17 +44,17 @@ void main() {
         float an = atan(q.y, q.x) * 22., i = floor(an), fr = abs(fract(an) - .5);
         float t = floor(uTime * 24.);
         float r = h1(i + t * 7.3);
-        float st = smoothstep(1.02 + .35 * h1(i * 3. + t) - uSpeed * .16, 1.9, R);
-        float w = st * .6;
+        float st = smoothstep(1.3 + .35 * h1(i * 3. + t) - uSpeed * .1, 2.2, R);
+        float w = st * .42;
         float ln = step(.62 - .2 * uSpeed, r) * step(fr, w * .5) * step(.001, st);
-        c = mix(c, mix(vec3(1.), vec3(1., .86, .3), uTB), ln * clamp(uSpeed * 1.1, 0., .75));
+        c = mix(c, mix(vec3(1.), vec3(1., .86, .3), uTB), ln * clamp(uSpeed * .8, 0., .5));
     }
     if (uTB > 0.) {
-        float v = smoothstep(.75, 1.7, R);
-        c = mix(c, c * vec3(1.2, .95, .6) + vec3(.14, .05, 0.), uTB * v * .8);
+        float v = smoothstep(1.2, 2.2, R);
+        c = mix(c, c * vec3(1.15, .98, .75) + vec3(.1, .06, .01), uTB * v * .55);
     }
     if (uHurt > 0.) {
-        float v = smoothstep(.7, 1.55, R + .05 * sin(atan(q.y, q.x) * 18.));
+        float v = smoothstep(1.1, 2.1, R + .05 * sin(atan(q.y, q.x) * 18.));
         c = mix(c, vec3(.93, .16, .24), v * uHurt * .5);
     }
     c *= 1. - .14 * smoothstep(.9, 2.1, R);

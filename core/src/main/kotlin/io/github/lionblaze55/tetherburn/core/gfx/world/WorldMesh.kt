@@ -58,6 +58,13 @@ class WorldMesh {
     }
     private fun byte(v: Double) = (clamp(v, 0.0, 1.0) * 255).toInt().toByte()
 
+    /** Adds what [draw] draws, or nothing at all unless every corner of it is [ok]. */
+    fun attempt(ok: (V3) -> Boolean, draw: () -> Unit): Boolean {
+        val from = count; val low = lo.copyOf(); val high = hi.copyOf(); draw()
+        for (i in from until count) { val at = i * STRIDE; if (!ok(V3(buf.getFloat(at).toDouble(), buf.getFloat(at + 4).toDouble(), buf.getFloat(at + 8).toDouble()))) { count = from; low.copyInto(lo); high.copyInto(hi); return false } }
+        return true
+    }
+
     fun tri(a: V3, b: V3, c: V3) { val n = ((b - a) cross (c - a)).norm(); vertex(a, n); vertex(b, n); vertex(c, n) }
     fun quad(a: V3, b: V3, c: V3, d: V3) { tri(a, b, c); tri(a, c, d) }
     /** Joins two rows of points, one quad to each step. */

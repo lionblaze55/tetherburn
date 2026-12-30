@@ -15,6 +15,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.core.sim.Zone
 import io.github.lionblaze55.tetherburn.core.util.TAU
 import io.github.lionblaze55.tetherburn.core.util.V3
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -32,16 +33,20 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
         t.caps.forEach(::cap); t.launchers.forEach(::launcher); t.zones.forEach(::zone)
         for ((s, l) in t.obstacles.filter { it.kind == Kind.WRECKER || it.kind == Kind.PRESS }.groupBy { it.s }) gantry(s, if (l[0].kind == Kind.PRESS) 13.5 else 19.0)
         for (o in t.roamers.distinctBy { it.from }) for (s in doubleArrayOf(o.from + 6, o.from + o.range - 6)) hoop(s)
-        for (l in t.loops) for (q in intArrayOf(-1, 1)) { val s = (l.from + l.to) / 2 + q * (l.to - l.from) * 0.19; val f = t.frame(s); val p = t.at(s, q * (if (l.shift > 0) 1 else -1) * (t.halfAt(s) + 2), 0.0); val mesh = section(s); mesh.paint(b.metal, METAL, 214); mesh.tube(V3(p.x, t.at(l.from, 0.0, 0.0).y - 20, p.z), p.mad(f.u, 1.0), 1.5, 0.9, 8) }
+        for (l in t.loops) for (q in intArrayOf(-1, 1)) { // struts, standing clear of the road in and out
+            val s = (l.from + l.to) / 2 + q * (l.to - l.from) * 0.19; val f = t.frame(s); val side = q * (if (l.shift > 0) 1 else -1); val p = t.at(s, side * (t.halfAt(s) + 2), 0.0); val foot = p.mad(t.frame(l.from).n, side * (abs(l.shift) * 0.31 + 3))
+            val mesh = section(s); mesh.paint(b.metal, METAL, 214); mesh.tube(V3(foot.x, t.at(l.from, 0.0, 0.0).y - 20, foot.z), p.mad(f.u, 1.0), 1.5, 0.9, 8)
+        }
     }
 
-    /** A sheet over the road from [from] to [to] and [left] to [right], [h] above it, following its shape. */
-    private fun sheet(from: Double, to: Double, left: Double, right: Double, h: Double) {
+    /** A sheet over the road from [from] to [to] and [left] to [right], [h] above it, following its shape. [ragged] ends look less laid by hand. */
+    private fun sheet(from: Double, to: Double, left: Double, right: Double, h: Double, ragged: Boolean = false) {
+        fun end(s: Double, x: Double) = if (ragged) (4.5 + 3 * sin(x * 0.5 + from) + 1.5 * sin(x * 1.15)).let { s.coerceIn(from + it, to - it) } else s
         var s = from
         while (s < to - 0.1) {
             fun lane(at: Double, d: Double) = d.coerceIn(-t.halfAt(at) + 0.1, t.halfAt(at) - 0.1)
-            val e = min(to, s + 6); val mesh = section(s); val n = if (t.steep(s) > 0) 4 else 2; val wide = (right - left) / n
-            for (q in 0 until n) { val x = left + q * wide; mesh.quad(t.at(s, lane(s, x), h), t.at(s, lane(s, x + wide), h), t.at(e, lane(e, x + wide), h), t.at(e, lane(e, x), h)) }
+            val e = min(to, s + 6); val mesh = section(s); val n = if (ragged) 10 else if (t.steep(s) > 0) 4 else 2; val wide = (right - left) / n
+            for (q in 0 until n) { val x = left + q * wide; val y = x + wide; mesh.quad(t.at(end(s, x), lane(s, x), h), t.at(end(s, y), lane(s, y), h), t.at(end(e, y), lane(e, y), h), t.at(end(e, x), lane(e, x), h)) }
             s = e
         }
     }
@@ -49,9 +54,9 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
 
     private fun zone(z: Zone) {
         when (z.kind) {
-            Zone.Kind.ICE -> { paint(z.from, z.to) { paint(V3(0.72, 0.93, 1.0), PLAIN, 215, glow = 0.25) }; sheet(z.from, z.to, z.left, z.right, 0.06); var q = 0; var s = z.from + 8; while (s < z.to - 10) { val d = ((q * 7) % 11 - 5) / 5.5 * t.halfAt(s); paint(s, s) { paint(V3(1.0, 1.0, 1.0), PLAIN, 216, glow = 0.6) }; streak(s, d, 0.35, 9.0 + q % 3 * 3, 0.1, 1.6); s += 11; q++ } }
-            Zone.Kind.MUD -> { paint(z.from, z.to) { paint(b.ground * 0.5, GROUND, 215) }; val l = max(z.left, -t.halfAt(z.from)); val r = min(z.right, t.halfAt(z.from)); val c = (l + r) / 2; val w = (r - l) / 2; val mid = (z.from + z.to) / 2; val len = (z.to - z.from) / 2; blot(mid, c, len, w, 0.08); paint(z.from, z.to) { paint(b.ground * 0.38, PLAIN, 216) }; for (q in 0 until 7) blot(mid + ((q * 5) % 7 - 3) / 3.6 * len, c + ((q * 3) % 7 - 3) / 4.4 * w, 2.4 + q % 3, 1.5 + q % 2, 0.14) }
-            Zone.Kind.STREAM -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, PLAIN, 215, glow = 0.4) }; sheet(z.from, z.to, z.left, z.right, 0.25); var q = 0; var s = z.from + 4; while (s < z.to - 16) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.8, 0.4, 12.0, 0.34); s += 7; q++ } }
+            Zone.Kind.ICE -> { paint(z.from, z.to) { paint(V3(0.72, 0.93, 1.0), PLAIN, 215, glow = 0.25) }; sheet(z.from, z.to, max(z.left, -t.halfAt(z.from) - 3), min(z.right, t.halfAt(z.from) + 3), 0.06, ragged = true); var q = 0; var s = z.from + 8; while (s < z.to - 10) { val d = ((q * 7) % 11 - 5) / 5.5 * t.halfAt(s); paint(s, s) { paint(V3(1.0, 1.0, 1.0), PLAIN, 216, glow = 0.6) }; streak(s, d, 0.35, 9.0 + q % 3 * 3, 0.1, 1.6); s += 11; q++ } }
+            Zone.Kind.MUD -> { paint(z.from, z.to) { paint(V3.mix(b.ground, V3(0.3, 0.2, 0.15), 0.85), PLAIN, 215) }; val l = max(z.left, -t.halfAt(z.from)); val r = min(z.right, t.halfAt(z.from)); val c = (l + r) / 2; val w = (r - l) / 2; val mid = (z.from + z.to) / 2; val len = (z.to - z.from) / 2; blot(mid, c, len, w, 0.08); paint(z.from, z.to) { paint(V3(0.2, 0.13, 0.11), PLAIN, 216) }; for (q in 0 until 7) blot(mid + ((q * 5) % 7 - 3) / 3.6 * len, c + ((q * 3) % 7 - 3) / 4.4 * w, 2.4 + q % 3, 1.5 + q % 2, 0.14) }
+            Zone.Kind.STREAM -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, PLAIN, 215, glow = 0.4) }; sheet(z.from, z.to, z.left, z.right, 0.25, ragged = true); var q = 0; var s = z.from + 4; while (s < z.to - 16) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.8, 0.4, 12.0, 0.34); s += 7; q++ } }
             Zone.Kind.BELT -> {
                 val on = z.push > 0; paint(z.from, z.to) { paint(V3(0.17, 0.16, 0.24), METAL, 215) }; sheet(z.from, z.to, z.left, z.right, 0.1)
                 paint(z.from, z.to) { paint(if (on) V3(1.0, 0.82, 0.2) else V3(1.0, 0.33, 0.3), PLAIN, 217, glow = 0.7) }; for (d in doubleArrayOf(z.left, z.right - 0.35)) sheet(z.from, z.to, d, d + 0.35, 0.16)
@@ -60,7 +65,7 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
             }
             Zone.Kind.WIND -> { var s = z.from + 14; while (s < z.to) { for (e in intArrayOf(-1, 1)) sock(s, e, if (z.push > 0) 1 else -1); s += 48 } }
             Zone.Kind.TIDE, Zone.Kind.LAVA -> { // a stained strip where it reaches
-                paint(z.from, z.to) { paint(if (z.kind == Zone.Kind.LAVA) b.road * 0.5 else V3.mix(b.road, b.liquid?.colour ?: b.ground, 0.35), PLAIN, 215) }; sheet(z.from, z.to, min(z.left, z.right), max(z.left, z.right), 0.05)
+                paint(z.from, z.to) { paint(if (z.kind == Zone.Kind.LAVA) b.road * 0.5 else V3.mix(b.road, b.liquid?.colour ?: b.ground, 0.35), PLAIN, 215) }; sheet(z.from, z.to, min(z.left, z.right), max(z.left, z.right), 0.05, ragged = true)
             }
         }
     }
@@ -69,8 +74,9 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
     /** A flat round patch. */
     private fun blot(s: Double, d: Double, len: Double, w: Double, h: Double) { val n = 14; val m = section(s); val rim = List(n + 1) { val a = it / n.toDouble() * TAU; val k = 1 + 0.07 * sin(a * 3 + s); t.at(s + cos(a) * len * k, (d + sin(a) * w * k).coerceIn(-t.halfAt(s), t.halfAt(s)), h) }; for (q in 0 until n) m.tri(t.at(s, d, h), rim[q], rim[q + 1]) }
 
+    /** A windsock. The one upwind stands further out, so it doesn't blow over the road. */
     private fun sock(s: Double, side: Int, dir: Int) {
-        val m = section(s); val p = t.at(s, side * (t.halfAt(s) + 1.5), 0.0); val f = t.frame(s); m.paint(b.metal, METAL, 219); m.tube(p.up(-1.0), p.up(8.0), 0.22, 0.16, 6)
+        val m = section(s); val p = t.at(s, side * (t.halfAt(s) + (if (side == dir) 1.5 else 8.5)), 0.0); val f = t.frame(s); m.paint(b.metal, METAL, 219); m.tube(p.up(-1.0), p.up(8.0), 0.22, 0.16, 6)
         var last = p.up(7.6); for (q in 0 until 4) { val next = last.mad(f.n, dir * 1.5).up(-0.12 * q); m.paint(if (q % 2 == 0) V3(1.0, 0.35, 0.3) else V3(1.0, 0.98, 0.92), PLAIN, 220 + q); m.tube(last, next, 0.85 - q * 0.14, 0.85 - (q + 1) * 0.14, 8); last = next }
     }
 
