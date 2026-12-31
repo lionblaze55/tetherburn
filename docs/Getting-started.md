@@ -29,7 +29,9 @@ Make a pilot, then tap **Story** for the first chapter or **Quick race** to pick
 
 - Drag left and right with your left thumb to steer.
 - Hold **Boost** to go faster. It spends Burn, the bar at the bottom.
-- Steer into a bend and hold **Drift**, then let go for a push out of it.
+- Steer into a bend and hold **Drift**, then let go for a push out of it. Let go right as the sparks
+  change colour for a bigger one.
+- Tap **Drift** in the air for a trick, and land it for another push.
 - Press Boost right as the countdown says Go for a perfect launch.
 
 The game explains the rest the first time each thing matters. The details are in

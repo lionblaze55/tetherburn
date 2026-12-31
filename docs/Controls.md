@@ -14,7 +14,7 @@ There are three ways to steer, chosen in **Settings › Steering**:
 
 **Boost** and **Drift** sit under your right thumb. **Steer with** swaps everything over for
 left-handed play. The ring round Boost shows how much Burn you have, and Drift changes colour as a
-drift builds up. In races with items, the round button above them shows the one you hold: tap it to use it.
+drift builds up. In the air it says Trick, and a tap does one. In races with items, the round button above them shows the one you hold: tap it to use it.
 
 ## Keyboard
 
@@ -22,7 +22,7 @@ drift builds up. In races with items, the round button above them shows the one 
 |---|---|
 | A / D, or left / right | Steer |
 | Space, W or up | Boost |
-| Shift, S or down | Drift, and brake when you aren't steering |
+| Shift, S or down | Drift, brake when you aren't steering, and do tricks in the air |
 | E | Use your item, in races with items |
 | Esc | Pause, or go back in the menus |
 | Arrows and Enter | Move around the menus and press things |
@@ -34,7 +34,7 @@ drift builds up. In races with items, the round button above them shows the one 
 |---|---|
 | Left stick or D-pad | Steer |
 | Right trigger or A | Boost |
-| Left trigger, right bumper, B or X | Drift, and brake |
+| Left trigger, right bumper, B or X | Drift, brake, and do tricks |
 | Y or left bumper | Use your item |
 | Start | Pause |
 

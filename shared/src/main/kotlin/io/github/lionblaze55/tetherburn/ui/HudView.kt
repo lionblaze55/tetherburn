@@ -188,7 +188,7 @@ private fun BoxScope.TouchControls(app: AppModel, h: HudFrame, flash: Boolean) {
     }
     Box(Modifier.align(pressSide).padding(horizontal = 16.dp, vertical = 14.dp)) {
         val boost = @Composable { Hold(app, if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY) { hands.boost = it } }
-        val drift = @Composable { Hold(app, "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22) { hands.drift = it } }
+        val drift = @Composable { Hold(app, if (h.trick) "Trick" else "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22) { hands.drift = it } }
         Column(horizontalAlignment = if (left) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (h.items) ItemSlot(h, Modifier.pointerInput(Unit) { follow({ app.hands.useItem(); if (app.settings.vibration) app.platform.buzz(8) }) {} })
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) { if (left) { drift(); boost() } else { boost(); drift() } }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.6.0
+
+- **Driving well pays a lot more.** The gap between an average driver and a really good one is about four times
+  what it was. If you're just starting, your own lap times are about the same as before.
+- **Timed drifts:** let go right as the sparks change colour for a longer kick and more Burn.
+- **Bigger drifts are worth holding for.** Orange and pink pay much more than they did. They used to be slower
+  than a string of small ones.
+- **Tricks:** tap Drift in the air to roll. Land it for a kick, do two or three on a big jump for more, or come
+  down in the middle of one and lose speed.
+- **Slingshots:** stay in a slipstream for a second, then pull out and get flung past.
+- Weaving from side to side down a straight no longer makes you faster.
+- Rivals do all of this too, the good ones more often.
+- The results show how many drifts you timed and how many tricks you landed.
+
 ## 5.5.0
 
 - **Comebacks are possible now.** The further behind you are, the faster Burn fills, the further a slipstream

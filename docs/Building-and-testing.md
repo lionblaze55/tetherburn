@@ -35,6 +35,8 @@ on that release or newer.
   don't run into each other, and that mass drivers and repulsors reach the other side at any speed.
 - **ClearRoadTest** checks that no scenery sticks into any road, and that nothing on the road is on top of
   anything else, by a gap or round a tight bend.
+- **SkillTest** checks that driving well pays. It times simulated people who are better or worse at drifting,
+  timing, steering and tricks, and races them against each other.
 - **ComebackTest** checks that a decent driver can recover from a mistake, and that it still costs them. Run it
   after changing anything about speed or Burn.
 - **CareerTest** does the same for money, wear, bets, debt and who turns up on the grid, and loads an old

@@ -26,9 +26,28 @@ longer. Touch a rival during one and they'll wish you hadn't.
 
 Steer into a bend and hold Drift. The pod slides, the engines swing out, and sparks build up through
 three colours: teal, orange and pink. Letting go gives you a kick of speed and some Burn, more for each
-colour. Hitting a wall ends the drift with nothing.
+colour. Pink is worth much more than three teals, so it pays to hold on through a long bend. Hitting a wall ends
+the drift with nothing.
+
+**Timing:** let go within a fifth of a second of the sparks changing colour and the kick lasts 40% longer, with
+40% more Burn. The chime tells you when.
+
+Sparks need a bend to build in. Weaving from side to side down a straight hardly makes any, and costs speed.
 
 Holding Drift without steering is the brake.
+
+## Tricks
+
+Tap Drift while you're in the air and the pod rolls once round, which takes half a second. Land it and you get a
+kick and some Burn. More tricks in one jump pay more, and so does starting right as you leave the ground. Come down
+in the middle of one and you lose speed and your chain, so watch the ground. Steer to choose which way you roll.
+
+On touch controls the Drift button says Trick when there's time for one.
+
+## Slingshots
+
+Sit close behind someone and their slipstream pulls you along. Stay in it for a second, then pull out, and you're
+flung past them.
 
 ## Hull
 

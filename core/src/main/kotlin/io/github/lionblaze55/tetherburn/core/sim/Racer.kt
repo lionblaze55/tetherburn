@@ -71,6 +71,8 @@ class Racer(
     @JvmField var tetherburnFull = 1.0
     /** Seconds of extra speed left from a drift or launch, and from a pad. */
     @JvmField var kick = 0.0
+    /** How much faster the kick makes it: 0.2 is a fifth. */
+    @JvmField var kickBy = 0.2
     @JvmField var pad = 0.0
     /** Seconds until back on the road after a wreck, and of being untouchable afterwards. */
     @JvmField var respawn = 0.0
@@ -84,6 +86,13 @@ class Racer(
     @JvmField var chain = 0
     @JvmField var chainT = 0.0
     @JvmField var drafting = false
+    /** Seconds since the drift last changed colour, and how long it has been in a slipstream. */
+    @JvmField var tierT = 0.0
+    @JvmField var sling = 0.0
+    /** Seconds left of a trick, how many it has done this jump, and whether the first was right off the lip. */
+    @JvmField var trick = 0.0
+    @JvmField var tricks = 0
+    @JvmField var crisp = false
 
     // --- countdowns until something can happen again ---
     @JvmField var hitT = 0.0
@@ -117,6 +126,9 @@ class Racer(
     @JvmField var blowups = 0
     @JvmField var damageTaken = 0.0
     @JvmField var drifts = 0
+    /** Drifts let go right on a change of colour, and tricks landed. */
+    @JvmField var timed = 0
+    @JvmField var landed = 0
     @JvmField var nears = 0
     @JvmField var tetherburns = 0
     @JvmField var maxChain = 0
@@ -131,6 +143,7 @@ class Racer(
     internal var burnedAt = -9.0
     internal var wet = false
     internal var held = false
+    internal var driftHeld = false
     internal var itemHeld = false
     internal var launchReady = true
     /** The lap each item on the course was last touched on, by its id. */

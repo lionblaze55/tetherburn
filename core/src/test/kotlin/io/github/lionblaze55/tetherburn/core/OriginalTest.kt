@@ -123,7 +123,7 @@ class OriginalTest {
             val o = w.obj!!; val track = Track(OriginalCourses.of(o["track"].text), o["rev"].toString() == "true", tidy = false); val g = Rng(o["seed"].int!!); val tier = o["tier"].int!!
             val racers = (0 until 7).map { i -> val b = Rivals.build(g, tier, "r$i"); Racer("r$i", b, Rivals.pilot(g, "r$i"), ai = true, skill = 0.78 + i * 0.03, aggro = if (i % 3 == 2) 0.6 else 0.0) }
             val me = Racer("me", Build(), Pilot(), ai = false, local = true); val all = racers + me
-            val race = Race(track, all, RaceRules(laps = 1, kind = if (o["mode"].text == "knockout") RaceKind.KNOCKOUT else RaceKind.RACE), g::next)
+            val race = Race(track, all, RaceRules(finesse = false, laps = 1, kind = if (o["mode"].text == "knockout") RaceKind.KNOCKOUT else RaceKind.RACE), g::next)
             val trace = o["trace"].list; var n = 0; var worst = 0.0; var apart = -1
             while (!race.over && n < 60 * 150) {
                 val k = track.bendAt(me.s + me.v * 0.2)

@@ -51,7 +51,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         val flame = Colour.rgb(racer.build[Paint.FLAME]); val trail = Colour.rgb(racer.build[Paint.TRAIL])
         /** The engines' middle and directions, and the cockpit, dragged behind on [drag]. */
         var at = V3.ZERO; var forward = V3.Z; var up = V3.Y; var right = V3.X; var cockpit = V3.ZERO; var cockpitForward = V3.Z; var drag: V3? = null
-        var roll = 0.0; var pitch = 0.0; var brakes = 0.0; var swing = 0.0; var tilt = 0.0; var bump = 0.0
+        var roll = 0.0; var pitch = 0.0; var brakes = 0.0; var swing = 0.0; var tilt = 0.0; var bump = 0.0; /** What is left of a trick, 1 to 0, and which way it rolls. */ var spin = 0.0; var spinWay = 1.0
         /** Seconds left to show their hull, and the flash of a new drift tier. */
         var hullT = 0.0; var sparkT = 0.0
         var pose: PodPose? = null
@@ -134,6 +134,10 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             Event.NEAR -> if (mine) burst(p, 5, 20.0, 0.25, 0.1, listOf(WHITE), Shape.SOLID, going(0.6), long = 3.0)
             Event.TIER -> d.sparkT = 0.18
             Event.KICK -> spawn(p.mad(d.forward, d.shape.tail), going(0.9), 0.3, 1.6, TIERS[value.toInt()], Shape.RING, grow = 14 + value * 4)
+            Event.TRICK -> { d.spin = 1.0; d.spinWay = value }
+            Event.TRICKED -> { val c = if (value % 1 > 0) V3(1.0, 0.35, 0.6) else V3(1.0, 0.72, 0.2); spawn(p, going(0.95), 0.35, 2.2, c, Shape.RING, grow = 16.0); if (mine) burst(p, 6, 26.0, 0.4, 0.4, listOf(c, WHITE), Shape.STAR, going(0.9)) }
+            Event.FLUB -> { burst(p.mad(d.up, -1.0), 12, 34.0, 0.6, 1.2, dusty, drift = going(0.5), grow = 4.0); burst(p, 8, 44.0, 0.4, 0.12, SPARKS, Shape.SOLID, going(0.7), fall = 30.0, long = 1.6) }
+            Event.SLING -> spawn(p.mad(d.forward, d.shape.tail), going(0.9), 0.3, 1.8, TIERS[1], Shape.RING, grow = 18.0)
             Event.PAD, Event.BOOST, Event.PERFECT -> spawn(p.mad(d.forward, d.shape.tail), going(0.9), 0.3, 1.6, d.flame, Shape.RING, grow = 12.0)
             Event.TETHERBURN -> { spawn(p, going(1.0), 0.45, 3.0, V3(1.0, 0.85, 0.25), Shape.RING, grow = 34.0); spawn(p, going(1.0), 0.3, 5.0, V3(1.0, 1.0, 0.8), Shape.STAR, grow = 20.0); jolt(0.7) }
             Event.FIX -> burst(p, 8, 14.0, 0.6, 0.5, listOf(V3(0.4, 1.0, 0.65)), Shape.STAR, going(0.95).up(5.0))
@@ -153,7 +157,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             Event.RESPAWN -> spawn(p, going(0.8), 0.4, 2.0, WHITE, Shape.RING, grow = 18.0)
             else -> {}
         }
-        if (e == Event.LAND || e == Event.HIT || e == Event.WALL || e == Event.RAM || e == Event.MINED) d.bump = 1.0
+        if (e == Event.LAND || e == Event.HIT || e == Event.WALL || e == Event.RAM || e == Event.MINED || e == Event.FLUB) d.bump = 1.0
     }
 
     // --- each frame ---
@@ -173,9 +177,12 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         val q = d.racer; val h = q.y - track.heightAt(q.s, q.d); val f = track.tilted(q.s, q.d); val t = race.t; val boost = q.boosting || q.pad > 0 || q.kick > 0
         fun ease(now: Double, want: Double, speed: Double) = now + (want - now) * min(1.0, dt * speed)
         val ahead = (f.t * cos(q.yaw) + f.n * sin(q.yaw)).norm(); val side = (f.n * cos(q.yaw) - f.t * sin(q.yaw)).norm(); val top = (side cross ahead).norm()
-        d.roll = ease(d.roll, q.steer * 0.42 + q.drift * 0.3, 8.0); val x = (side * cos(d.roll) - top * sin(d.roll)).norm(); val up = (side * sin(d.roll) + top * cos(d.roll)).norm()
-        d.pitch = ease(d.pitch, clamp(if (q.air > 0.1) q.vy * 0.012 else 0.0, -0.32, 0.3), 6.0); val forward = (ahead + up * d.pitch).norm()
-        val p = track.at(q.s, q.d, h); d.at = p; d.forward = forward; d.up = up; d.right = x
+        d.roll = ease(d.roll, q.steer * 0.42 + q.drift * 0.3, 8.0)
+        // a trick is once round, and up a little to keep the engines off the road
+        d.spin = max(0.0, d.spin - dt / Race.TRICK); val turn = d.roll + d.spinWay * 2 * PI * smoothstep(0.0, 1.0, 1 - d.spin); val lift = sin(PI * d.spin) * d.shape.reach * 0.7
+        val x = (side * cos(turn) - top * sin(turn)).norm(); val up = (side * sin(turn) + top * cos(turn)).norm()
+        d.pitch = ease(d.pitch, clamp(if (q.air > 0.1) q.vy * 0.012 else 0.0, -0.32, 0.3), 6.0); val forward = (ahead + top * d.pitch).norm()
+        d.at = track.at(q.s, q.d, h); val p = d.at.mad(top, lift); d.forward = forward; d.up = up; d.right = x
         d.brakes = ease(d.brakes, if (q.input.drift) 1.0 else 0.0, 9.0); d.swing = ease(d.swing, q.steer * 0.13, 8.0); d.tilt = ease(d.tilt, (if (boost) 0.07 else 0.0) - d.brakes * 0.08, 5.0)
 
         // the engines swing and rattle on their own

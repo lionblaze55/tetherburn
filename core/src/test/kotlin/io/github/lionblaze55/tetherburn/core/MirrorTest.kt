@@ -49,16 +49,18 @@ class MirrorTest {
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)
         // 40 ms each way, give or take 15
-        val down = ArrayDeque<Pair<Double, JsonObject>>(); val up = ArrayDeque<Pair<Double, Input>>(); var now = 0.0; var worst = 0.0; var total = 0.0; var n = 0; var step = 0
+        val down = ArrayDeque<Pair<Double, JsonObject>>(); val up = ArrayDeque<Pair<Double, Input>>(); var now = 0.0; var worst = 0.0; var total = 0.0; var n = 0; var step = 0; val back = DoubleArray(8) { -1.0 }
         fun drive(race: Race, i: Int, into: Input) { val r = race.racers[i]; r.ai = true; race.think(r); r.ai = false; if (r.input !== into) error("") }
         while (host.t < 45) {
             drive(host, 6, hana.input); while (up.isNotEmpty() && up.first().first <= now) { val i = up.removeAt(0).second; gus.input.steer = i.steer; gus.input.boost = i.boost; gus.input.drift = i.drift; gus.input.item = i.item }
             host.step(); if (++step % 3 == 0) { down += (now + hands.range(0.025, 0.055)) to Json.parseToJsonElement(snapshot(host, news).toString()).obj!!; news.clear() }
             now += STEP; while (down.isNotEmpty() && down.first().first <= now) mirror.hear(down.removeAt(0).second, now)
             drive(guest, 7, me.input); mirror.frame(STEP, now, 0.08); up += (now + hands.range(0.025, 0.055)) to Input().apply { steer = me.input.steer; boost = me.input.boost; drift = me.input.drift; item = me.input.item }
-            if (host.t > 1 && gus.respawn <= 0 && me.respawn <= 0) { val off = abs(me.s - gus.s) + abs(me.d - gus.d); worst = max(worst, off); total += off; n++ }
+            // coming back from a wreck can be past a gap, which takes a moment to hear about
+            for (i in 0..7) if (host.racers[i].respawn > 0 || guest.racers[i].respawn > 0) back[i] = now
+            if (host.t > 1 && now - back[7] > 0.15) { val off = abs(me.s - gus.s) + abs(me.d - gus.d); worst = max(worst, off); total += off; n++ }
             // everyone else is where the host had them a moment ago
-            if (host.t > 1) for (i in 0..6) { val a = host.racers[i]; if (a.respawn <= 0 && guest.racers[i].respawn <= 0) assertTrue("${a.name} ${a.s} ${guest.racers[i].s}", a.s - guest.racers[i].s in -60.0..60.0) }
+            if (host.t > 1) for (i in 0..6) { val a = host.racers[i]; if (now - back[i] > 0.3) assertTrue("${a.name} ${a.s} ${guest.racers[i].s}", a.s - guest.racers[i].s in -60.0..60.0) }
         }
         // everything still on its way, and one last snapshot: two racers could have swapped places in between
         down.forEach { mirror.hear(it.second, now) }
@@ -68,6 +70,7 @@ class MirrorTest {
             assertEquals(host.powers!!.mines.size, guest.powers!!.mines.size); assertEquals(host.racers.map { it.hook?.id }, guest.racers.map { it.hook?.id })
         }
         println("$course: a guest's own pod is %.1f m from where the host has it, %.0f m at worst".format(total / n, worst))
+        for (e in listOf(Event.TRICK, Event.TRICKED, Event.SLING)) assertTrue("$e ${said.count { it == e }} ${heard.count { it == e }}", abs(said.count { it == e } - heard.count { it == e }) <= 3)
         assertTrue(total / n < 9); assertTrue(worst < 60); assertEquals(1, heard.count { it == Event.GO }); assertTrue(heard.count { it == Event.BLOWUP } >= host.racers.sumOf { it.blowups } - 1)
         assertEquals(host.racers.map { it.place }, guest.racers.map { it.place }); assertEquals(host.racers.map { it.lap }, guest.racers.map { it.lap })
     }

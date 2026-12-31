@@ -27,7 +27,8 @@ const val STEP = 1.0 / 60
 /** Things that happen in a race. The value that comes along is in brackets. */
 enum class Event {
     GO, /** A perfect launch. */ PERFECT, LAP, FINISH, /** Knocked out. */ OUT, RESPAWN,
-    BOOST, TETHERBURN, TETHERBURN_END, DRIFT, /** A drift reached [1 to 3]. */ TIER, /** Let go of a drift of tier [1 to 3]. */ KICK,
+    BOOST, TETHERBURN, TETHERBURN_END, DRIFT, /** A drift reached [1 to 3]. */ TIER, /** Let go of a drift of tier [1 to 3, and a half more if it was timed right]. */ KICK,
+    /** Began a trick in the air, rolling [-1 or 1]. */ TRICK, /** Landed [how many, and a half more if the first was right off the lip]. */ TRICKED, /** Came down in the middle of one. */ FLUB, /** Out of a slipstream with a kick. */ SLING,
     /** Hit a wall [how hard]. */ WALL, SCRAPE, /** Hit an obstacle. */ HIT, /** Went through one in a Tetherburn. */ SMASH,
     PAD, FIX, CELL, CRATE, /** Near miss [chain so far]. */ NEAR, JUMP, /** [seconds in the air] */ LAND,
     BLOWUP, /** The first racer wrecked the other. */ TAKEDOWN, RAM, BUMP,
@@ -55,6 +56,8 @@ class RaceRules(
     val items: Boolean = false,
     /** How fast everyone goes: 1 is normal. Gravity goes with it, so every jump is the same arc at any speed. */
     val speed: Double = 1.0,
+    /** Timed drift releases, tricks and slingshots. Off only for the version 4 races the tests still run. */
+    val finesse: Boolean = true,
 )
 
 class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, private val random: () -> Double = { Math.random() }, var listener: RaceListener = RaceListener { _, _, _, _, _ -> }) {
@@ -219,6 +222,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         val bend = track.bendAt(r.s + r.v * 0.18); val need = abs(bend) * r.v / speed
         r.input.drift = if (r.drift == 0.0) need > 0.62 && r.v > 45 * speed && r.air == 0.0 && !dodging && r.skill > 0.8 && sgn(r.input.steer) == sgn(bend)
             else !((need < 0.4 && r.tier > 0) || need < 0.15 || dodging || r.tier >= if (r.skill > 0.92) 3 else 2)
+        // tricks, the better the driver the more often
+        if (rules.finesse && r.air > 0.05 && r.drift == 0.0) r.input.drift = !r.driftHeld && r.trick <= 0 && random() < (r.skill - 0.75) * 0.4 && airLeft(r) > TRICK + 0.12
         val p = player; val sharp = r.skill >= 0.93
         val band = if (rules.rubberBand && p != null && !p.finished && !p.out) clamp(1 - (r.s - p.s) / (if (sharp) 2400 else 1500), if (sharp) 0.9 else 0.84, 1.07) else 1.0
         r.aiSpeed = band * lerp(0.72, 1.01, clamp((r.skill - 0.7) / 0.3, 0.0, 1.0))
@@ -308,7 +313,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         // --- speed ---
         var top = st.top * speed * (0.86 + 0.14 * r.hp) * (if (r.ai) r.aiSpeed else 1.0)
         if (r.tetherburn > 0) top *= 1.5 + st.boostGain * 0.5 else if (r.boosting) top *= 1.18 + st.boostGain
-        if (r.kick > 0) { r.kick -= dt; top *= 1.2 }
+        if (r.kick > 0) { r.kick -= dt; top *= 1 + r.kickBy } else r.kickBy = 0.2
         if (r.pad > 0) { r.pad -= dt; top *= 1.24 }
         val reach = 44 + 56 * back
         r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < reach && abs(it.d - r.d) < 4.5 }
@@ -317,6 +322,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (powers != null) { if (r.hook != null) top *= 1.2; if (powers.hookedBy(r) != null) top *= 0.88 }
         if (r.bog > 0) top *= 1 - r.bog * (if (r.tetherburn > 0) 0.0 else if (r.boosting || r.pad > 0) 0.4 else 1.0)
         if (r.finished) top = st.top * speed * 0.7
+        if (rules.finesse) slingshot(r, reach, dt)
         val pull = st.accel * speed * (if (r.tetherburn > 0) 3.0 else if (r.boosting || r.kick > 0 || r.pad > 0) 2.1 else if (r.hook != null) 1.8 else 1.0)
         if (r.v < top) r.v += pull * min(1.0, 1.25 - r.v / top) * dt else r.v -= (r.v - top) * (0.95 + r.bog * 4) * dt
 
@@ -326,9 +332,12 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (r.drift == 0.0 && hands.drift && grounded && abs(hands.steer) > 0.22 && r.v > 34 * speed && !r.finished) { r.drift = sgn(hands.steer); r.charge = 0.0; r.tier = 0; tell(Event.DRIFT, r) }
         if (r.drift != 0.0 && (!hands.drift || r.v < 26 * speed || r.finished)) endDrift(r, true)
         if (hands.drift && r.drift == 0.0 && !r.finished && r.v > 28 * speed) r.v -= st.brake * dt * 0.8 // without steering it is just the brake
+        if (rules.finesse) trick(r, dt)
         if (r.drift != 0.0) {
-            r.charge += dt * (0.7 + 0.5 * max(0.0, r.steer * r.drift)) * (if (grounded) 1.0 else 0.3)
-            val tier = DRIFT_AT.count { r.charge > it }; if (tier > r.tier) { r.tier = tier; tell(Event.TIER, r, tier.toDouble()) }
+            // sparks need a bend to build in: weaving down a straight hardly makes any
+            val bite = if (rules.finesse) clamp(0.35 + bend * r.drift * r.v / speed, 0.35, 1.0) else 1.0; r.tierT += dt
+            r.charge += dt * bite * (0.7 + 0.5 * max(0.0, r.steer * r.drift)) * (if (grounded) 1.0 else 0.3)
+            val tier = DRIFT_AT.count { r.charge > it }; if (tier > r.tier) { r.tier = tier; r.tierT = 0.0; tell(Event.TIER, r, tier.toDouble()) }
             r.v -= r.v * 0.03 * dt
         } else r.v -= r.v * min(0.16, abs(bend) * r.v * max(0.0, r.steer * sgn(bend)) * 0.09) * dt // hard cornering without a drift scrubs speed
         val heading = asin(clamp((slide(r, r.steer) - push(r, bend)) / max(30.0, r.v), -0.6, 0.6))
@@ -400,7 +409,42 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     internal fun endDrift(r: Racer, reward: Boolean) {
         val tier = r.tier; r.drift = 0.0; r.charge = 0.0; r.tier = 0
-        if (reward && tier > 0) { r.kick = max(r.kick, DRIFT_KICK[tier - 1]); gain(r, DRIFT_BURN[tier - 1]); r.drifts++; link(r); tell(Event.KICK, r, tier.toDouble()) }
+        if (!reward || tier == 0) return
+        val timed = rules.finesse && if (r.ai) random() < (r.skill - 0.8) * 3 else r.tierT < TIMED; val more = if (timed) 1.4 else 1.0
+        kick(r, (if (rules.finesse) DRIFT_KICK else OLD_KICK)[tier - 1] * more, if (rules.finesse) DRIFT_BY[tier - 1] else 0.2); gain(r, (if (rules.finesse) DRIFT_BURN else OLD_BURN)[tier - 1] * more); r.drifts++; if (timed) r.timed++; link(r); tell(Event.KICK, r, tier + (if (timed) 0.5 else 0.0))
+    }
+
+    /** Makes [r] go [by] faster for [seconds]. The better of two counts. */
+    private fun kick(r: Racer, seconds: Double, by: Double) { r.kickBy = if (r.kick > 0) max(r.kickBy, by) else by; r.kick = max(r.kick, seconds) }
+
+    /** Pulling out from behind someone after a second in their slipstream flings [r] past. [reach] is how far back one works. */
+    private fun slingshot(r: Racer, reach: Double, dt: Double) {
+        if (r.drafting) { r.sling = min(SLING, r.sling + dt); return }
+        if (r.sling >= SLING && racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > -2 && it.s - r.s < reach && abs(it.d - r.d) < 16 }) { kick(r, 1.0, 0.25); gain(r, 0.04); link(r); r.sling = 0.0; tell(Event.SLING, r) }
+        r.sling = if (r.sling >= SLING) 0.0 else max(0.0, r.sling - dt * 2)
+    }
+
+    /** Seconds until [r] comes down. */
+    fun airLeft(r: Racer): Double {
+        val g = GRAVITY * speed * speed; var time = 0.0
+        while (time < 4) { time += 0.05; if (r.y + r.vy * time - g * time * time / 2 < track.heightAt(r.s + r.v * time, r.d) + 1.3) return time - 0.025 }
+        return time
+    }
+
+    /** Pressing Drift off the ground starts a trick, if there's time for most of one. Landing it is in [touchDown]. */
+    private fun trick(r: Racer, dt: Double) {
+        val tap = r.input.drift && !r.driftHeld; r.driftHeld = r.input.drift
+        if (r.trick > 0) { r.trick -= dt; if (r.trick <= 0) { r.trick = 0.0; r.tricks++ } }
+        if (tap && r.air > 0 && r.trick <= 0 && !r.finished && airLeft(r) > TRICK * 0.8) {
+            if (r.tricks == 0) r.crisp = r.air < 0.25
+            r.trick = TRICK; tell(Event.TRICK, r, if (r.steer < -0.15 || r.steer < 0.15 && r.tricks % 2 == 1) -1.0 else 1.0)
+        }
+    }
+
+    private fun touchDown(r: Racer) {
+        val n = r.tricks + (if (r.trick in 1e-9..0.08) 1 else 0); val flub = r.trick > 0.08; val crisp = r.crisp; r.trick = 0.0; r.tricks = 0; r.crisp = false
+        if (flub) { r.v *= 0.88; r.chain = 0; tell(Event.FLUB, r) }
+        else if (n > 0) { kick(r, min(2.0, 0.5 + 0.3 * n + (if (crisp) 0.3 else 0.0)), 0.25); gain(r, 0.04 * n + (if (crisp) 0.05 else 0.0)); r.landed += n; link(r); tell(Event.TRICKED, r, n + (if (crisp) 0.5 else 0.0)) }
     }
 
     /** Assist for people: ease off the wall, and lean away from a rock dead ahead. */
@@ -494,6 +538,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         val stuck = r.air < 0.3 && r.vy <= climb + 1 && r.y < surface + 4 && track.steep(r.s) != 0.0
         if (!gap && (r.y <= surface || stuck)) {
             if (r.air > 0.38) { gain(r, min(0.2, 0.1 * r.air + 0.04)); r.airTotal += r.air; tell(Event.LAND, r, r.air); if (r.air > 0.6) link(r) }
+            if (r.trick > 0 || r.tricks > 0) touchDown(r)
             r.y = surface; if (r.vy < climb) r.vy = climb; r.air = 0.0
         } else { if (r.air == 0.0 && r.y - surface > 0.5) tell(Event.JUMP, r); r.air += dt }
     }
@@ -508,7 +553,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
 
     private fun wreck(r: Racer) {
         if (r.respawn > 0) return
-        r.hp = 0.0; r.hook = null; r.respawn = 1.7 - 0.6 * behind(r); r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.burn = max(0.15 + 0.35 * behind(r), r.burn * 0.6); tell(Event.BLOWUP, r)
+        r.hp = 0.0; r.hook = null; r.respawn = 1.7 - 0.6 * behind(r); r.blowups++; r.boosting = false; r.tetherburn = 0.0; r.v = 0.0; r.drift = 0.0; r.kick = 0.0; r.chain = 0; r.trick = 0.0; r.tricks = 0; r.sling = 0.0; r.burn = max(0.15 + 0.35 * behind(r), r.burn * 0.6); tell(Event.BLOWUP, r)
         val by = r.attacker; if (by != null && t - r.attackedAt < 3.5) { by.takedowns++; gain(by, 0.35); link(by); wrecks += by to r; tell(Event.TAKEDOWN, by, other = r) }
     }
 
@@ -567,8 +612,16 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private const val REACH = 17.0
         /** Seconds of drift for each tier, and the seconds of speed and the Burn it pays. */
         private val DRIFT_AT = doubleArrayOf(0.45, 1.05, 1.8)
-        private val DRIFT_KICK = doubleArrayOf(0.45, 0.8, 1.25)
-        private val DRIFT_BURN = doubleArrayOf(0.07, 0.14, 0.24)
+        private val DRIFT_KICK = doubleArrayOf(0.35, 0.9, 1.7)
+        private val DRIFT_BURN = doubleArrayOf(0.05, 0.14, 0.3)
+        private val DRIFT_BY = doubleArrayOf(0.18, 0.24, 0.32)
+        private val OLD_KICK = doubleArrayOf(0.45, 0.8, 1.25)
+        private val OLD_BURN = doubleArrayOf(0.07, 0.14, 0.24)
+        /** Seconds after a change of colour that still count as letting go right on it. */
+        private const val TIMED = 0.22
+        /** Seconds a trick takes, and seconds in a slipstream before it can fling you. */
+        const val TRICK = 0.5
+        private const val SLING = 1.0
         private val GRIP = mapOf(
             Biome.DESERT to 0.95, Biome.SALT to 1.0, Biome.VOLCANO to 0.95, Biome.ICE to 0.78, Biome.JUNGLE to 0.95, Biome.CITY to 1.05,
             Biome.SWAMP to 0.9, Biome.SKY to 1.0, Biome.CRYSTAL to 0.92, Biome.ASH to 0.88, Biome.SCRAP to 0.97, Biome.MESA to 1.0,

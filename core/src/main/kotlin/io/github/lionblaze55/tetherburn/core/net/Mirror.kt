@@ -90,7 +90,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         private const val ROW = 21
         /** What a guest feels at once on their own pod, without waiting for the host. */
         private val MINE = setOf(
-            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT, Event.BOX, Event.BOUNCE, Event.LAUNCH, Event.SPLASH, Event.TOSS,
+            Event.WALL, Event.SCRAPE, Event.BOOST, Event.PAD, Event.LAND, Event.JUMP, Event.NEAR, Event.CELL, Event.CRATE, Event.DRIFT, Event.TIER, Event.KICK, Event.TETHERBURN, Event.TETHERBURN_END, Event.FIX, Event.SMASH, Event.PERFECT, Event.BOX, Event.BOUNCE, Event.LAUNCH, Event.SPLASH, Event.TOSS, Event.TRICK, Event.TRICKED, Event.FLUB, Event.SLING,
         )
         /** Too small to be worth telling everyone about. */
         private val SMALL = setOf(Event.SCRAPE, Event.CELL, Event.CRATE, Event.NEAR, Event.TIER, Event.DRIFT, Event.TETHERBURN_END, Event.GO, Event.BOX, Event.BOUNCE, Event.SPLASH)
