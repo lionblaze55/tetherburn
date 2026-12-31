@@ -110,7 +110,7 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
     /** Two posts and a beam [h] up, for things to hang from. */
     private fun gantry(s: Double, h: Double) {
         val m = section(s); val w = t.halfAt(s) + 1.8; val yaw = heading(s); m.paint(b.metal, METAL, 226)
-        for (e in intArrayOf(-1, 1)) m.box(t.at(s, e * w, 0.0).up(h / 2 - 1), 1.5, h + 2, 1.5, yaw); val c = t.at(s, 0.0, h); m.box(c, w * 2 + 2, 1.7, 2.0, yaw); m.paint(V3(1.0, 0.82, 0.25), PLAIN, 227); for (q in -3..3) m.box(t.at(s, q * w / 3.6, h), 1.1, 1.75, 2.06, yaw)
+        for (e in intArrayOf(-1, 1)) m.box(t.at(s, e * w, 0.0).up(h / 2 - 1), 1.5, h + 2, 1.5, yaw); val c = t.at(s, 0.0, h); m.box(c, w * 2 + 2, 1.7, 2.0, yaw); m.paint(V3(1.0, 0.82, 0.25), PLAIN, 227); for (q in -3..3) { val x = q * w / 3.6; m.box(V3(c.x + cos(yaw) * x, c.y, c.z - sin(yaw) * x), 1.1, 1.75, 2.06, yaw) }
     }
 
     /** Where things that drive along the road come from and go to. */

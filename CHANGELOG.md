@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.6.2
+
+- **The podium no longer flickers.** The tops of the three steps had two surfaces in exactly the same place, so the
+  picture kept switching between them. They are now solid, in each step's own colour.
+- Every other model and course has been checked for the same thing. Arrow boards, trucks, stacked containers, domes, the
+  gantries over the road and one species' legs had it too, and are fixed.
+
 ## 5.6.1
 
 - **Items are a proper mix now.** Out in front, almost half of what you got was patch kits, and a short race could

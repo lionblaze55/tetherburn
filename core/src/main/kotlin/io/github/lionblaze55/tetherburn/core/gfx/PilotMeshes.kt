@@ -180,12 +180,12 @@ private fun Mesh.thigh(d: Bones) {
 private fun Mesh.shin(d: Bones) {
     val b = d.body; val r = d.limb; val s = d.shin
     if (b.stone) { boulder(down(-r * 0.2), down(s), r * 1.7); return }
-    if (b.digi) { val hock = V3(0.0, -s * 0.56, -0.13 * d.k); limb(V3.ZERO, hock, 0.0, r, 0.5, r * 0.95, 1.0, r * 0.62, mat = SKIN, n = 10); limb(hock, down(s), 0.0, r * 0.62, 1.0, r * 0.55, mat = HAIR, n = 10); return }
+    if (b.digi) { val hock = V3(0.0, -s * 0.56, -0.13 * d.k); limb(V3.ZERO, hock, 0.0, r, 0.5, r * 0.95, 1.0, r * 0.62, mat = SKIN, n = 10); limb(hock, down(s), 0.0, r * 0.65, 1.0, r * 0.55, mat = HAIR, n = 10); return }
     limb(V3.ZERO, down(s), 0.0, r * 1.2, 0.3, r * 1.3 * (1 + (b.brawn - 1) * 0.5), 1.0, r * 0.95, mat = if (b.bareLegs) SKIN else PAINT, n = 14)
     // tall boots with a turned-over top
     if (b.feet == Body.Feet.BOOT) { tower(listOf(Hoop(-s * 1.02, r * 1.25), Hoop(-s * 0.7, r * 1.42), Hoop(-s * 0.38, r * 1.58), Hoop(-s * 0.36, r * 1.3)), DARK, 16); tower(listOf(Hoop(-s * 0.5, r * 1.5), Hoop(-s * 0.48, r * 1.68), Hoop(-s * 0.35, r * 1.74), Hoop(-s * 0.33, r * 1.45)), TRIM, 16) }
     else if (!b.bareLegs) ring2(-s * 0.72, r * 1.16, DARK)
-    if (b.insect) { ball(V3(0.0, 0.0, r * 0.3), r * 1.4, HAIR, 14); ring2(-s * 0.75, r * 1.15, HAIR); for (q in 0 until 3) limb(V3(0.0, -s * (0.2 + q * 0.18), -r), V3(0.0, -s * (0.08 + q * 0.18), -r * 3), 0.0, r * 0.34, 1.0, 0.003, mat = HAIR, n = 6) }
+    if (b.insect) { ball(V3(0.0, 0.0, r * 0.3), r * 1.4, HAIR, 14); for (q in 0 until 3) limb(V3(0.0, -s * (0.2 + q * 0.18), -r), V3(0.0, -s * (0.08 + q * 0.18), -r * 3), 0.0, r * 0.34, 1.0, 0.003, mat = HAIR, n = 6) }
 }
 
 private fun Mesh.foot(d: Bones) {

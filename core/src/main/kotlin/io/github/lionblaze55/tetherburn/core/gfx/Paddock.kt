@@ -93,15 +93,16 @@ class Paddock(private val r: Renderer) {
         }) { for (i in 0 until 34) { val k = (t * 0.35 + i * 0.137) % 1; r.fx.sprite(Shape.STAR, V3(sin(i * 12.9) * 3 + sin(t + i) * 0.2, 4 - k * 4, cos(i * 7.1)), 0.09, CONFETTI[i % 4], 1.0, turn = t * 3 + i) } }
     }
 
-    private companion object {
+    internal companion object {
         /** Where first, second and third stand. */
         val STEPS = listOf(0.0 to 1.05, -1.5 to 0.72, 1.5 to 0.46)
         val CONFETTI = listOf(0xFFD23F, 0x2FD6C8, 0xFF5D5D, 0xFFF6E0).map(Colour::rgb)
 
+        /** Three steps, each with a dark band just below its top. */
         fun podiumMesh() = WorldMesh().apply {
             val dark = V3(0.17, 0.08, 0.2)
             STEPS.forEachIndexed { i, (x, h) ->
-                paint(if (i > 0) V3(0.98, 0.95, 0.88) else V3(1.0, 0.82, 0.25), id = 30 + i); box(V3(x, h / 2, 0.0), 1.46, h, 1.3); paint(dark, id = 34 + i); box(V3(x, h - 0.06, 0.0), 1.5, 0.12, 1.34)
+                paint(if (i > 0) V3(0.98, 0.95, 0.88) else V3(1.0, 0.82, 0.25), id = 30 + i); box(V3(x, h / 2, 0.0), 1.46, h, 1.3); paint(dark, id = 34 + i); box(V3(x, h - 0.08, 0.0), 1.5, 0.1, 1.34)
                 paint(dark, id = 38); for (q in 0..i) box(V3(x + (q - i / 2.0) * 0.2, h * 0.5, 0.66), 0.09, h * 0.42, 0.03)
             }
         }

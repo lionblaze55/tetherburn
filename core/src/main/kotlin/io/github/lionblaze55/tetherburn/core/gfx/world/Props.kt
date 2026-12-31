@@ -117,9 +117,9 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery, yaw: Double
             part(b.cap, METAL); box(at(0.0, 6 * k, 0.0), 11 * k, 1.5 * k, 2.3 * k, a, 0.14)
         }
         Prop.CONTAINERS -> {
-            val a = r.next() * 0.6 - 0.3; val n = r.int(2, 4)
-            for (q in 0 until n) { part(r.pick(CONTAINERS), METAL); box(at(r.range(-0.8, 0.8), 1.6 * k + q * 3.3 * k, 0.0), 9 * k, 3.2 * k, 3.6 * k, a + r.range(-0.12, 0.12)) }
-            if (r.next() < 0.5) { part(r.pick(CONTAINERS), METAL); box(at(1.0, 1.6 * k, 4.4 * k), 9 * k, 3.2 * k, 3.6 * k, a + 0.3) }
+            val a = r.next() * 0.6 - 0.3; val n = r.int(2, 4); val low = abs(p.x) % 0.15 // so two stacks that overlap are never level
+            for (q in 0 until n) { part(r.pick(CONTAINERS), METAL); box(at(r.range(-0.8, 0.8), 1.6 * k + q * 3.3 * k - low, 0.0), 9 * k, 3.2 * k, 3.6 * k, a + r.range(-0.12, 0.12)) }
+            if (r.next() < 0.5) { part(r.pick(CONTAINERS), METAL); box(at(1.0, 1.5 * k - low, 4.4 * k), 9 * k, 3.2 * k, 3.6 * k, a + 0.3) }
         }
         Prop.JUNK -> for (q in 0 until 6) {
             part(r.pick(JUNK), METAL)
@@ -146,14 +146,14 @@ fun WorldMesh.prop(kind: Prop, p: V3, k: Double, r: Rng, b: Scenery, yaw: Double
         Prop.STANDS -> grandstand(p, r, b, yaw)
         Prop.DOME -> { // a house half under the sand
             val w = r.range(4.0, 6.5) * k; val a = r.next() * 6; val skin = V3.mix(b.wall2, V3(1.0, 0.95, 0.85), 0.55); part(skin); column(at(0.0, -1.2, 0.0), 0.0 to w * 1.04, 1.8 to w, 2.0 + w * 0.32 to w * 0.86, 2.0 + w * 0.56 to w * 0.5, 2.0 + w * 0.64 to 0.1, n = 12)
-            part(b.metal, METAL); column(at(0.0, 0.5, 0.0), 0.0 to w * 1.05, 0.5 to w * 1.05, n = 12); box(at(cos(a) * w * 0.9, 0.9, -sin(a) * w * 0.9), 2.4 * k, 4.2, 3.4 * k, a); part(V3(1.0, 0.78, 0.4), glow = 0.9); box(at(cos(a) * w * 1.12, 0.8, -sin(a) * w * 1.12), 0.5 * k, 2.4, 1.6 * k, a)
+            part(b.metal, METAL); column(at(0.0, 0.5, 0.0), 0.0 to w * 1.05, 0.5 to w * 1.05, n = 12); box(at(cos(a) * w * 0.9, 0.9, -sin(a) * w * 0.9), 2.4 * k, 4.2, 3.4 * k, a); part(V3(1.0, 0.78, 0.4), glow = 0.9); val front = w * 0.9 + 1.03 * k; box(at(cos(a) * front, 0.8, -sin(a) * front), 0.5 * k, 2.4, 1.6 * k, a)
             if (r.next() < 0.6) { part(skin * 0.9); val x = cos(a + 2) * w * 1.25; val z = sin(a + 2) * w * 1.25; column(at(x, -1.0, z), 0.0 to w * 0.5, 1.6 to w * 0.48, 1.6 + w * 0.3 to 0.1, n = 9) }
             part(b.metal, METAL); tube(at(0.0, 1.0 + w * 0.5, 0.0), at(0.0, 3.4 + w * 0.75, 0.0), 0.14, 0.08, 5); part(b.cloth[0], glow = 0.6); blob(at(0.0, 3.5 + w * 0.75, 0.0), 0.26, 0.26, 0.26, 6, 4)
         }
         Prop.MAST -> { // pulls something useful out of the air
             val h = r.range(8.0, 15.0) * k; part(b.metal, METAL); column(at(0.0, -1.0, 0.0), 0.0 to 1.5 * k, 1.4 to 0.8 * k, h * 0.55 to 0.6 * k, h * 0.56 to 1.0 * k, h * 0.78 to 1.0 * k, h * 0.8 to 0.4 * k, h to 0.25 * k, n = 8)
             part(b.wall2, METAL); for (q in 0 until 3) { val a = q / 3.0 * TAU; for (u in 0..1) box(at(cos(a) * 1.5 * k, h * (0.42 + u * 0.2), sin(a) * 1.5 * k), 1.7 * k, 0.16, 0.7 * k, -a) }
-            part(b.cloth[0], glow = 0.8); box(at(0.0, h * 0.67 - 1, 0.0), 2.1 * k, 0.4, 0.5); part(b.metal); for (q in 0 until 2) tube(at(0.0, h - 1.2, 0.0), at((q * 2 - 1) * 1.4 * k, h + 1.6 * k, 0.3), 0.09, 0.05, 4)
+            part(b.cloth[0], glow = 0.8); box(at(0.0, h * 0.69, 0.0), 2.1 * k, 0.4, 0.44); part(b.metal); for (q in 0 until 2) tube(at(0.0, h - 1.2, 0.0), at((q * 2 - 1) * 1.4 * k, h + 1.6 * k, 0.3), 0.09, 0.05, 4)
         }
         Prop.DISH -> {
             val h = r.range(5.0, 9.0) * k; val w = r.range(3.5, 6.0) * k; val a = r.next() * TAU; val aim = V3(cos(a) * 0.75, 0.66, sin(a) * 0.75).norm(); val x = (aim cross V3.Y).norm(); val y = x cross aim; val c = at(0.0, h, 0.0)
@@ -243,7 +243,7 @@ private fun WorldMesh.box(caps: V3, light: V3) {
 private fun WorldMesh.truck(b: Scenery, q: Int) {
     val body = listOf(V3(0.95, 0.42, 0.3), V3(0.24, 0.62, 0.72), V3(0.98, 0.78, 0.28))[q]
     paint(body, PLAIN, 97); if (q == 1) { tubeAlong(-2.3, 1.1, 0.92, 1.25) } else box(V3(0.0, 1.35, -0.6), 2.0, 1.9, 3.4)
-    paint(b.metal, METAL, 98); box(V3(0.0, 0.32, 0.0), 1.9, 0.34, 4.7); paint(V3.mix(body, V3(1.0, 1.0, 1.0), 0.45), PLAIN, 99); box(V3(0.0, 1.0, 1.72), 1.9, 1.25, 1.15); paint(V3(0.14, 0.2, 0.36), PLAIN, 100); box(V3(0.0, 1.25, 2.27), 1.6, 0.55, 0.12)
+    paint(b.metal, METAL, 98); box(V3(0.0, 0.32, 0.0), 1.9, 0.34, 4.7); paint(V3.mix(body, V3(1.0, 1.0, 1.0), 0.45), PLAIN, 99); box(V3(0.0, 1.0, 1.72), 1.84, 1.25, 1.15); paint(V3(0.14, 0.2, 0.36), PLAIN, 100); box(V3(0.0, 1.25, 2.27), 1.6, 0.55, 0.12)
     paint(V3(1.0, 0.95, 0.6), PLAIN, 101, glow = 1.0); for (s in intArrayOf(-1, 1)) box(V3(s * 0.66, 0.62, 2.32), 0.42, 0.26, 0.1); paint(V3(1.0, 0.25, 0.25), PLAIN, 102, glow = 1.0); for (s in intArrayOf(-1, 1)) box(V3(s * 0.68, 0.62, -2.38), 0.44, 0.3, 0.1)
     paint(V3(0.4, 0.95, 1.0), PLAIN, 103, glow = 1.0); for (z in doubleArrayOf(-1.5, 1.5)) for (s in intArrayOf(-1, 1)) box(V3(s * 0.6, 0.1, z), 0.6, 0.1, 0.9)
 }

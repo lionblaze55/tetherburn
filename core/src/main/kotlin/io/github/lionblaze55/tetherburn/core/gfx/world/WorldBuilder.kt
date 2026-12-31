@@ -344,7 +344,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
     private fun banner(s: Double, number: Int) {
         val mesh = section(s); val f = t.frame(s); val yaw = heading(f); val hw = t.half[t.index(s)].toDouble(); val n = if (walled) number + 1 else number; val h = rng.range(11.5, 13.5); mesh.paint(b.metal, METAL, 60 + ((n * 11) and 63))
         for (side in intArrayOf(-1, 1)) { val p = t.at(s, side * (hw + 2), 0.0); mesh.box(p.up(h / 2 - 1), 1.1, h + 2, 1.1, yaw) }
-        val from = t.at(s, -hw - 2, h); val to = t.at(s, hw + 2, h); val len = (from - to).length; mesh.box(V3.mix(from, to, 0.5), len, 1.1, 1.1, yaw)
+        val from = t.at(s, -hw - 2, 0.0).up(h); val to = t.at(s, hw + 2, 0.0).up(h); val len = (from - to).length; mesh.box(V3.mix(from, to, 0.5), len, 1.1, 1.1, yaw)
         val cloth = b.cloth[n % b.cloth.size]; val x = (to - from).norm(); val w = len / 5 * 0.42
         for (q in 0 until 5) { val p = V3.mix(from, to, (q + 0.5) / 5); mesh.paint(if (q % 2 == 1) b.curb[0] else cloth, PLAIN, 131 + q); mesh.tri(p.mad(x, -w).up(-0.5), p.mad(x, w).up(-0.5), p.up(-3.4)) }
     }
@@ -358,7 +358,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
                 val mesh = section(s)
                 if (abs(bend) > 1.0 / 125) {
                     val side = if (bend > 0) -1 else 1; val p = t.at(s, side * (hw + 2.0), 0.0); val yaw = heading(t.frame(s)) - side * 0.5; val c = cos(yaw); val z = sin(yaw)
-                    mesh.paint(SIGN, PLAIN, 150); mesh.box(p.up(2.1), 3.4, 2.1, 0.3, yaw); mesh.paint(b.ink, PLAIN, 151); mesh.box(p.up(0.6), 0.3, 1.6, 0.3, yaw)
+                    mesh.paint(SIGN, PLAIN, 150); mesh.box(p.up(2.1), 3.4, 2.1, 0.3, yaw); mesh.paint(b.ink, PLAIN, 151); mesh.box(p.up(0.6), 0.3, 1.6, 0.2, yaw)
                     for (o in doubleArrayOf(-0.8, 0.4)) for (v in intArrayOf(-1, 1)) mesh.box(V3(p.x + c * o, p.y + 2.1 + v * 0.36, p.z - z * o), 0.36, 1.0, 0.42, yaw, v * side * 0.75)
                 } else if (n % 2 == 1) {
                     val pair = (s / 34).toInt(); val p = t.at(s, (if (pair % 2 == 1) 1 else -1) * (hw + 0.7), 0.0); val lamps = b.lights.isNotEmpty() || b.gem.isNotEmpty()
@@ -377,7 +377,7 @@ private class WorldBuilder(private val t: Track, detail: Int) {
             mesh.paint(b.curb[0], PLAIN, 202); mesh.column(p.up(5.0), 0.0 to 2.5, 1.4 to 2.45, n = 8); mesh.column(p.up(9.0), 0.0 to 2.3, 1.4 to 2.25, n = 8)
         }
         val from = t.at(s, -hw - 3, 13.0); val to = t.at(s, hw + 3, 13.0); val len = (from - to).length; val c = V3.mix(from, to, 0.5); mesh.paint(b.ink, PLAIN, 203); mesh.box(c, len, 3.6, 1.6, yaw)
-        val x = (to - from).norm(); mesh.paint(V3(1.0, 0.97, 0.9), PLAIN, 204)
+        val x = V3(cos(yaw), 0.0, -sin(yaw)); mesh.paint(V3(1.0, 0.97, 0.9), PLAIN, 204)
         for (q in 0 until 14) for (w in 0 until 2) if ((q + w) % 2 == 0) mesh.box(c.mad(x, ((q + 0.5) / 14 - 0.5) * len * 0.94).up(w * 1.4 - 0.7), len * 0.94 / 14, 1.4, 1.75, yaw)
     }
 
