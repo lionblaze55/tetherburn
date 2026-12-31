@@ -33,9 +33,13 @@ object Lan {
     private const val ASK = "TETHERBURN?"
     private const val TAG = "TETHERBURN|"
 
+    /** How the names of real network cards start, Wi-Fi first, and those of mobile data, virtual machines and tunnels, whose addresses nobody nearby can reach. */
+    private val REAL = listOf("wl", "swlan", "ap", "en", "eth")
+    private val OTHERS = listOf("rmnet", "ccmni", "ppp", "tun", "wg", "docker", "veth", "br-", "virbr", "vmnet", "vboxnet")
     /** This device's address on the local network, or null when not on a network. */
-    fun localAddress(): String? = NetworkInterface.getNetworkInterfaces().toList()
-        .filter { it.isUp && !it.isLoopback }
+    fun localAddress(): String? = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        .filter { i -> i.isUp && !i.isLoopback && OTHERS.none(i.name::startsWith) }
+        .sortedBy { i -> REAL.indexOfFirst(i.name::startsWith).let { if (it < 0) REAL.size else it } }
         .flatMap { it.inetAddresses.toList() }
         .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
 
@@ -159,10 +163,10 @@ object Lan {
             Thread({
                 try {
                     val (h, p) = address.substringBeforeLast(':', address) to (address.substringAfterLast(':', "").toIntOrNull() ?: PORT)
-                    val s = Socket(); s.connect(InetSocketAddress(h, p), 5000)
+                    val s = Socket(); s.connect(InetSocketAddress(h, p), 5000); if (closedByUs) return@Thread s.close()
                     conn = Conn(s, { l -> parse(l)?.let { ev.onMessage(it) } }, { if (!closedByUs) ev.onClose("Disconnected from the LAN room") })
                     ev.onOpen()
-                } catch (e: Exception) { ev.onClose("Could not reach $address") }
+                } catch (e: Exception) { if (!closedByUs) ev.onClose("Could not reach $address") }
             }, "tetherburn-lan-connect").apply { isDaemon = true }.start()
         }
         override fun send(o: JsonObject) { conn?.send(o.toString()) }

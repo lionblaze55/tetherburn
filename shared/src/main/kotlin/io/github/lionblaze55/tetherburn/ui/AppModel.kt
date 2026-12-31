@@ -141,7 +141,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     fun home(vararg then: Screen) { stack.clear(); open(Screen.Title); then.forEach(::open) }
 
     fun begin() {
-        engine.onReady = { phase = Phase.RACING; paused = false }; engine.onFinish = ::finished; engine.onSeen = { data.profile.seen += it; changed() }; engine.onNoTilt = { set(data.settings.copy(steering = Steering.STICK)); say("No tilt sensor readings. Switched to thumb steering.", 3600) }
+        engine.onReady = { if (phase == Phase.LOADING) { phase = Phase.RACING; paused = false } }; engine.onFinish = ::finished; engine.onSeen = { data.profile.seen += it; changed() }; engine.onNoTilt = { set(data.settings.copy(steering = Steering.STICK)); say("No tilt sensor readings. Switched to thumb steering.", 3600) }
         apply(); sound.synth.prepare(); sound.synth.play(null); if (data.profiles.isEmpty()) open(Screen.Create(first = true)) else if (data.current < 0) open(Screen.Characters) else open(Screen.Title); lookForUpdate(false)
     }
 
@@ -153,11 +153,15 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
             quitting -> quitting = false
             screen is Screen.Talk || screen is Screen.Ask -> {}
             screen == Screen.Lobby -> { leaveRoom(); drop() }
+            (screen as? Screen.Done)?.let { moveOn(it.outcome) } == true -> {}
             stack.size <= 1 -> return false
-            else -> { if (screen == Screen.Workshop) preview = null; drop(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
+            else -> { if (screen == Screen.Workshop) preview = null; if (screen == Screen.Rooms) roomError = null; drop(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
         }
         return true
     }
+
+    /** Back from the results still hands out a cup's prizes, and tells what comes after a chapter. False if there is nothing like that. */
+    private fun moveOn(o: Outcome): Boolean { if (o.setup.mode == Mode.CUP && cup?.standings?.over == true) endCup() else if (o.setup.mode == Mode.STORY && o.passed) afterChapter(o.setup.chapter!!) else return false; return true }
 
     /** What the race loop should show behind the screen. */
     fun stage(): Stage? {
@@ -181,11 +185,12 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
 
     // --- racing ---
 
-    private var last: RaceSetup? = null
+    /** The race that is on, or was on last. */
+    var racing: RaceSetup? = null; private set
 
     /** Starts [setup], and comes back to [then] after it. */
     fun race(setup: RaceSetup, vararg then: Screen) {
-        preview = null; last = setup; stack.clear(); stack += Screen.Title; stack += then; val p = data.profile; loading = setup.course.name + if (setup.reverse) " Reverse" else ""; phase = Phase.LOADING; flush()
+        preview = null; racing = setup; stack.clear(); stack += Screen.Title; stack += then; val p = data.profile; loading = setup.course.name + if (setup.reverse) " Reverse" else ""; phase = Phase.LOADING; flush()
         val me = if (setup.entries == null) Entry(p.pilot.name, p.build, p.pilot, ai = false, upkeep = p.upkeep(setup.mode == Mode.CAREER)) else null
         val ghost = if (setup.mode == Mode.TRIAL) p.ghosts[setup.trialRecord] else null; val start = Start(setup, me, room.takeIf { setup.mode == Mode.ROOM }, ghost, p.seen.toSet()); engine.post { load(start) }
     }
@@ -196,21 +201,22 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     /** All four races are done: hands out the prizes. */
     fun endCup() { val c = cup ?: return; val place = c.standings.ranked(c.order.map { it.cupId }).indexOf("me") + 1; c.prize = Payout.cup(data.profile, c.cup, c.choice.difficulty, place); changed(); flush(); home(Screen.Quick, Screen.CupDone); play(Effect.FINISH) }
 
-    fun again() { last?.let { race(it, *stack.drop(1).filter { s -> s !is Screen.Done }.toTypedArray()) } }
+    fun again() { racing?.let { race(it, *stack.drop(1).filter { s -> s !is Screen.Done }.toTypedArray()) } }
 
     fun pause(on: Boolean) {
-        if (phase != Phase.RACING || paused == on) return
+        if (phase != Phase.RACING || paused == on || on && room == null && engine.over) return
         paused = on; if (room == null) { engine.post { paused = on }; if (on) sound.synth.pause() else sound.synth.resume() }; hands.letGo()
     }
     /** The game went to the background, or came back. */
     fun away(gone: Boolean) { if (gone) { hands.letGo(); if (room == null) pause(true); flush(); sound.synth.pause() } else if (!paused || room != null) sound.synth.resume() }
 
     /** Leaves the race for the menus. */
-    fun quitRace() { stopRace(); if (room != null) { leaveRoom(); home(Screen.Rooms) } }
+    fun quitRace() { stopRace(); if (room != null) { leaveRoom(); home(Screen.Rooms) } else if (racing?.mode == Mode.CAREER) { Payout.forfeit(data.profile, racing!!)?.let { say(it, 3600) }; changed(); flush() } }
     private fun stopRace() { engine.post { stop() }; sound.synth.resume(); paused = false; phase = Phase.MENU }
 
     private fun finished(race: Race, path: IntArray) {
-        phase = Phase.MENU; paused = false; val o = Outcome(last!!, race, race.player!!); Payout.settle(data.profile, o, path); changed(); flush()
+        if (phase != Phase.RACING) return   // quit in the same moment
+        phase = Phase.MENU; paused = false; val o = Outcome(racing!!, race, race.player!!); Payout.settle(data.profile, o, path); changed(); flush()
         if (o.setup.mode == Mode.ROOM) { room?.finish(race); return }
         cup?.takeIf { o.setup.mode == Mode.CUP }?.let { it.order = race.order.toList(); it.standings = it.standings.after(race.order.map { r -> r.cupId }) }
         open(Screen.Done(o)); play(Effect.FINISH); val c = o.setup.chapter?.let { Story.CHAPTERS[it] }; if (c != null && !o.passed) c.lost.firstOrNull()?.let { l -> say("${l.who?.let { Story.character(it).name } ?: data.profile.pilot.name}: ${l.text}", 4200) }

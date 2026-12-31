@@ -53,7 +53,7 @@ object Payout {
             Mode.TRIAL -> if (me.finished) { val k = o.setup.trialRecord; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
             Mode.QUICK, Mode.CUP -> {
                 o.lines += BillLine("Prize for ${ordinal(me.place)}", money(purse(QUICK, me.place) * 0.4 * (1 + o.setup.tier * 0.6))); if (me.takedowns > 0) o.lines += BillLine("Takedown bounty x${me.takedowns}", me.takedowns * 40)
-                val stunts = me.nears + me.drifts; if (stunts > 0) o.lines += BillLine("Crowd money for stunts x$stunts", stunts * 4); p.credits += o.lines.sumOf { it.amount }
+                val stunts = me.nears + me.drifts + me.landed; if (stunts > 0) o.lines += BillLine("Crowd money for stunts x$stunts", stunts * 4); p.credits += o.lines.sumOf { it.amount }
             }
             Mode.STORY -> story(p, o)
             Mode.CAREER -> career(p, o)
@@ -82,7 +82,7 @@ object Payout {
     private fun career(p: Profile, o: Outcome) {
         val c = p.career; val me = o.me; val league = LEAGUES[o.setup.league]; val key = key(league, o.setup.fixture); val lines = o.lines
         lines += BillLine("Prize for ${ordinal(me.place)}", money(purse(CAREER, me.place) * league.pay)); if (me.takedowns > 0) lines += BillLine("Takedown bounty x${me.takedowns}", money(me.takedowns * 120 * league.pay))
-        o.setup.wager?.let { bet(p, it, o.race.racers[it.rival], me, lines) }
+        o.setup.wager?.let { w -> val rival = o.race.racers[w.rival]; bet(p, w, rival.name, me.place < rival.place, lines) }
         // wear: harder on engines, and damage taken shows on whatever took it (what is fitted now: the bet may have cost a part)
         val fitted = p.build
         for (s in Slot.entries) {
@@ -90,7 +90,7 @@ object Payout {
             if (s == Slot.ENGINE || s == Slot.PLATING || s == Slot.COCKPIT || s == Slot.RAM) wear += me.damageTaken * 13; if (s == Slot.ENGINE || s == Slot.NOZZLE) wear += me.blowups * 22; if (s == Slot.INJECTOR) wear += min(10, me.tetherburns)
             val left = max(0.0, p.condition(s, id) - wear); p.setCondition(s, id, round(left)); if (left <= 0 && p.lose(s, id)) lines += BillLine("Scrapped: your ${s.part(id).name} was beyond repair")
         }
-        val stunts = me.nears + me.drifts; if (stunts > 0) lines += BillLine("Crowd money for stunts x$stunts", money(stunts * 6 * league.pay))
+        val stunts = me.nears + me.drifts + me.landed; if (stunts > 0) lines += BillLine("Crowd money for stunts x$stunts", money(stunts * 6 * league.pay))
         val pit = money((me.damageTaken * 220 + me.blowups * 380) * (1 + league.tier * 0.5)); if (pit > 0) lines += BillLine("Pit crew and towing", -pit)
         val net = lines.sumOf { it.amount }; p.credits += net; if (me.place == 1 && o.setup.league == 0) c.blacklisted = false
         // the loan office
@@ -104,12 +104,14 @@ object Payout {
         if (me.place <= 3) c.cleared += key; c.medals[key] = min(me.place, c.medals[key] ?: 99)
     }
 
-    private fun bet(p: Profile, w: Wager, rival: Racer, me: Racer, lines: MutableList<BillLine>) {
-        val won = me.place < rival.place
+    /** Leaving a career race early loses the bet on it. Returns what that cost in words, or null if there was no bet. */
+    fun forfeit(p: Profile, s: RaceSetup): String? { val w = s.wager ?: return null; val lines = ArrayList<BillLine>(); bet(p, w, s.grid()[w.rival].name, false, lines); p.credits += lines.sumOf { it.amount }; return lines[0].text }
+
+    private fun bet(p: Profile, w: Wager, rival: String, won: Boolean, lines: MutableList<BillLine>) {
         when (w) {
-            is Wager.Credits -> lines += BillLine((if (won) "Won" else "Lost") + " bet against ${rival.name}", if (won) w.amount else -w.amount)
-            is Wager.Slip -> if (won) { if (p.owned.getValue(w.slot).add(w.theirs)) p.setCondition(w.slot, w.theirs, 70.0); lines += BillLine("Won ${w.slot.part(w.theirs).name} from ${rival.name} in a pink slip bet") }
-                else { val mine = w.slot.part(w.mine).name; lines += BillLine(if (p.lose(w.slot, w.mine)) "Lost your $mine to ${rival.name}" else "Lost the bet, and ${rival.name} wrecked your $mine") }
+            is Wager.Credits -> lines += BillLine((if (won) "Won" else "Lost") + " bet against $rival", if (won) w.amount else -w.amount)
+            is Wager.Slip -> if (won) { if (p.owned.getValue(w.slot).add(w.theirs)) p.setCondition(w.slot, w.theirs, 70.0); lines += BillLine("Won ${w.slot.part(w.theirs).name} from $rival in a pink slip bet") }
+                else { val mine = w.slot.part(w.mine).name; lines += BillLine(if (p.lose(w.slot, w.mine)) "Lost your $mine to $rival" else "Lost the bet, and $rival wrecked your $mine") }
         }
     }
 

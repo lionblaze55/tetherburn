@@ -22,7 +22,7 @@ import io.github.lionblaze55.tetherburn.core.sim.racePoints
 import io.github.lionblaze55.tetherburn.core.util.ordinal
 import io.github.lionblaze55.tetherburn.core.util.raceTime
 
-private val WIDTHS = listOf(0.35f, 2.2f, 1.7f, 1.2f, 0.8f, 0.8f)
+private val WIDTHS = listOf(0.4f, 2f, 1.6f, 1.3f, 1.05f, 0.95f)
 
 /** Rows of text under [titles], with row [mine] lit and each row's left edge in one of [edges]. */
 @Composable
@@ -39,7 +39,7 @@ fun BoxScope.ResultsScreen(app: AppModel, o: Outcome) {
         for ((goal, met) in o.goals) Say("${if (met) "Done" else "Missed"}: $goal", Modifier.padding(vertical = 2.dp), 18, heavy = true, colour = if (met) Look.good else Look.bad)
         if (mode == Mode.TRIAL && me.finished) { val old = o.oldBest; Say(if (!o.bestRun) "Your best run is still ${raceTime(old)}" else if (old != null) "New best run, ${"%.2f".format(java.util.Locale.US, old - me.finishTime)} s faster" else "First run saved. Race its ghost next time", Modifier.padding(bottom = 8.dp), 20, heavy = true, colour = Look.good) }
         Chips { for ((n, what) in listOf("${me.nears}" to "near misses", "x${me.maxChain}" to "best chain", "${me.timed} of ${me.drifts}" to "drifts timed", "${me.landed}" to "tricks", "${me.tetherburns}" to "Tetherburns", "%.1f s".format(java.util.Locale.US, me.airTotal) to "of air")) Column(Modifier.inked(Look.panel2, 9.dp, 2.5.dp).padding(horizontal = 13.dp, vertical = 6.dp)) { Say(n, size = 21, heavy = true, line = 1.1); Say(what, size = 15, colour = Look.muted, line = 1.1) } }
-        if (o.bestLap) Say("New best lap", heavy = true, colour = Look.good)
+        if (o.bestLap) Say("New best lap", Modifier.padding(horizontal = 4.dp, vertical = 2.dp), heavy = true, colour = Look.good)
         for (l in o.lines) Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { Say(l.text, Modifier.weight(1f), 16.5); if (l.amount != 0) Say("${if (l.amount > 0) "+" else ""}${grouped(l.amount)} cr", size = 16.5, heavy = true, colour = if (l.amount > 0) Look.good else Look.bad, align = TextAlign.End) }
         if (mode == Mode.CAREER && p.career.debt > 0) Warning("Debt: ${credits(p.career.debt)}")
         if (cup != null) { Say(o.setup.goal, Modifier.padding(top = 4.dp, bottom = 6.dp), 19, heavy = true, colour = Look.yellow); Table(listOf("", "Pilot", "Time", "Points", "Total"), o.race.order.mapIndexed { i, x -> listOf("${i + 1}", x.name, if (x.finished) raceTime(x.finishTime) else "Racing", "+${racePoints(i + 1)}", "${cup.standings.points[x.cupId]}") }, o.race.order.indexOf(me)) }
@@ -50,7 +50,7 @@ fun BoxScope.ResultsScreen(app: AppModel, o: Outcome) {
         Buttons {
             val m = Modifier.weight(1f).padding(top = 10.dp); val workshop = @Composable { Btn("Workshop", m) { app.home(Screen.Workshop) } }
             when {
-                cup != null -> { if (cup.standings.over) HotBtn("See who won the cup", m) { app.endCup() } else HotBtn("Next: ${cup.cup.courses[cup.standings.round].name}", m) { app.nextInCup() }; Btn("Leave the cup", m) { app.home(Screen.Quick) } }
+                cup != null -> { if (cup.standings.over) HotBtn("See who won the cup", m) { app.endCup() } else { HotBtn("Next: ${cup.cup.courses[cup.standings.round].name}", m) { app.nextInCup() }; Btn("Leave the cup", m) { app.home(Screen.Quick) } } }
                 mode == Mode.STORY && o.passed -> HotBtn("Continue the story", m) { app.afterChapter(o.setup.chapter!!) }
                 mode == Mode.STORY -> { HotBtn("Try again", m) { app.again() }; workshop(); Btn("Chapters", m) { app.home(Screen.StoryMap) } }
                 mode == Mode.CAREER -> { HotBtn("Career", m) { app.home(Screen.Career) }; workshop(); Btn("Menu", m) { app.home() } }

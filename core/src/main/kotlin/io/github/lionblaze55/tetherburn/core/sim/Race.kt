@@ -404,6 +404,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (gap != null) s = r.s + track.ahead(gap.to + 8, track.wrap(r.s))
         val q = track.island(s); r.s = s; r.d = if (q != null) q.c - q.side * (track.islandWidth(q, s) + 7) else track.lineAt(s) * 0.3
         r.yaw = 0.0; r.drive = 0.0; r.v = r.stats.top * speed * (0.55 + 0.3 * behind(r)); r.hp = 0.6; r.kick = 0.5; r.drift = 0.0; r.shield = 1.6; r.air = 0.0; r.vy = 0.0; r.fly = 0.0
+        // a guest's own pod was never wrecked here, only told to wait, so whatever it was in the middle of ends now
+        if (rules.finesse) { r.charge = 0.0; r.tier = 0; r.trick = 0.0; r.tricks = 0; r.crisp = false; r.sling = 0.0; r.boosting = false; r.tetherburn = 0.0; r.chain = 0; r.pad = 0.0; r.kickBy = 0.2 }
         r.y = track.heightAt(r.s, r.d) + 2; tell(Event.RESPAWN, r)
     }
 

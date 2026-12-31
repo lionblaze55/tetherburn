@@ -42,12 +42,15 @@ import io.github.lionblaze55.tetherburn.core.sim.winningTeam
 import io.github.lionblaze55.tetherburn.core.util.raceTime
 import io.github.lionblaze55.tetherburn.net.Lan
 import io.github.lionblaze55.tetherburn.net.RoomCode
+import io.github.lionblaze55.tetherburn.platform.clock
 import io.github.lionblaze55.tetherburn.session.Room
+import kotlinx.coroutines.delay
 
 @Composable
 fun BoxScope.RoomsScreen(app: AppModel) = Sheet("Multiplayer", { app.roomError = null; app.back() }, credits(app.profile.credits)) {
-    var code by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }; val found = remember { mutableStateListOf<Lan.Found>() }
-    DisposableEffect(Unit) { val stop = Lan.discover(app.platform, 10 * 60_000L) { f -> app.platform.post { if (found.none { it.host == f.host && it.port == f.port }) found += f else found[found.indexOfFirst { it.host == f.host && it.port == f.port }] = f } }; onDispose { stop() } }
+    var code by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }; val found = remember { mutableStateListOf<Lan.Found>() }; val heard = remember { HashMap<String, Double>() }
+    DisposableEffect(Unit) { val stop = Lan.discover(app.platform, 10 * 60_000L) { f -> app.platform.post { heard[f.host + f.port] = clock(); if (found.none { it.host == f.host && it.port == f.port }) found += f else found[found.indexOfFirst { it.host == f.host && it.port == f.port }] = f } }; onDispose { stop() } }
+    LaunchedEffect(Unit) { while (true) { delay(1000); found.removeAll { clock() - heard.getValue(it.host + it.port) > 5 } } }   // rooms that have closed
     fun join() { val c = RoomCode.clean(code); if (c.length < 5) app.say("Room codes are 5 letters and numbers") else { app.play(Effect.OK); app.join(true, c) } }
     fun joinLan(a: String) { if (a.isBlank()) app.say("Type the address the host's screen shows") else { app.play(Effect.OK); app.join(false, a.trim()) } }
     app.roomError?.let { Warning(it) }

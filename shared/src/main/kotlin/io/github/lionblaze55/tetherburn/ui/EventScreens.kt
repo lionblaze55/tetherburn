@@ -83,12 +83,12 @@ fun BoxScope.TalkScreen(app: AppModel, s: Screen.Talk) {
         Column(
             Modifier.align(Alignment.BottomCenter).padding(horizontal = 40.dp, vertical = 18.dp).fillMaxWidth().tip(14.dp, 22.dp, 1.dp, Look.ink)
                 .inked(Look.cream, 18.dp, 4.dp, 6.dp).tip(9.dp, 13.dp, 5.dp, Look.cream)
-                .focusOutline(src, 18.dp).clickable(src, null) { play(Effect.TICK); if (++i >= s.lines.size) s.then() }.defaultMinSize(minHeight = 104.dp).padding(start = 24.dp, end = 24.dp, top = 13.dp, bottom = 12.dp),
+                .focusOutline(src, 18.dp).clickable(src, null) { play(Effect.TICK); if (i < s.lines.size && ++i == s.lines.size) s.then() }.defaultMinSize(minHeight = 104.dp).padding(start = 24.dp, end = 24.dp, top = 13.dp, bottom = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) { Say(who?.name ?: app.profile.pilot.name, size = 21, heavy = true, colour = Look.ink); Say(who?.role ?: "You", size = 15, colour = Look.aside) }
             Say(line.text, size = 20, colour = Look.ink, line = 1.25); Say("Tap to continue", Modifier.align(Alignment.End), 13.5, colour = Look.aside)
         }
-        Btn("Skip", Modifier.align(Alignment.TopEnd).padding(14.dp), Look.cream, drop = 0.dp) { i = s.lines.size; s.then() }
+        Btn("Skip", Modifier.align(Alignment.TopEnd).padding(14.dp), Look.cream, drop = 0.dp) { if (i < s.lines.size) { i = s.lines.size; s.then() } }
     }
 }
 
@@ -130,14 +130,14 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
     val slots = Slot.entries.filter { place(it) in 1 until it.parts.size - 1 }; val slot = staked?.takeIf { it in slots } ?: slots.firstOrNull(); fun theirs(q: Slot) = q.parts.let { l -> val i = place(q); l[(i + if (i < l.size - 2) 2 else 1).coerceAtMost(l.size - 1)] }
     val worn = Slot.entries.filter { p.condition(it, b[it]) < 45 }.map { b.part(it).name }
     fun go() {
-        val w = if (bet == Bet.CREDITS && amount in 1..p.credits) Wager.Credits(grid.size - 1, amount) else if (bet == Bet.SLIP && slot != null) Wager.Slip(grid.size - 1, slot, b[slot], theirs(slot).id) else null; val ready = setup(w, if (w != null) "Beat $rival to win your bet" else "")
+        val w = if (bet == Bet.CREDITS && amount in 1..spare) Wager.Credits(grid.size - 1, amount) else if (bet == Bet.SLIP && slot != null) Wager.Slip(grid.size - 1, slot, b[slot], theirs(slot).id) else null; val ready = setup(w, if (w != null) "Beat $rival to win your bet" else "")
         if (p.credits >= fee) p.credits -= fee else { p.career.debt += fee - p.credits; p.credits = 0 }; app.changed(); app.race(ready, Screen.Career, s)
     }
     Sheet(course.name + if (r.reverse) " Reverse" else "", { app.back() }, credits(p.credits)) {
         Blurb("${league.name}. ${if (ko) "Knockout: last place is eliminated each time the clock runs out." else "${listOf(2, 3, 3, 4)[s.league]} laps against 7 rivals."} Entry fee ${credits(fee)}. The winner takes ${credits(prize(s.league))}.")
         if (worn.isNotEmpty()) Warning("Worn out: ${worn.joinToString(", ")}. Worn parts lose performance and can be scrapped. Service them in the Workshop.")
         Head("Side bet against $rival"); Blurb("$rival is the strongest racer in this field. You win the bet if you finish ahead of them.")
-        Chips { Chip("No bet", bet == Bet.NONE) { bet = Bet.NONE }; Chip("Bet credits", bet == Bet.CREDITS) { bet = Bet.CREDITS }; Chip("Pink slip", bet == Bet.SLIP, slots.isNotEmpty()) { bet = Bet.SLIP } }
+        Chips { Chip("No bet", bet == Bet.NONE) { bet = Bet.NONE }; Chip("Bet credits", bet == Bet.CREDITS, spare > 0) { bet = Bet.CREDITS; amount = amount.coerceAtMost(spare) }; Chip("Pink slip", bet == Bet.SLIP, slots.isNotEmpty()) { bet = Bet.SLIP } }
         if (bet == Bet.CREDITS) Chips { for (v in listOf(250, 1000, 3000, spare).distinct().filter { it in 1..spare }) Chip(if (v == spare) "Everything (${credits(v)})" else credits(v), amount == v) { amount = v } }
         if (bet == Bet.SLIP) { Blurb("Stake one fitted part. Win and you take $rival's better one. Lose and yours is gone for good."); Chips { for (q in slots) Chip(q.label, slot == q, note = "${b.part(q).name} for ${theirs(q).name}") { staked = q } } }
         Buttons { HotBtn(if (spare >= 0) "Pay ${credits(fee)} and race" else "Borrow ${credits(fee - p.credits)} and race", Modifier.weight(1f)) { go() } }

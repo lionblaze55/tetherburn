@@ -14,9 +14,9 @@ import kotlin.math.min
 
 /** An item. [first] and [last] are how likely a box is to hold it for whoever is in first and last place; below 0 is never. */
 enum class Power(val label: String, internal val first: Double, internal val last: Double) {
-    /** Fills half the Burn bar. */ CELL("Burn cell", 10.0, 25.0), /** Fills all of it, so it is a Tetherburn waiting to happen. */ OVERCHARGE("Overcharge", -20.0, 40.0),
-    /** Mends some hull and shields for a moment. */ PATCH("Patch kit", 45.0, 5.0),
-    /** Dropped behind for someone to hit. */ MINE("Mine", 45.0, 10.0),
+    /** Fills half the Burn bar. */ CELL("Burn cell", 25.0, 25.0), /** Fills all of it, so it is a Tetherburn waiting to happen. */ OVERCHARGE("Overcharge", -20.0, 40.0),
+    /** Mends some hull and shields for a moment. */ PATCH("Patch kit", 35.0, 10.0),
+    /** Dropped behind for someone to hit. */ MINE("Mine", 40.0, 10.0),
     /** Hooks the pod in front: it is held back, and you are pulled along and flung past it. */ HARPOON("Harpoon", 0.0, 30.0),
 }
 
@@ -36,13 +36,14 @@ class Powers(private val race: Race, private val random: () -> Double) {
     fun open(r: Racer, box: Box) {
         race.tell(Event.BOX, r, item = box); if (r.power != null) { race.gain(r, 0.05); return }
         if (race.rules.remote) return
-        r.power = if (box.gold) Power.CELL else roll(r); r.aiHold = 0.0; r.aiUseAt = 0.6 + random() * 2.5
+        r.power = if (box.gold) Power.CELL else roll(r); r.lastPower = r.power; r.aiHold = 0.0; r.aiUseAt = 0.6 + random() * 2.5
     }
 
+    /** Never the item [r] had last, and seldom a patch kit while there is nothing to patch. */
     private fun roll(r: Racer): Power {
         val back = (r.place - 1.0) / max(1, race.racers.count { !it.out && !it.gone } - 1)
-        fun odds(p: Power) = max(0.0, lerp(p.first, p.last, min(1.0, back)))
-        var x = random() * Power.entries.sumOf(::odds); return Power.entries.firstOrNull { x -= odds(it); x < 0 } ?: Power.PATCH
+        fun odds(p: Power) = if (p == r.lastPower) 0.0 else max(0.0, lerp(p.first, p.last, min(1.0, back))) * (if (p == Power.PATCH && r.hp > HEALTHY) 0.4 else 1.0)
+        var x = random() * Power.entries.sumOf(::odds); return Power.entries.firstOrNull { x -= odds(it); x < 0 } ?: Power.CELL
     }
 
     /** One step for [r]: using what it holds, the pull of a harpoon, and mines. The host does all this in a room. */
@@ -130,5 +131,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
         private const val BEHIND = 9.0
         const val MINE_SIZE = 1.5
         private const val MOST_MINES = 16
+        /** A hull with more than this left has little to patch. */
+        private const val HEALTHY = 0.8
     }
 }

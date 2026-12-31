@@ -59,6 +59,15 @@ class ItemsTest {
         assertTrue(seen.take(6).all { it }); assertTrue(seen.drop(12).none { it })
     }
 
+    /** Somebody out in front for a whole race gets a mix, never the same thing twice running, and few patch kits with nothing to patch. */
+    @Test fun boxesGiveAMix() {
+        fun draws(place: Int, hp: Double): List<Power> { val race = duel(30.0); val r = race.racers[2 - place]; return List(3000) { r.place = place; r.hp = hp; r.power = null; race.powers!!.open(r, race.track.boxes.first { !it.gold }); r.power!! } }
+        for (place in 1..2) for (hp in listOf(0.4, 1.0)) {
+            val got = draws(place, hp); val share = Power.entries.associateWith { p -> got.count { it == p } * 100 / got.size }; println("place $place, hull $hp: $share")
+            assertTrue(got.zipWithNext().none { (a, b) -> a == b }); assertTrue(share.values.max() <= 50); assertTrue(share.values.count { it >= 10 } >= 3); if (hp == 1.0) assertTrue(share.getValue(Power.PATCH) <= 25)
+        }
+    }
+
     @Test fun aMineHurtsOnceAndNotTooMuch() {
         val race = duel(30.0); val (back, front) = race.racers; front.power = Power.MINE; race.press(front); assertEquals(1, race.powers!!.mines.size)
         repeat(40) { race.step() }; assertTrue(back.hp in 0.6..0.8); assertTrue(back.v in 20.0..60.0); assertTrue(race.powers!!.mines.isEmpty()); assertTrue(Event.MINED in heard)

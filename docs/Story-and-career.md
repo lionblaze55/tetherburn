@@ -24,7 +24,7 @@ This is the mode where things can go wrong:
 - **Wear.** Fitted parts wear out, engines quickest, and worn parts perform worse. Service them in the
   Workshop. A part that reaches nothing is scrapped.
 - **Bets.** Bet credits that you'll beat the strongest rival, or go for a pink slip: one of your parts
-  against a better one of theirs.
+  against a better one of theirs. Quitting the race loses the bet.
 - **Debt.** If you can't pay, the loan office does, at 12% a race. After four races in debt, or too far
   into it, they start taking parts, and if that isn't enough you're blacklisted from the Crown League
   until you win a Dust League race.

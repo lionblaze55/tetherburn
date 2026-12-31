@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.6.1
+
+- **Items are a proper mix now.** Out in front, almost half of what you got was patch kits, and a short race could
+  give you nothing else. You never get the same item twice in a row any more, the leader gets more Burn cells, and
+  patch kits are rare unless your hull needs one.
+- Leaving a career race early now loses the bet on it, and career races can't be restarted. Before, quitting or
+  restarting got you out of a bet you were losing. The pause menu says so.
+- Pressing Back on the last results of a cup no longer throws away the trophy and the prize money. After a story
+  chapter it no longer skips what comes next.
+- You can't bet more than you have left after the entry fee.
+- Tricks count toward crowd money, like near misses and drifts.
+- Rooms: the address shown for a Wi-Fi room is the Wi-Fi one, not a mobile data or virtual machine address. Rooms
+  that have closed disappear from the list. A second cup in the same room no longer says "race 5 of 4". A guest
+  who wrecks in the middle of a trick or drift no longer gets a leftover kick, and a host closing the room while
+  you load no longer leaves you on a frozen race.
+- Ghosts of very long time trials are kept after closing the game.
+- The last column of the results fits on a phone.
+
 ## 5.6.0
 
 - **Driving well pays a lot more.** The gap between an average driver and a really good one is about four times

@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.platform.Release
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,10 +86,10 @@ private fun Loading(course: String) = Box(Modifier.fillMaxSize().background(Look
 
 @Composable
 private fun PauseMenu(app: AppModel) {
-    val room = app.room != null; val wide = Modifier.fillMaxWidth()
+    val room = app.room != null; val career = app.racing?.mode == Mode.CAREER; val wide = Modifier.fillMaxWidth()
     Dialog(if (room) "Race menu" else "Paused") {
-        if (room) Blurb("The race keeps going while this menu is open.", align = TextAlign.Center)
-        HotBtn("Keep racing", wide, sound = null) { app.pause(false) }; if (!room) Btn("Restart race", wide, Look.cream) { app.again() }; Btn(if (room) "Leave the race" else "Quit to menu", wide) { app.quitRace() }
+        val note = if (room) "The race keeps going while this menu is open." else if (career) "Quitting loses your entry fee" + (if (app.racing?.wager != null) " and your bet." else ".") else null; if (note != null) Say(note, wide, colour = Look.muted, line = 1.3, align = TextAlign.Center)
+        HotBtn("Keep racing", wide, sound = null) { app.pause(false) }; if (!room && !career) Btn("Restart race", wide, Look.cream) { app.again() }; Btn(if (room) "Leave the race" else "Quit to menu", wide) { app.quitRace() }
     }
 }
 

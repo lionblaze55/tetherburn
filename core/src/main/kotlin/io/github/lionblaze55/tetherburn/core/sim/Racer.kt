@@ -103,6 +103,8 @@ class Racer(
 
     // --- items, in races that have them ---
     @JvmField var power: Power? = null
+    /** The last one a box gave it. */
+    internal var lastPower: Power? = null
     /** Who this racer has harpooned, for how many more seconds, and how much they have pulled at it. */
     @JvmField var hook: Racer? = null
     @JvmField var hookT = 0.0

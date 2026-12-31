@@ -7,6 +7,7 @@ package io.github.lionblaze55.tetherburn.core
 import io.github.lionblaze55.tetherburn.core.data.Course
 import io.github.lionblaze55.tetherburn.core.data.LEAGUES
 import io.github.lionblaze55.tetherburn.core.data.Paint
+import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Story
 import io.github.lionblaze55.tetherburn.core.race.Mode
@@ -62,6 +63,11 @@ class CareerTest {
             // the names in the list of what was won and lost, and every amount
             assertEquals("bill $n", o["lines"].list.map { "${it.list[0].text!!.removeSuffix(" this season")} ${it.list[1].int}" }, out.lines.map { "${it.text} ${it.amount}" }); assertEquals("character $n", state(profile(o["after"])), state(p))
         }
+    }
+
+    @Test fun leavingEarlyLosesTheBet() {
+        val p = Profile(Pilot(name = "Test")); p.credits = 900; val bet = RaceSetup(Mode.CAREER, Course.ALL[0], wager = Wager.Credits(6, 250))
+        assertEquals("Lost bet against ${bet.grid()[6].name}", Payout.forfeit(p, bet)); assertEquals(650, p.credits); assertEquals(null, Payout.forfeit(p, RaceSetup(Mode.CAREER, Course.ALL[0]))); assertEquals(650, p.credits)
     }
 
     @Test fun theSameRacersTurnUp() {

@@ -97,7 +97,9 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
             view.update(0.016)
         }
     }
-    private var running: Running? = null
+    @Volatile private var running: Running? = null
+    /** The race has been won and lost, and the results are on their way. */
+    val over get() = running?.race?.over == true
     private var loading: Start? = null; private var loadIn = 0
     var paused = false
     /** The game drives the player's pod too, for tests and pictures (pc/.../Script.kt). */

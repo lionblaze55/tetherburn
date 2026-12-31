@@ -77,9 +77,11 @@ object SaveJson {
         o["story"].obj?.let { s -> p.story.chapter = (s["ch"].int ?: 0).coerceIn(0, 12); p.story.done += truthy(s["done"]).mapNotNull { it.toIntOrNull() }; p.story.choice = s["choice"].text; p.story.order = s["choice2"].text; p.story.ending = s["ended"].text }
         o["trophies"].obj.orEmpty().forEach { (k, v) -> v.int?.let { p.trophies[k] = it.coerceIn(1, 3) } }
         o["best"].obj.orEmpty().forEach { (k, v) -> v.num?.let { p.bestLaps[k] = it } }; p.seen += o["seen"].obj.orEmpty().keys
-        o["ghosts"].obj.orEmpty().forEach { (k, g) -> val t = g.obj?.get("t").num; val d = g.obj?.get("d").list.mapNotNull { it.int }; if (t != null && d.size in 8 until 9000) p.ghosts[k] = Ghost(t, d.toIntArray()) }
+        o["ghosts"].obj.orEmpty().forEach { (k, g) -> val t = g.obj?.get("t").num; val d = g.obj?.get("d").list.mapNotNull { it.int }; if (t != null && d.size in 8..LONGEST_GHOST) p.ghosts[k] = Ghost(t, d.toIntArray()) }
         return p
     }
+    /** Numbers in the path of a run of about 25 minutes. Seven slow laps of the longest course take a third of that. */
+    private const val LONGEST_GHOST = 30_000
     /** The keys of an object whose values are true, or 1. */
     private fun truthy(e: JsonElement?) = e.obj.orEmpty().filterValues { it.flag == true || it.int == 1 }.keys
 }
