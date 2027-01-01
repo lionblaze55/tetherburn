@@ -44,6 +44,7 @@ on that release or newer.
 - **ItemsTest** checks where item boxes stand, what each item does and what it's worth in seconds, and runs
   the same races with items off and on to see that the best driver wins about as often. After changing an
   item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
+- **RoughTest** counts how often rivals hit an ordinary driver. Run it after changing how rivals drive or what a ram does.
 - **SpeedTest** races every course at each speed and checks that everyone gets round.
 - **SchoolTest** puts a good pupil and a clumsy one through every lesson in flight school, and checks that each step can
   be shown and that doing nothing is safe. Run it after changing a lesson or how the game drives.

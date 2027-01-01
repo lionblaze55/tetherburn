@@ -28,7 +28,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
     val mines = ArrayList<Mine>()
 
     /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
-    fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
+    fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && !(r.ai && it.shaken > 0) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
     private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && r.shield <= 0 && r.tetherburn <= 0
     private fun playing(r: Racer) = r.respawn <= 0 && !r.finished && !r.out && !r.gone
 

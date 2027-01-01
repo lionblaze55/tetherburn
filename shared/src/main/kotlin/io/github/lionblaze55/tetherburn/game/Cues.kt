@@ -88,7 +88,7 @@ class Cues(
             Event.SCRAPE -> if (Math.random() < 0.25) synth.play(Effect.SCRAPE, 0.0, pan)
             Event.HIT -> { synth.play(Effect.HIT, 0.0, pan); jolt(1.2, 1.0, 90); pop("Crack!", loud = true) }
             Event.SMASH -> { synth.play(Effect.SMASH, 0.0, pan); jolt(0.5, 0.0, 30); pop("Smash!", dx = side * -7.0, loud = true) }
-            Event.BUMP -> { synth.play(Effect.BUMP); jolt(0.35, 0.0, 20) }
+            Event.BUMP -> { synth.play(Effect.BUMP); jolt(0.2, 0.0, 12) }
             Event.RAM -> { val way = if (other!!.d > r.d) 1 else -1; synth.play(Effect.RAM, 0.0, way * 0.5); jolt(0.8, 0.0, 60); pop("Bam!", dx = way * 9.0, loud = true) }
             Event.BLOWUP -> { synth.play(Effect.BLOW); jolt(1.5, 1.0, 240); pop("Boom!", loud = true) }
             Event.RESPAWN -> synth.play(Effect.PAD)

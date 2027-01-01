@@ -137,6 +137,8 @@ class Racer(
     /** Seconds spent in the air, over every landing. */
     @JvmField var airTotal = 0.0
 
+    /** Seconds until a rival can hurt this racer again, after one has. */
+    internal var shaken = 0.0
     internal var attacker: Racer? = null
     internal var attackedAt = -9.0
     internal var passed: Racer? = null
@@ -153,6 +155,10 @@ class Racer(
 
     // --- how the driver of an [ai] racer is feeling ---
     internal var aiTimer = 0.0
+    /** Who it is out to ram, for how many more seconds, and how long until it goes after anyone again. */
+    internal var prey: Racer? = null
+    internal var huntT = 0.0
+    internal var calm = 0.0
     internal var aiOffset = 0.0
     internal var aiError = 0.0
     internal var aiSpeed = 1.0

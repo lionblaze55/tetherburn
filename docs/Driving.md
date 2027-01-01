@@ -61,7 +61,8 @@ Swerve hard into someone and it's a ram: they take damage, lose speed and get th
 much depends on how fast you close in sideways, how heavy the two pods are, and your ram parts. If they
 blow up within a few seconds of your last hit, that's a takedown.
 
-Some rivals will try this on you.
+Some rivals will try this on you, a few seconds at a time and never two at once. The rest steer round you. After
+a hit, rivals can't hurt you again for five seconds, or about half that for the villains in the story.
 
 ## Coming back from behind
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.7.1
+
+- **Rivals look where they're going.** They steered round rocks but not round you, so you were hit from all sides. Now they
+  go round other pods, give you extra room, and don't set off a Tetherburn right behind you.
+- Only rivals with a mean streak try to ram you, one at a time and for a few seconds, and then leave you alone for a while.
+- After a rival hits you, rivals can't hurt you again for five seconds. Being hit by one in a Tetherburn takes off about half as
+  much hull as before.
+- In the story, the ones who are out to get you still are.
+- Bumping into someone shakes the screen less.
+
 ## 5.7.0
 
 - **Flight school.** Seven short lessons that teach you to steer, drift, use Burn, do tricks, fight rivals and use items, and
