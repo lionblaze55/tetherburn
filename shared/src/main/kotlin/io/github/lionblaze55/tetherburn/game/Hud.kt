@@ -68,7 +68,7 @@ fun hudOf(setup: RaceSetup, race: Race, map: TrackMap, school: School? = null): 
         hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, snap = p.tetherburn > 0 && p.tetherburn < Race.SNAP + 0.1, tier = if (p.drift != 0.0) p.tier else 0, trick = p.air > 0.05 && race.go && race.airLeft(p) > Race.TRICK * 0.8,
         clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map.takeIf { !practice },
         dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.team?.colour ?: it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14 && school == null,
-        items = race.powers != null && !p.finished, item = p.power, itemReady = when (p.power) { null -> false; Power.HARPOON -> race.powers?.target(p) != null; Power.CELL, Power.OVERCHARGE -> p.tetherburn <= 0; else -> true },
+        items = race.powers != null && !p.finished, item = p.power, itemReady = race.powers?.ready(p) == true,
         teams = if (p.team == null) emptyList() else teamPoints(race.order.map { it.team }).toList().sortedByDescending { it.first == p.team },
         coach = school?.takeIf { !it.done && (practice || it.index == 0) }?.let(::coachOf), controls = setup.lesson?.controls ?: Control.entries.toSet(),
     )

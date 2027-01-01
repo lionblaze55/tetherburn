@@ -117,7 +117,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
 
     private fun begin(s: Start, r: Renderer) {
         val setup = s.setup; val track = Track(setup.course, setup.reverse); r.loadWorld(track, settings.quality)
-        val racers = setup.entries?.map { it.racer(it.netId == s.room?.myId) } ?: (setup.grid().map { it.racer() } + s.me!!.racer(local = true))
+        val racers = setup.entries?.map { it.racer(it.netId == s.room?.myId) } ?: (setup.grid().map { it.racer(even = setup.even) } + s.me!!.racer(local = true, even = setup.even))
         val rules = setup.rules(listOf(0.15, 0.5, 0.8)[settings.assist], remote = s.room?.hosting == false)
         val run = Running(s, Race(track, racers, rules)); running = run; run.show(r)
         paused = false; sharpness = settings.sharpness; frames = 0; framesT = 0.0; hud = hudOf(setup, run.race, run.map); hands.letGo()

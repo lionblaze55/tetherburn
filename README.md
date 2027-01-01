@@ -18,7 +18,9 @@ engines, around 24 courses full of loops, mass drivers, lava, traffic and other 
 - **Wreck your rivals.** Swerve into them hard enough and they come apart. They'll try the same.
 - **24 courses in six cups**, from a frontier arena to a road through space, each with tricks of its own. Race
   them forwards or in reverse, as cups, single races, knockouts or time trials against your own ghost.
-- **Items**, if you want them: harpoons, mines, patch kits and Burn, in quick races and rooms.
+- **Items:** harpoons, mines, seekers, ion pulses, patch kits and Burn, in quick races and rooms. Turn them off if you'd rather
+  not.
+- **Even pods**, so that quick races and rooms come down to driving.
 - **A story** in twelve chapters, with a choice that changes how it ends.
 - **A career you can lose:** entry fees, repairs, worn parts, bets, pink slips and a loan office that takes
   your engines.

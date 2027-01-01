@@ -124,7 +124,7 @@ private fun RulesView(room: Room) {
         if (!r.cup) Pick(course, shown.courses.map { it to it.name }, host) { room.set(r.copy(course = it.id, laps = it.laps)) }
     }
     FoldPick(folds, "Speed", r.speed, Speed.entries.map { it to it.label }, host) { room.set(r.copy(speed = it)) }; if (!r.cup) FoldPick(folds, "Laps", r.laps, listOf(1 to "1", 2 to "2", 3 to "3", 5 to "5"), host) { room.set(r.copy(laps = it)) }
-    Switch("Wrecking", r.fights, enabled = host) { room.set(r.copy(fights = it)) }; Switch("Items", r.items, enabled = host) { room.set(r.copy(items = it)) }; Switch("Reverse", r.reverse, enabled = host) { room.set(r.copy(reverse = it)) }; Switch("Stock parts only", r.stock, enabled = host) { room.set(r.copy(stock = it)) }
+    Switch("Wrecking", r.fights, enabled = host) { room.set(r.copy(fights = it)) }; Switch("Items", r.items, enabled = host) { room.set(r.copy(items = it)) }; Switch("Reverse", r.reverse, enabled = host) { room.set(r.copy(reverse = it)) }; Switch("Even pods", r.even, enabled = host) { room.set(r.copy(even = it)) }
 }
 
 @Composable

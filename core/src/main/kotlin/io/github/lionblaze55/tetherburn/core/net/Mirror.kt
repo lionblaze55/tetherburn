@@ -18,6 +18,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.STEP
+import io.github.lionblaze55.tetherburn.core.sim.Seeker
 import io.github.lionblaze55.tetherburn.core.util.clamp
 import io.github.lionblaze55.tetherburn.core.util.lerp
 import io.github.lionblaze55.tetherburn.core.util.sgn
@@ -45,12 +46,13 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         val rows = o["r"].list.map { r -> r.list.map { it.num ?: 0.0 }.toDoubleArray() }; if (rows.size != race.racers.size || rows.any { it.size < ROW }) return
         shots += Shot(o["t"].num ?: return, now, rows); if (shots.size > 30) shots.removeAt(0); o["e"].list.forEach(::replay)
         race.powers?.mines?.let { l -> l.clear(); o["m"].list.forEach { m -> l += Mine(m.list.getOrNull(0).num ?: 0.0, m.list.getOrNull(1).num ?: 0.0, null, race.t) } }
+        race.powers?.let { p -> val k = o["k"].list; p.seeker = race.racers.getOrNull(k.getOrNull(2).int ?: -1)?.let { prey -> Seeker(k[0].num ?: 0.0, k[1].num ?: 0.0, prey, null).apply { over = k.getOrNull(3).num ?: 0.0 } } }
     }
 
     private fun replay(o: JsonElement) {
         val l = o.list; val e = Event.entries.firstOrNull { it.name == l.getOrNull(0).text } ?: return; val r = race.racers.getOrNull(l.getOrNull(1).int ?: -1); if (r === me && e in MINE) return
         if (e == Event.SMASH) (race.track.items.getOrNull(l.getOrNull(3).int ?: -1) as? Obstacle)?.let(race::smash)
-        val x = l.getOrNull(4).num ?: 0.0; if (r === me) race.powers?.let { p -> if (e == Event.USE) p.feel(r, Power.entries[x.toInt()]) else if (e == Event.MINED && x > 0) p.jolt(r) }
+        val x = l.getOrNull(4).num ?: 0.0; if (r === me) race.powers?.let { p -> if (e == Event.USE) p.feel(r, Power.entries[x.toInt()]) else if (e == Event.MINED && x > 0) p.jolt(r) else if (e == Event.STRUCK && x > 0) p.struck(r) else if (e == Event.STALLED) p.stall(r, x) }
         listener.on(e, r, race.racers.getOrNull(l.getOrNull(2).int ?: -1), race.track.items.getOrNull(l.getOrNull(3).int ?: -1), x)
     }
 
@@ -60,7 +62,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         val late = now - last.at + trip / 2; val before = race.go; race.t = last.t + late; race.go = race.t >= 0; if (race.go && !before) listener.on(Event.GO, null, null, null, 0.0)
         val then = now - BEHIND; val i = shots.indexOfLast { it.at <= then }.coerceAtLeast(0); val a = shots[i]; val b = shots.getOrElse(i + 1) { a }; val k = if (a === b) 0.0 else clamp((then - a.at) / (b.at - a.at), 0.0, 1.0)
         race.racers.forEachIndexed { n, r -> if (r !== me) follow(r, a.rows[n], b.rows[n], k, last.rows[n]); keepUp(r, last.rows[n]) }
-        drive(last.rows[me.id], late, dt); race.order.sortBy { it.place }
+        drive(last.rows[me.id], late, dt); race.order.sortBy { it.place }; race.powers?.fly(dt)
     }
 
     private fun follow(r: Racer, a: DoubleArray, b: DoubleArray, k: Double, now: DoubleArray) {

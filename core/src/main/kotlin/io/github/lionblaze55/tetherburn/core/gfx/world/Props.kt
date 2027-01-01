@@ -231,7 +231,7 @@ private val CONTAINERS = listOf(V3(0.78, 0.36, 0.2), V3(0.25, 0.55, 0.58), V3(0.
 private val JUNK = listOf(V3(0.7, 0.38, 0.24), V3(0.4, 0.42, 0.5), V3(0.85, 0.68, 0.28), V3(0.3, 0.5, 0.52))
 
 /** Things on the road that move or break. They are drawn one at a time, each where it is now. */
-enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** Things only some courses have. */ TWISTER, BALL, BOULDER, PRESS, TRUCK_0, TRUCK_1, TRUCK_2, WORM, WORM_HEAD, /** Item boxes, plain and gold. */ BOX, GOLD_BOX, MINE, /** The paddock's own scenery. */ PADDOCK, PODIUM }
+enum class Thing { ROCK_0, ROCK_1, ROCK_2, PILLAR, MOVER, CRATE, CELL, VENT, /** Things only some courses have. */ TWISTER, BALL, BOULDER, PRESS, TRUCK_0, TRUCK_1, TRUCK_2, WORM, WORM_HEAD, /** Item boxes, plain and gold. */ BOX, GOLD_BOX, MINE, SEEKER, /** The paddock's own scenery. */ PADDOCK, PODIUM }
 
 /** An item box: a glowing drum between two [caps]. Few parts, so it still reads from far off. */
 private fun WorldMesh.box(caps: V3, light: V3) {
@@ -285,6 +285,11 @@ fun things(b: Scenery): Map<Thing, WorldMesh> {
             paint(V3(0.26, 0.2, 0.34), METAL, 110); column(up(0.0), 0.0 to 1.0, 0.3 to 1.0, 0.55 to 0.6, n = 8); paint(V3(1.0, 0.8, 0.2), PLAIN, 111); column(up(0.16), 0.0 to 1.06, 0.12 to 1.06, n = 8)
             for (q in 0 until 8) { val a = q / 8.0 * TAU; val d = V3(cos(a), 0.35, sin(a)); paint(V3(0.85, 0.85, 0.92), METAL, 112); tube(up(0.2).mad(d, 0.85), up(0.2).mad(d, 1.45), 0.13, 0.01, 5) }
             paint(V3(1.0, 0.25, 0.25), PLAIN, 113, glow = 1.0); blob(up(0.6), 0.36, 0.34, 0.36, 8, 5)
+        },
+        Thing.SEEKER to make { // a dark shell with three fins and one red eye, looking forward and down
+            paint(V3(0.26, 0.2, 0.34), METAL, 114); blob(V3.ZERO, 0.8, 0.5, 1.15, 10, 6); paint(V3(1.0, 0.8, 0.2), PLAIN, 115); column(up(-0.12), 0.0 to 0.86, 0.24 to 0.86, n = 10)
+            for (q in 0 until 3) { val a = q / 3.0 * TAU + TAU / 4; val d = V3(cos(a), sin(a), 0.0); paint(V3(0.85, 0.3, 0.3), METAL, 116); tube(d * 0.4 + V3(0.0, 0.0, -0.3), d * 1.5 + V3(0.0, 0.0, -1.5), 0.24, 0.04, 4) }
+            paint(V3(1.0, 0.2, 0.2), PLAIN, 117, glow = 1.0); blob(V3(0.0, -0.1, 0.95), 0.36, 0.36, 0.36, 8, 5)
         },
         Thing.BALL to make {
             paint(V3(0.24, 0.22, 0.3), METAL, 97); blob(V3.ZERO, 1.0, 1.0, 1.0, 12, 8); paint(b.cloth[0], PLAIN, 98); column(up(-0.18), 0.0 to 1.02, 0.36 to 1.02, n = 14); paint(V3(0.24, 0.22, 0.3), METAL, 99); column(up(0.85), 0.0 to 0.34, 0.3 to 0.3, n = 6)

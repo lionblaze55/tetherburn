@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.9.0
+
+- **Even pods.** In quick races, cups and rooms, parts now decide what your pod is good at and no longer how quick it is.
+  Before, the dearest parts could be worth a third of your time. It's under Rules, and turning it off brings back your own
+  parts and upgrades. The story and the career still run on what you've earned.
+- **Closer races.** The best three rivals hound you from start to finish, and the rest keep in touch. Near the end
+  they can't make up as much, so a lead you've earned is yours to keep. Rivals only hurt you when they mean to; otherwise
+  you bounce off each other.
+- **Wider roads.** Courses have about a quarter more room to pick a line and to pass, and canyons, tunnels and ravines are
+  wider too. Brushing past someone no longer slows you to their speed.
+- **Items are on by default**, and there are two new ones for whoever is behind:
+  - A **seeker** flies up the road after the leader. Get a kick just as it strikes and you throw it off.
+  - An **ion pulse** stalls everyone in front of you for a moment. A Tetherburn breaks you out of it.
+- The game tells you what each item does the first time you get one.
+- Items, wrecking and even pods are together under Rules when you set up a quick race.
+- Best laps start again on every course. Races with even pods have a list of their own.
+
 ## 5.8.1
 
 - **Obstacles don't vanish in front of you any more.** There were four reasons they did:

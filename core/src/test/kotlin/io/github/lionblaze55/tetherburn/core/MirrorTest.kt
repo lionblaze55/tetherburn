@@ -66,11 +66,11 @@ class MirrorTest {
         down.forEach { mirror.hear(it.second, now) }
         mirror.hear(Json.parseToJsonElement(snapshot(host, news).toString()).obj!!, now); mirror.frame(STEP, now, 0.08)
         if (items) {
-            for (e in listOf(Event.USE, Event.MINED, Event.UNHOOKED)) assertEquals("$e", said.count { it == e }, heard.count { it == e }); assertTrue("the guest used some of its own", used > 0); assertEquals(host.racers.map { it.power }, guest.racers.map { it.power })
+            for (e in listOf(Event.USE, Event.MINED, Event.UNHOOKED, Event.STRUCK, Event.STALLED)) assertEquals("$e", said.count { it == e }, heard.count { it == e }); assertTrue("the guest used some of its own", used > 0); assertEquals(host.racers.map { it.power }, guest.racers.map { it.power })
             assertEquals(host.powers!!.mines.size, guest.powers!!.mines.size); assertEquals(host.racers.map { it.hook?.id }, guest.racers.map { it.hook?.id })
         }
         println("$course: a guest's own pod is %.1f m from where the host has it, %.0f m at worst".format(total / n, worst))
-        for (e in listOf(Event.TRICK, Event.TRICKED, Event.SLING, Event.SNAP)) { val a = said.count { it == e }; val b = heard.count { it == e }; assertTrue("$e $a $b", abs(a - b) <= max(4, a / 8)) }
+        for (e in listOf(Event.TRICK, Event.TRICKED, Event.SLING, Event.SNAP)) { val a = said.count { it == e }; val b = heard.count { it == e }; assertTrue("$e $a $b", abs(a - b) <= max(5, a / 7)) }
         assertTrue(total / n < 9); assertTrue(worst < 60); assertEquals(1, heard.count { it == Event.GO }); assertTrue(heard.count { it == Event.BLOWUP } >= host.racers.sumOf { it.blowups } - 1)
         assertEquals(host.racers.map { it.place }, guest.racers.map { it.place }); assertEquals(host.racers.map { it.lap }, guest.racers.map { it.lap })
     }

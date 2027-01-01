@@ -20,13 +20,13 @@ others' Multiplayer screens. If it doesn't, type the address from the host's scr
 
 - **Add a bot** adds one more, as good as the last one, until there are eight racers.
 - Tap a bot to set how good it is, from Relaxed to Brutal. Each bot has its own setting. Better bots drive
-  better and have better parts.
+  better, and have better parts if pods aren't even.
 - Tap a bot or a player to find the button that removes them from the room.
 
 If someone joins when all eight places are taken, a bot leaves to make room.
 
 Under **Match settings** the host picks the course, speed, laps, whether wrecking and items are on, and
-whether everyone races their own parts or the same stock ones. Changing the settings asks everyone to say
+whether pods are [even](Modes-and-courses.md#quick-race), which they are unless the host turns it off. Changing the settings asks everyone to say
 they're ready again; changing the bots doesn't. The race starts when all are ready and the host says so.
 
 You can go to the Workshop from the lobby; the room sees your changes.

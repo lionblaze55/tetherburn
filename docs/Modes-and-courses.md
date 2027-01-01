@@ -26,13 +26,19 @@ go of a drift too late.
 
 **Speed** sets how fast everyone goes. Slow is 65% of full speed, Medium is 80%, and Fast is what the story
 and the career are raced at. Slower races give you more time to see bends and rocks coming. Jumps carry you just
-as far at any speed. Best laps are kept separately for each.
+as far at any speed. Best laps are kept separately for each, and for even pods.
 
 Rival skill goes from Relaxed to Brutal. Brutal rivals drift well, save up for Tetherburns and don't
-wait for you. Harder races pay more. With **Wrecking** off, nobody can damage anybody.
+wait for you. Harder races pay more. The best three stay close to you whatever you pick, but can't make up as much in the last
+third of a race.
 
-**Items** puts boxes on the course; see [Driving](Driving.md#items). They're for races and knockouts, never
-time trials, the story or the career. Lap records don't count in races with items.
+Under **Rules**:
+
+- **Even pods** makes every pod as quick as the next. Your parts, shape and tuning still decide what it's good at,
+  but upgrades and wear don't count. Turn it off to race what's in your garage.
+- With **Wrecking** off, nobody can damage anybody.
+- **Items** puts boxes on the course; see [Driving](Driving.md#items). They're for races, cups and knockouts, never
+  time trials, the story or the career. Lap records don't count in races with items.
 
 Every course can be driven in reverse, which moves its set pieces around too.
 

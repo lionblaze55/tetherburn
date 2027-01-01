@@ -148,12 +148,12 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
 // --- quick races ---
 
 enum class QuickEvent(val label: String, val blurb: String) { RACE("Race", "First across the line wins."), CUP("Cup", "Four races against the same rivals, with points for each. The most points takes the trophy."), KNOCKOUT("Knockout", "Whoever is last when the clock runs out is eliminated. Outlast everyone."), TRIAL("Time trial", "You against the clock and the ghost of your best run.") }
-data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = false, val speed: Speed = Speed.FAST) {
+data class QuickChoice(val event: QuickEvent = QuickEvent.RACE, val course: Course = Course.ALL[0], val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val rivals: Int = 7, val difficulty: Int = 1, val fights: Boolean = true, val items: Boolean = true, val speed: Speed = Speed.FAST, val even: Boolean = true) {
     /** The cup [course] is in, which is what gets raced in a cup. */
     val cup get() = Cup.of(course)
-    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, seed(), items && event != QuickEvent.TRIAL, speed)
+    fun setup() = RaceSetup(if (event == QuickEvent.TRIAL) Mode.TRIAL else Mode.QUICK, course, reverse, if (event == QuickEvent.KNOCKOUT) RaceSetup.ENDLESS else laps, if (event == QuickEvent.KNOCKOUT) RaceKind.KNOCKOUT else RaceKind.RACE, if (event == QuickEvent.TRIAL) 0 else if (event == QuickEvent.KNOCKOUT) 7 else rivals, difficulty, RaceSetup.QUICK_SKILL[difficulty], 0.09, fights, seed(), items && event != QuickEvent.TRIAL, speed, even)
     /** Race [n] of the cup, against [cast] once it is known. */
-    fun cupSetup(n: Int, cast: List<Entry>?) = cup.courses[n].let { RaceSetup(Mode.CUP, it, reverse, it.laps, tier = difficulty, skill = RaceSetup.QUICK_SKILL[difficulty], fights = fights, seed = seed(), items = items, speed = speed, goal = "${cup.label}, race ${n + 1} of ${Standings.RACES}", cast = cast) }
+    fun cupSetup(n: Int, cast: List<Entry>?) = cup.courses[n].let { RaceSetup(Mode.CUP, it, reverse, it.laps, tier = difficulty, skill = RaceSetup.QUICK_SKILL[difficulty], fights = fights, seed = seed(), items = items, speed = speed, even = even, goal = "${cup.label}, race ${n + 1} of ${Standings.RACES}", cast = cast) }
     private fun seed() = (Math.random() * 1e6).toInt()
 }
 
@@ -166,7 +166,7 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
         Column(Modifier.weight(1.75f)) {
             val whole = q.event == QuickEvent.CUP; CupPick(q.cup) { val c = it.courses[0]; set(q.copy(course = c, laps = c.laps)) }
             Grid(2, q.cup.courses) { c ->
-                val key = recordKey(c, q.reverse, q.speed); val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { "Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { "Best lap ${raceTime(it)}" }; val on = whole || c === q.course; val ink = if (on) Look.ink else Look.cream
+                val key = recordKey(c, q.reverse, q.speed, q.even); val run = if (q.event == QuickEvent.TRIAL) p.ghosts["$key:${q.laps}"]?.let { "Best run ${raceTime(it.time)}" } else null; val lap = p.bestLaps[key]?.let { "Best lap ${raceTime(it)}" }; val on = whole || c === q.course; val ink = if (on) Look.ink else Look.cream
                 Item(if (whole) null else ({ set(q.copy(course = c, laps = c.laps)) }), on, true, edge = remember(c) { val m = Scenery.of(c.biome).middle; rgb(Colour.of(m.x, m.y, m.z)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Say(c.name, size = 18, heavy = true, colour = ink, line = 1.1, lines = 1); Say(if (whole) "${c.laps} laps" else run ?: lap ?: c.place, size = 14, colour = if (on) Look.ink else Look.muted, lines = 1) }; Outline(c, ink) }
                 }
@@ -181,7 +181,11 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
             if (q.event != QuickEvent.TRIAL) {
                 val race = q.event == QuickEvent.RACE; val skill = RaceSetup.DIFFICULTIES
                 Fold(folds, "Rivals", "${if (race) q.rivals else 7}, ${skill[q.difficulty]}") { if (race) Pick(q.rivals, counts(1, 3, 5, 7)) { set(q.copy(rivals = it)) }; Pick(q.difficulty, skill.mapIndexed { i, d -> i to d }) { set(q.copy(difficulty = it)) } }
-                Switch("Wrecking", q.fights) { set(q.copy(fights = it)) }; Switch("Items", q.items) { set(q.copy(items = it)) }
+            }
+            val rules = (if (q.event == QuickEvent.TRIAL) emptyList() else listOf("Items" to q.items, "Wrecking" to q.fights)) + ("Even pods" to q.even); val on = rules.filter { it.second }
+            Fold(folds, "Rules", if (on.size == rules.size) (if (on.size == 1) on[0].first else "All on") else if (on.isEmpty()) "All off" else on.joinToString { it.first }) {
+                if (q.event != QuickEvent.TRIAL) { Switch("Items", q.items) { set(q.copy(items = it)) }; Switch("Wrecking", q.fights) { set(q.copy(fights = it)) } }
+                Switch("Even pods", q.even) { set(q.copy(even = it)) }; Blurb("With even pods, parts decide what yours is good at, not how quick it is. Upgrades don't count.")
             }
         }
     }

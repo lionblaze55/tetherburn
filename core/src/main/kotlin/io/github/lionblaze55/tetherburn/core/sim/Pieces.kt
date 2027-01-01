@@ -69,8 +69,8 @@ class Loop(@JvmField val from: Double, @JvmField val to: Double, @JvmField val r
 
 /** Half the width each piece gives the road, or null to leave it as it is. */
 internal fun widthOf(f: Feature): Double? = when (f) {
-    Feature.ZIP -> 18.0; Feature.TWISTERS -> 21.0; Feature.WHOOPS, Feature.BOUNCE, Feature.PIPE, Feature.JETSTREAM, Feature.MAGLANES, Feature.GALE -> 15.0; Feature.TIDE, Feature.BOULDERS -> 17.0; Feature.WRECKERS, Feature.GAS, Feature.BOLTS -> 16.0
-    Feature.AURORA, Feature.TRAFFIC, Feature.ONCOMING, Feature.WORMS -> 18.0; Feature.PRESSES -> 14.0; Feature.BRAID -> 21.0; Feature.LAUNCHER -> 12.0; Feature.LOOP -> 8.6; else -> null
+    Feature.ZIP -> 18.0; Feature.TWISTERS -> 21.0; Feature.WHOOPS, Feature.BOUNCE, Feature.PIPE, Feature.JETSTREAM, Feature.MAGLANES, Feature.GALE -> 15.0; Feature.TIDE -> 17.0; Feature.BOULDERS -> 20.0; Feature.WRECKERS, Feature.GAS, Feature.BOLTS -> 16.0
+    Feature.WORMS -> 18.0; Feature.AURORA, Feature.TRAFFIC, Feature.ONCOMING -> 21.0; Feature.PRESSES -> 14.0; Feature.BRAID -> 21.0; Feature.LAUNCHER -> 12.0; Feature.LOOP -> 8.6; else -> null
 }
 
 /** Rounded bumps to fly between, in metres above the road, [x] metres into a stretch of them. */

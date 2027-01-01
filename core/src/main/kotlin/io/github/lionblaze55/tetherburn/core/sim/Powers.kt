@@ -3,7 +3,8 @@
  * them. Race calls in here a few times a step and skips it all when items are off.
  *
  * Fair play: no item takes more than a third of a hull or stops anyone dead, nobody can be picked on
- * again for a moment after being hit, and a Tetherburn or a shield shrugs everything off.
+ * again for a moment after being hit, and a Tetherburn or a shield shrugs everything off. Whoever is
+ * behind gets what helps them catch up, and everything that comes at you has a way out.
  */
 package io.github.lionblaze55.tetherburn.core.sim
 
@@ -12,23 +13,35 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** An item. [first] and [last] are how likely a box is to hold it for whoever is in first and last place; below 0 is never. */
-enum class Power(val label: String, internal val first: Double, internal val last: Double) {
-    /** Fills half the Burn bar. */ CELL("Burn cell", 25.0, 25.0), /** Fills all of it, so it is a Tetherburn waiting to happen. */ OVERCHARGE("Overcharge", -20.0, 40.0),
-    /** Mends some hull and shields for a moment. */ PATCH("Patch kit", 35.0, 10.0),
-    /** Dropped behind for someone to hit. */ MINE("Mine", 40.0, 10.0),
-    /** Hooks the pod in front: it is held back, and you are pulled along and flung past it. */ HARPOON("Harpoon", 0.0, 30.0),
+/** An item. [about] is what the player is told the first time. [first] and [last] are how likely a box is to hold it for whoever is in first and last place; below 0 is never. */
+enum class Power(val label: String, val about: String, internal val first: Double, internal val last: Double) {
+    /** Fills half the Burn bar. */ CELL("Burn cell", "Fills half the Burn bar", 25.0, 15.0), /** Fills all of it, so it is a Tetherburn waiting to happen. */ OVERCHARGE("Overcharge", "Fills Burn to the top, ready for a Tetherburn", -20.0, 40.0),
+    /** Mends some hull and shields for a moment. */ PATCH("Patch kit", "Mends your hull and shields you for a moment", 35.0, 5.0),
+    /** Dropped behind for someone to hit. */ MINE("Mine", "Drops behind you, for someone to hit", 40.0, 5.0),
+    /** Hooks the pod in front: it is held back, and you are pulled along and flung past it. */ HARPOON("Harpoon", "Hooks the pod ahead and flings you past it", 0.0, 30.0),
+    /** Flies up the road and strikes whoever is leading, unless they get a kick just then. */ SEEKER("Seeker", "Flies off after whoever is leading", -25.0, 30.0),
+    /** Knocks out the repulsors and boost of everyone in front for a moment, the leader longest. */ PULSE("Ion pulse", "Stalls everyone in front of you", -40.0, 20.0),
 }
 
 /** A mine lying at [s], [d], dropped by [owner] at race time [since]. */
 class Mine(@JvmField val s: Double, @JvmField val d: Double, val owner: Racer?, @JvmField val since: Double)
 
+/** A drone flying up the road after [prey], at [s] metres since the start. [over] is how many seconds it has hung above them. */
+class Seeker(@JvmField var s: Double, @JvmField var d: Double, val prey: Racer, val owner: Racer?) { @JvmField var over = 0.0 }
+
 class Powers(private val race: Race, private val random: () -> Double) {
     private val track = race.track
     val mines = ArrayList<Mine>()
+    /** There is never more than one. */
+    var seeker: Seeker? = null
 
     /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
     fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && !(r.ai && it.shaken > 0) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
+    /** Who a seeker let go by [r] would be after: whoever leads, if that isn't their own side, and nobody is being chased yet. */
+    fun leader(r: Racer): Racer? = race.order.firstOrNull { playing(it) }?.takeIf { seeker == null && it !== r && !it.mate(r) && it.s > r.s }
+    private fun inFront(r: Racer) = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && it.s > r.s }
+    /** Whether [r] has any use for what it holds right now. */
+    fun ready(r: Racer) = when (r.power) { null -> false; Power.HARPOON -> target(r) != null; Power.SEEKER -> leader(r) != null; Power.PULSE -> inFront(r).isNotEmpty(); Power.CELL, Power.OVERCHARGE -> r.tetherburn <= 0; else -> true }
     private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && r.shield <= 0 && r.tetherburn <= 0
     private fun playing(r: Racer) = r.respawn <= 0 && !r.finished && !r.out && !r.gone
 
@@ -57,14 +70,15 @@ class Powers(private val race: Race, private val random: () -> Double) {
     }
 
     private fun use(r: Racer) {
-        val p = r.power ?: return
+        val p = r.power ?: return; var on: Racer? = null; if (!ready(r)) return
         when (p) {
-            Power.CELL, Power.OVERCHARGE -> if (r.tetherburn > 0) return
             Power.MINE -> { if (track.gapAt(r.s - BEHIND) != null) return; mines += Mine(track.wrap(r.s - BEHIND), r.d, r, race.t); if (mines.size > MOST_MINES) mines.removeAt(0) }
-            Power.HARPOON -> { val o = target(r) ?: return; r.hook = o; r.hookT = HOOK_TIME; r.strain = 0.0 }
-            Power.PATCH -> {}
+            Power.HARPOON -> { on = target(r); r.hook = on; r.hookT = HOOK_TIME; r.strain = 0.0 }
+            Power.SEEKER -> { on = leader(r)!!; seeker = Seeker(r.s + 4, r.d, on, r) }
+            Power.PULSE -> for (o in inFront(r)) { val x = lerp(2.4, 1.3, (o.place - 1) / 7.0); stall(o, x); o.itemT = SAFE; race.tell(Event.STALLED, o, x, r) }
+            Power.CELL, Power.OVERCHARGE, Power.PATCH -> {}
         }
-        r.power = null; feel(r, p); race.tell(Event.USE, r, p.ordinal.toDouble(), r.hook)
+        r.power = null; feel(r, p); race.tell(Event.USE, r, p.ordinal.toDouble(), on)
     }
 
     /** What an item does to the pod that uses it. A guest does this too when the host says it was used. */
@@ -79,6 +93,18 @@ class Powers(private val race: Race, private val random: () -> Double) {
         val hurt = r.tetherburn <= 0 && r.shield <= 0; race.tell(Event.MINED, r, if (hurt) 1.0 else 0.0, m.owner); if (!hurt) return
         jolt(r); r.itemT = SAFE; if (race.rules.fights) race.hurt(r, min(0.33, 0.25 * r.stats.armorMul), m.owner.takeIf { it !== r })
     }
+
+    /** One step for the seeker, if there is one. It hangs over its prey for a moment before it strikes, and a kick just then throws it off. */
+    fun fly(dt: Double) {
+        val k = seeker ?: return; val o = k.prey; if (!playing(o)) { seeker = null; return }
+        if (k.over <= 0 && o.s - k.s > 6) { k.s += max(SEEK * race.rules.speed, o.v + 45) * dt; k.d += (o.d - k.d) * min(1.0, dt * 1.5); return }
+        k.over += dt; k.s = o.s; k.d += (o.d - k.d) * min(1.0, dt * 14); if (k.over < HANG || race.rules.remote) return
+        seeker = null; val hurt = o.kick <= 0 && o.tetherburn <= 0 && o.shield <= 0; race.tell(Event.STRUCK, o, if (hurt) 1.0 else 0.0, k.owner); if (!hurt) return
+        struck(o); o.itemT = SAFE; if (race.rules.fights) race.hurt(o, min(0.3, 0.2 * o.stats.armorMul), k.owner)
+    }
+    /** What a seeker does to how a pod drives, and what an ion pulse does for [seconds]. */
+    fun struck(r: Racer) { jolt(r); r.burn *= 0.6 }
+    fun stall(r: Racer, seconds: Double) { r.stall = seconds; r.chain = 0; race.endDrift(r, false) }
 
     /** What a mine does to how a pod drives. */
     fun jolt(r: Racer) { r.v *= 0.5; r.chain = 0; race.endDrift(r, false) }
@@ -105,6 +131,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
             Power.PATCH -> r.hp < 0.6 || hookedBy(r) != null || tired
             Power.MINE -> tired || race.racers.any { it !== r && !it.mate(r) && playing(it) && r.s - it.s in 10.0..70.0 && abs(it.d - r.d) < 6 }
             Power.HARPOON -> target(r).let { it != null && it.s - r.s > 22 }
+            Power.SEEKER, Power.PULSE -> ready(r)
         }
     }
 
@@ -129,6 +156,9 @@ class Powers(private val race: Race, private val random: () -> Double) {
         /** Seconds nobody can use an item on you after being hit by one. */
         const val SAFE = 2.5
         private const val BEHIND = 9.0
+        /** Metres a second a seeker does, and how many seconds it hangs over its prey. */
+        private const val SEEK = 190.0
+        const val HANG = 1.4
         const val MINE_SIZE = 1.5
         private const val MOST_MINES = 16
         /** A hull with more than this left has little to patch. */

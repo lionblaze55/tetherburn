@@ -57,31 +57,31 @@ data class Member(val id: String, val pilot: Pilot, val build: Build, val levels
     }
 }
 
-/** What the host has chosen. With [stock] everyone races starter parts. */
-data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val fights: Boolean = true, val stock: Boolean = false, val items: Boolean = false, val speed: Speed = Speed.FAST, val teams: Boolean = false, /** Race all four courses of the cup [course] is in. */ val cup: Boolean = false) {
-    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("fights", fights); put("stock", stock); put("items", items); put("speed", speed.name); put("teams", teams); put("cup", cup) }
+/** What the host has chosen. With [even] everyone's pod is as quick as the next ([Upkeep.even]). */
+data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean = false, val laps: Int = Course.ALL[0].laps, val fights: Boolean = true, val even: Boolean = true, val items: Boolean = true, val speed: Speed = Speed.FAST, val teams: Boolean = false, /** Race all four courses of the cup [course] is in. */ val cup: Boolean = false) {
+    fun toJson() = buildJsonObject { put("course", course); put("reverse", reverse); put("laps", laps); put("fights", fights); put("even", even); put("items", items); put("speed", speed.name); put("teams", teams); put("cup", cup) }
 
     /** Who races: the bots in front, then the people. In a team race everyone's pod glows in their team's colour. */
     fun grid(members: List<Member>, seed: Int): List<Entry> {
         val rng = Rng(seed)
         return members.sortedByDescending { it.bot }.map { m ->
-            var pod = m.build; if (stock) pod = pod.copy(parts = emptyMap()); if (teams) pod = pod.copy(underglow = true).with(Paint.UNDERGLOW, m.team.colour).with(Paint.TETHER, m.team.colour).with(Paint.GLOW, m.team.colour)
+            var pod = m.build; if (teams) pod = pod.copy(underglow = true).with(Paint.UNDERGLOW, m.team.colour).with(Paint.TETHER, m.team.colour).with(Paint.GLOW, m.team.colour)
             val team = m.team.takeIf { teams }
-            if (m.skill != null) Entry(m.name, pod, m.pilot, true, RaceSetup.QUICK_SKILL[m.skill] + rng.range(-0.03, 0.05), if (fights && rng.chance(0.3)) rng.range(0.3, 0.7) else 0.0, team = team)
-            else Entry(m.name, pod, m.pilot, ai = false, netId = m.id, upkeep = Upkeep(if (stock) emptyMap() else m.levels), team = team)
+            if (m.skill != null) Entry(m.name, pod, m.pilot, true, RaceSetup.QUICK_SKILL[m.skill] + rng.range(-0.03, 0.05), if (fights && rng.chance(0.3)) rng.range(0.3, 0.7) else 0.0, upkeep = Upkeep.EVEN.takeIf { even }, team = team)
+            else Entry(m.name, pod, m.pilot, ai = false, netId = m.id, upkeep = if (even) Upkeep.EVEN else Upkeep(m.levels), team = team)
         }
     }
 
     companion object {
         fun from(e: JsonElement?): RoomRules {
             val o = e.obj ?: return RoomRules(); val u = RoomRules()
-            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), o["fights"].flag ?: u.fights, o["stock"].flag ?: u.stock, o["items"].flag ?: u.items, Speed.entries.firstOrNull { it.name == o["speed"].text } ?: u.speed, o["teams"].flag ?: u.teams, o["cup"].flag ?: u.cup)
+            return RoomRules(Course.of(o["course"].text)?.id ?: u.course, o["reverse"].flag ?: u.reverse, (o["laps"].int ?: u.laps).coerceIn(1, 9), o["fights"].flag ?: u.fights, o["even"].flag ?: u.even, o["items"].flag ?: u.items, Speed.entries.firstOrNull { it.name == o["speed"].text } ?: u.speed, o["teams"].flag ?: u.teams, o["cup"].flag ?: u.cup)
         }
     }
 }
 
-fun Entry.toJson() = buildJsonObject { put("name", name); put("build", build.toJson()); put("pilot", pilot.toJson()); put("ai", ai); put("skill", skill); put("aggro", aggro); netId?.let { put("net", it) }; upkeep?.let { put("levels", it.levels.toJson()) }; team?.let { put("team", it.name) } }
-fun entryFrom(o: JsonObject) = Entry(o["name"].text ?: "Racer", buildFrom(o["build"]), pilotFrom(o["pilot"]), o["ai"].flag ?: true, o["skill"].num ?: 1.0, o["aggro"].num ?: 0.0, netId = o["net"].text, upkeep = Upkeep(levelsFrom(o["levels"])), team = teamFrom(o["team"]))
+fun Entry.toJson() = buildJsonObject { put("name", name); put("build", build.toJson()); put("pilot", pilot.toJson()); put("ai", ai); put("skill", skill); put("aggro", aggro); netId?.let { put("net", it) }; upkeep?.let { put("levels", it.levels.toJson()); put("even", it.even) }; team?.let { put("team", it.name) } }
+fun entryFrom(o: JsonObject) = Entry(o["name"].text ?: "Racer", buildFrom(o["build"]), pilotFrom(o["pilot"]), o["ai"].flag ?: true, o["skill"].num ?: 1.0, o["aggro"].num ?: 0.0, netId = o["net"].text, upkeep = Upkeep(levelsFrom(o["levels"]), even = o["even"].flag ?: false), team = teamFrom(o["team"]))
 private fun teamFrom(e: JsonElement?) = Team.entries.firstOrNull { it.name == e.text }
 
 private fun Map<String, Int>.toJson() = buildJsonObject { for ((k, v) in this@toJson) put(k, v) }
@@ -107,7 +107,7 @@ fun snapshot(race: Race, events: List<JsonElement>) = message("s") {
         add(n(r.s, 100.0)); add(n(r.d, 100.0)); add(n(r.yaw, 1000.0)); add(n(r.drive, 1000.0)); add(n(r.v, 10.0)); add(n(r.y, 100.0)); add(n(r.steer, 100.0)); add(n(r.hp, 1000.0)); add(n(r.drift * (1 + r.tier), 1.0)); add(n(r.burn, 1000.0))
         add(JsonPrimitive(Flag.of(r))); add(JsonPrimitive(r.lap)); add(JsonPrimitive(r.place)); add(JsonPrimitive(r.takedowns)); add(n(r.respawn, 100.0)); add(JsonPrimitive(r.finishPlace)); add(n(r.finishTime, 100.0)); add(JsonPrimitive(r.blowups)); add(n(r.air, 100.0)); add(JsonPrimitive((r.power?.ordinal ?: -1) + 1)); add(JsonPrimitive((r.hook?.id ?: -1) + 1))
     }) })
-    race.powers?.let { p -> put("m", buildJsonArray { for (m in p.mines) add(buildJsonArray { add(n(m.s, 10.0)); add(n(m.d, 100.0)) }) }) }
+    race.powers?.let { p -> put("m", buildJsonArray { for (m in p.mines) add(buildJsonArray { add(n(m.s, 10.0)); add(n(m.d, 100.0)) }) }); p.seeker?.let { k -> put("k", buildJsonArray { add(n(k.s, 10.0)); add(n(k.d, 100.0)); add(JsonPrimitive(k.prey.id)); add(n(k.over, 100.0)) }) } }
 }
 
 /** The yes-or-no parts of a racer, as bits of one number. */

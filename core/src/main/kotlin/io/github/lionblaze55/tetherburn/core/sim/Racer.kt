@@ -110,6 +110,8 @@ class Racer(
     @JvmField var hook: Racer? = null
     @JvmField var hookT = 0.0
     @JvmField var strain = 0.0
+    /** Seconds its repulsors and boost are still out, after an ion pulse. */
+    @JvmField var stall = 0.0
     /** Seconds until items can be used on this racer again. */
     @JvmField var itemT = 0.0
 

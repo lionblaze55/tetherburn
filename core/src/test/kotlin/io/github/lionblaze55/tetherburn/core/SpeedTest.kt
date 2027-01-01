@@ -39,6 +39,6 @@ class SpeedTest {
     }
 
     @Test fun eachSpeedHasItsOwnRecords() {
-        val c = Course.ALL[0]; assertEquals(c.id + "-r", recordKey(c, true, Speed.FAST)); assertEquals(3, Speed.entries.map { recordKey(c, false, it) }.toSet().size)
+        val c = Course.ALL[0]; val plain = recordKey(c, false, Speed.FAST, false); assertEquals("$plain-r", recordKey(c, true, Speed.FAST, false)); assertEquals(3, Speed.entries.map { recordKey(c, false, it, false) }.toSet().size); assertEquals("$plain-even", recordKey(c, false, Speed.FAST, true))
     }
 }

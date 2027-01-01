@@ -150,6 +150,8 @@ private fun ItemIcon(p: Power, modifier: Modifier) = Canvas(modifier) {
         Power.PATCH -> shape(Look.good, 0.36f, 0.08f, 0.64f, 0.08f, 0.64f, 0.36f, 0.92f, 0.36f, 0.92f, 0.64f, 0.64f, 0.64f, 0.64f, 0.92f, 0.36f, 0.92f, 0.36f, 0.64f, 0.08f, 0.64f, 0.08f, 0.36f, 0.36f, 0.36f)
         Power.MINE -> { for (i in 0 until 4) { val a = i * Math.PI / 4; val x = (Math.cos(a) * 0.44).toFloat(); val y = (Math.sin(a) * 0.44).toFloat(); line(0.5f - x, 0.5f - y, 0.5f + x, 0.5f + y, 0.1f, Look.ink) }; drawCircle(Look.ink, k * 0.32f); drawCircle(Look.coral, k * 0.15f) }
         Power.HARPOON -> { line(0.1f, 0.9f, 0.62f, 0.38f, 0.15f, Look.ink); line(0.1f, 0.9f, 0.62f, 0.38f, 0.05f, Look.cream); shape(Look.teal, 0.94f, 0.06f, 0.82f, 0.62f, 0.62f, 0.38f, 0.38f, 0.18f) }
+        Power.SEEKER -> { shape(Look.coral, 0.5f, 0.04f, 0.62f, 0.34f, 0.96f, 0.84f, 0.5f, 0.68f, 0.04f, 0.84f, 0.38f, 0.34f); drawCircle(Look.ink, k * 0.17f); drawCircle(Look.cream, k * 0.08f) }
+        Power.PULSE -> for ((r, c) in listOf(0.46f to Look.ink, 0.42f to Look.teal, 0.31f to Look.ink, 0.27f to Look.cream, 0.15f to Look.ink, 0.11f to Look.teal)) drawCircle(c, k * r)
     }
 }
 

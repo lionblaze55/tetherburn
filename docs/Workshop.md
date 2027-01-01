@@ -9,7 +9,8 @@ before you buy it. Green numbers are better, red ones worse.
 The **frame** decides how many engines you have and where they sit, from a single huge one to four. It
 changes how wide you are, which matters in a slot canyon.
 
-Each part can be upgraded twice, for 12% more of what it's good at each time.
+Each part can be upgraded twice, for 12% more of what it's good at each time. In races with even pods, upgrades don't count
+and better parts only change what the pod is good at.
 
 ## What the numbers mean
 

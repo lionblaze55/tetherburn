@@ -187,17 +187,17 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         if (tidy && (features.any(::cramped) || features.zipWithNext().any { (a, b) -> b.s - a.s - (a.length + b.length) / 2 < 15 })) spread(from, space, ::bendAround)
 
         // --- width ---
-        val wide = FloatArray(m) { course.halfWidth.toFloat() }
+        val usual = course.halfWidth * (if (tidy) ROOMY else 1.0); val wide = FloatArray(m) { usual.toFloat() }
         val wobble = DoubleArray(18) { rng.range(-2.2, 2.2) }
         for (i in 0 until m) { val f = i.toDouble() / m * 18; val a = floor(f).toInt(); wide[i] = (wide[i] + lerp(wobble[a % 18], wobble[(a + 1) % 18], f - a)).toFloat() }
         fun setWidth(s: Double, len: Double, w: Double) { var o = -len / 2; while (o <= len / 2) { wide[at(s + o)] = w.toFloat(); o += STEP } }
-        setWidth(20.0, 160.0, course.halfWidth + 4)
+        setWidth(20.0, 160.0, usual + 4)
         for (f in features) when (f.type) {
-            Feature.SLOT -> setWidth(f.s, f.length, 8.2)
-            Feature.TUNNEL -> setWidth(f.s, f.length + 20, 11.5)
+            Feature.SLOT -> setWidth(f.s, f.length, if (tidy) 10.0 else 8.2)
+            Feature.TUNNEL -> setWidth(f.s, f.length + 20, if (tidy) 14.0 else 11.5)
             Feature.BASIN -> setWidth(f.s, f.length, 27.0)
             Feature.PILLARS -> setWidth(f.s, f.length, 22.0)
-            Feature.JUMP -> setWidth(f.s, f.length, 13.0)
+            Feature.JUMP -> setWidth(f.s, f.length, if (tidy) 16.0 else 13.0)
             Feature.FORK -> setWidth(f.s, f.length + 30, FIN + 13)
             Feature.MOVER, Feature.GEYSER -> setWidth(f.s, f.length, 17.0)
             else -> widthOf(f.type)?.let { setWidth(f.s, f.length, it) }
@@ -451,6 +451,8 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         private const val SCALE = 0.6
         /** Half the width of the rock fin at a fork. */
         private const val FIN = 9.0
+        /** How much wider roads are than in version 4, so there is room to pick a line and to pass. */
+        private const val ROOMY = 1.25
 
         /** Averages each value with the [w] before and after it, going round the loop. */
         private fun smooth(a: FloatArray, w: Int): FloatArray {

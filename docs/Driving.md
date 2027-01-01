@@ -92,7 +92,7 @@ Time trials don't have it.
 
 ## Items
 
-Quick races and rooms can have items. It's off unless you turn it on. Each lap has two rows of teal boxes
+Quick races and rooms have items unless you turn them off. Each lap has two rows of teal boxes
 across the road and one gold box somewhere harder to reach: in the tight lane of a fork, or right beside a
 rock or wall. You hold one item at a time. A box you hit with an item in hand gives a little Burn instead.
 You never get the same item twice in a row, and patch kits are rare while your hull is in good shape.
@@ -104,9 +104,12 @@ You never get the same item twice in a row, and patch kits are rare while your h
 | Harpoon | Hooks the pod in front, up to 95 metres away, and flings you past it | The back |
 | Patch kit | Mends 35% of the hull and shields you for two seconds | The front |
 | Mine | Drops behind you. Whoever hits it loses half their speed and up to a third of a hull. | The front |
+| Seeker | Flies up the road after whoever is leading, hangs over them for a moment, and strikes | The back |
+| Ion pulse | Stalls everyone in front of you for one or two seconds, the leader longest. They sink, slow down and can't boost. | The very back |
 
 **Getting out of trouble:** swerve or drift to snap a harpoon. Mines blink red and can be steered round. A
-Tetherburn or a patch kit's shield shrugs off both. After being hit, nobody can use an item on you for a
+seeker beeps faster as its sights close in: let go of a drift, land a trick or slingshot just then, and the kick throws it
+off. A full Burn bar gets you out of an ion pulse. A Tetherburn or a patch kit's shield shrugs off all of it. After being hit, nobody can use an item on you for a
 couple of seconds. With wrecking off, mines only slow you down.
 
 ## Launches and pads

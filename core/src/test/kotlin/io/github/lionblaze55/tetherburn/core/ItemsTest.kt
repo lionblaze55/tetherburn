@@ -14,6 +14,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Input
 import io.github.lionblaze55.tetherburn.core.sim.Mine
 import io.github.lionblaze55.tetherburn.core.sim.Power
+import io.github.lionblaze55.tetherburn.core.sim.Powers
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
 import io.github.lionblaze55.tetherburn.core.sim.RaceRules
@@ -84,6 +85,23 @@ class ItemsTest {
         assertTrue(hooked < free - 12); assertTrue(shaken > hooked + 6)
         val gone = duel(60.0); val (hunter, prey) = gone.racers; hunter.power = Power.HARPOON; gone.press(hunter); gone.hurt(hunter, 2.0); assertNull("a wreck lets go", gone.powers!!.hookedBy(prey))
         val alone = duel(200.0); alone.racers[0].power = Power.HARPOON; alone.press(alone.racers[0]); assertNotNull("kept when nobody is in reach", alone.racers[0].power)
+    }
+
+    /** A seeker goes for whoever leads, and a kick as it strikes throws it off. */
+    @Test fun aSeekerStrikesTheLeaderUnlessTheyGetAKick() {
+        fun chase(dodge: Boolean): Racer {
+            val race = duel(150.0); val (back, front) = race.racers; race.order.sortByDescending { it.s }; heard.clear(); back.power = Power.SEEKER; race.press(back); assertEquals(front, race.powers!!.seeker!!.prey); assertNull(back.power)
+            var n = 0; while (race.powers!!.seeker != null && n++ < 900) { front.d = 0.0; if (dodge && race.powers!!.seeker!!.over > Powers.HANG - 0.2) front.kick = 0.5; race.step() }; assertTrue("it never got there", n < 900); assertTrue(Event.STRUCK in heard); return front
+        }
+        val hit = chase(false); val clear = chase(true); assertTrue("${hit.hp}", hit.hp in 0.7..0.9); assertTrue("${hit.v} ${clear.v}", hit.v < clear.v * 0.7); assertEquals(1.0, clear.hp, 1e-9)
+        val race = duel(150.0); race.order.sortByDescending { it.s }; race.racers[1].power = Power.SEEKER; race.press(race.racers[1]); assertNotNull("the leader has no use for one", race.racers[1].power)
+    }
+
+    @Test fun aPulseStallsEveryoneInFrontForAMoment() {
+        fun far(pulse: Boolean): Double { val race = duel(60.0); val (back, front) = race.racers; if (pulse) { back.power = Power.PULSE; race.press(back); assertEquals(0.0, back.stall, 1e-9) }; front.burn = 0.8; front.input.boost = pulse; race.step(); if (pulse) assertTrue("it can't boost", !front.boosting); front.input.boost = false; val from = front.s; repeat(180) { front.d = 0.0; race.step() }; assertTrue(front.stall <= 0); return front.s - from }
+        val free = far(false); val stalled = far(true); println("three seconds on: $free m free, $stalled m stalled"); assertTrue(stalled < free - 15)
+        val safe = duel(60.0); safe.racers[1].shield = 3.0; safe.racers[0].power = Power.PULSE; safe.press(safe.racers[0]); assertEquals(0.0, safe.racers[1].stall, 1e-9)
+        val full = duel(60.0); val front = full.racers[1]; front.burn = 1.0; full.racers[0].power = Power.PULSE; full.press(full.racers[0]); assertTrue(front.stall > 0); front.input.boost = true; full.step(); assertTrue("a full bar breaks out of it", front.tetherburn > 0 && front.stall <= 0)
     }
 
     /** What an item gains whoever uses it, or costs whoever it is used on, twelve seconds later. */

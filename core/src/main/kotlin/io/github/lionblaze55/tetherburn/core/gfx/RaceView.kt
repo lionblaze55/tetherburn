@@ -20,6 +20,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Field
 import io.github.lionblaze55.tetherburn.core.sim.Item
 import io.github.lionblaze55.tetherburn.core.sim.Obstacle
 import io.github.lionblaze55.tetherburn.core.sim.Power
+import io.github.lionblaze55.tetherburn.core.sim.Powers
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.Track
@@ -54,7 +55,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         val flame = Colour.rgb(racer.build[Paint.FLAME]); val trail = Colour.rgb(racer.build[Paint.TRAIL])
         /** The engines' middle and directions, and the cockpit, dragged behind on [drag]. */
         var at = V3.ZERO; var forward = V3.Z; var up = V3.Y; var right = V3.X; var cockpit = V3.ZERO; var cockpitForward = V3.Z; var drag: V3? = null
-        var roll = 0.0; var pitch = 0.0; var brakes = 0.0; var swing = 0.0; var tilt = 0.0; var bump = 0.0; /** How far a knock has it rocked over, and how fast that is changing. */ var rock = 0.0; var rockV = 0.0; /** What is left of a trick, 1 to 0, and which way it rolls. */ var spin = 0.0; var spinWay = 1.0
+        var roll = 0.0; var pitch = 0.0; var brakes = 0.0; var swing = 0.0; var tilt = 0.0; var bump = 0.0; /** How far a knock has it rocked over, and how fast that is changing. */ var rock = 0.0; var rockV = 0.0; /** How long an ion pulse still crackles round it. */ var zapT = 0.0; /** What is left of a trick, 1 to 0, and which way it rolls. */ var spin = 0.0; var spinWay = 1.0
         /** Seconds left to show their hull, and the flash of a new drift tier. */
         var hullT = 0.0; var sparkT = 0.0
         var pose: PodPose? = null
@@ -156,7 +157,11 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 Power.CELL, Power.OVERCHARGE -> { spawn(p, going(1.0), 0.35, 2.0, V3(1.0, 0.85, 0.25), Shape.RING, grow = 16.0); burst(p, 8, 20.0, 0.4, 0.5, listOf(V3(1.0, 0.95, 0.6)), Shape.STAR, going(0.95)) }
                 Power.PATCH -> { spawn(p, going(1.0), 0.45, 2.0, V3(0.4, 1.0, 0.65), Shape.RING, grow = 12.0); burst(p, 8, 14.0, 0.6, 0.5, listOf(V3(0.4, 1.0, 0.65)), Shape.STAR, going(0.95).up(5.0)) }
                 Power.MINE -> burst(p.mad(d.forward, -8.0), 4, 12.0, 0.4, 0.7, dusty, drift = going(0.1), grow = 3.0); Power.HARPOON -> { other?.let { drawn[it.id].hullT = 2.2 }; spawn(p.mad(d.forward, d.shape.nose), going(1.0), 0.2, 1.6, V3(1.0, 0.85, 0.25), Shape.STAR, grow = 8.0) }
+                Power.SEEKER -> { spawn(p.mad(d.up, 2.0), going(1.2), 0.3, 1.6, V3(1.0, 0.3, 0.3), Shape.RING, grow = 14.0); burst(p.mad(d.up, 2.0), 6, 14.0, 0.5, 0.6, dusty, drift = going(0.8), grow = 2.5) }
+                Power.PULSE -> for (k in 0..3) spawn(p.mad(d.forward, k * 5.0), going(1.25 + k * 0.2), 0.7, 3.0, if (k % 2 == 0) ION else WHITE, Shape.RING, grow = 60.0)
             }
+            Event.STRUCK -> if (value > 0) { spawn(p, going(0.5), 0.35, 4.0, V3(1.0, 0.35, 0.3), Shape.STAR, grow = 18.0); burst(p, 9, 28.0, 0.7, 1.4, FLAMES, drift = going(0.4).up(4.0), grow = 4.0, inked = true); burst(p, 14, 60.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.6), fall = 25.0, long = 2.0); d.rockV += if (chance(0.5)) 7.0 else -7.0 } else { spawn(p.mad(d.up, 3.0), going(0.3), 0.3, 2.0, WHITE, Shape.RING, grow = 20.0); burst(p.mad(d.up, 3.0), 8, 40.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.2), fall = 25.0, long = 1.6) }
+            Event.STALLED -> { d.zapT = value; spawn(p, going(0.9), 0.35, 2.0, ION, Shape.STAR, grow = 9.0) }
             Event.MINED -> { spawn(p, going(0.5), 0.35, 4.0, V3(1.0, 0.7, 0.2), Shape.STAR, grow = 16.0); burst(p, 9, 28.0, 0.8, 1.6, listOf(V3(1.0, 0.55, 0.16), V3(1.0, 0.82, 0.28), V3(0.3, 0.24, 0.32)), drift = going(0.4).up(4.0), grow = 4.0, inked = true); burst(p, 14, 60.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.6), fall = 25.0, long = 2.0) }
             Event.UNHOOKED -> if (value > 0) burst(p.mad(d.forward, d.shape.tail), 8, 40.0, 0.35, 0.12, SPARKS, Shape.SOLID, going(0.8), fall = 20.0, long = 1.6)
             Event.BOUNCE -> { spawn(p.mad(d.up, -1.2), going(0.5), 0.35, 2.4, WHITE, Shape.RING, grow = 16.0); burst(p.mad(d.up, -1.2), 6, 22.0, 0.45, 0.5, listOf(V3(1.0, 0.85, 0.35), WHITE), Shape.STAR, going(0.7).up(4.0)) }
@@ -397,6 +402,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         race.powers?.let { l ->
             for (o in track.boxes) { val ds = track.ahead(o.s, w); if (ds > -30 && ds < ahead * 40 && !taken(o)) { val p = track.at(o.s, o.d, 2.3 + sin(t * 2.6 + o.d) * 0.22); if (shadow || r.visible(p, 3.0)) put(if (o.gold) Thing.GOLD_BOX else Thing.BOX, p, track.frame(o.s), 1.6, 1.6, 1.6, t * 1.6 + o.index, 31) } }
             for (m in l.mines) { val ds = track.ahead(m.s, w); if (ds > -30 && ds < ahead * 40) { val p = track.at(m.s, m.d, 0.1); if (shadow || r.visible(p, 3.0)) put(Thing.MINE, p, track.frame(m.s), 1.35, 1.35, 1.35, t * 0.8, 32) } }
+            l.seeker?.let { k -> val ds = track.ahead(track.wrap(k.s), w); if (ds > -40 && ds < ahead * 40) { val p = track.at(k.s, k.d, 4.6 + sin(t * 5) * 0.3); if (shadow || r.visible(p, 3.0)) put(Thing.SEEKER, p, track.frame(k.s), 1.3, 1.3, 1.3, if (k.over > 0) sin(t * 20) * 0.3 else 0.0, 33) } }
         }
         if (!shadow && !alone) for (a in wreckage) if (((a.p - r.eye) dot r.forward) > 16) r.thing(meshes.getValue(a.thing), Mat4().translate(a.p.x, a.p.y, a.p.z).scale(a.size).rotate(a.rx, a.ry, 0.0), 40)
     }
@@ -504,6 +510,10 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         }
         for (o in track.boxes) { val ds = track.ahead(o.s, w); if (ds > 0 && ds < 420 && !taken(me, o)) { val p = track.at(o.s, o.d, 0.2); val c = if (o.gold) V3(1.0, 0.75, 0.15) else V3(0.25, 0.95, 0.9); val f = track.frame(o.s); fx.flat(Shape.RING, p, f.n * 2.6, f.t * 2.6, c, 0.8) } }
         for (m in race.powers!!.mines) { val ds = track.ahead(m.s, w); if (ds > -20 && ds < 260) { val f = track.frame(m.s); val k = 2.4 + 0.7 * sin(t * 9); fx.flat(Shape.RING, track.at(m.s, m.d, 0.15), f.n * k, f.t * k, V3(1.0, 0.3, 0.3), 0.9); fx.sprite(Shape.GLOW, track.at(m.s, m.d, 1.0), 1.6 + sin(t * 9) * 0.5, V3(1.0, 0.3, 0.25), 0.8) } }
+        race.powers!!.seeker?.let { k -> val at = track.at(k.s, k.d, 4.6); val red = V3(1.0, 0.25, 0.25); fx.sprite(Shape.GLOW, at, 2.4, red, 0.7)
+            // its sights close in on whoever it hangs over, and it strikes when they meet
+            if (k.over > 0) { val f = track.frame(k.prey.s); val p = track.at(k.prey.s, k.prey.d, 0.2); val x = lerp(8.0, 2.2, min(1.0, k.over / Powers.HANG)); fx.flat(Shape.RING, p, f.n * 2.2, f.t * 2.2, WHITE, 0.8); fx.flat(Shape.RING, p, f.n * x, f.t * x, red, 0.65); fx.beam(Shape.SOLID, at, p.up(1.4), 0.05, 0.3, red, 0.7, 0.3) } else fx.beam(Shape.SOLID, track.at(k.s - 9, k.d, 4.6), at, 0.0, 0.35, red, 0.0, 0.8)
+        }
     }
 
     private fun effects(d: Drawn) {
@@ -524,6 +534,9 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
             for (i in 0 until 5) { val a = i / 5.0 * TAU + t * 12; val w = g.reach + 1.6; fx.beam(Shape.SOLID, nose.mad(d.right, cos(a) * w * 0.35).mad(d.up, sin(a) * w * 0.3), d.at.mad(d.forward, g.tail - 1).mad(d.right, cos(a + 0.7) * w * 1.1).mad(d.up, sin(a + 0.7) * w * 0.8), 0.05, 0.16, V3(1.0, 0.93, 0.6), 0.85, 0.2) }
         }
         if (d.hullT > 0 && q !== race.player) hull(d)
+        if (d.zapT > 0) { d.zapT -= 1.0 / 60; for (k in 0..2) {
+            fun near() = d.at.mad(d.right, (Math.random() - 0.5) * 2.4 * g.reach).mad(d.forward, lerp(g.tail, g.nose, Math.random())).mad(d.up, (Math.random() - 0.3) * 1.8)
+            val m = near(); fx.beam(Shape.SOLID, near(), m, 0.05, 0.1, ION, 0.95); fx.beam(Shape.SOLID, m, near(), 0.1, 0.03, WHITE, 0.95) } }
     }
 
     /** A bar over someone you just rammed. */
@@ -545,6 +558,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
     companion object {
         /** The colour of each drift tier. */
         val TIERS = listOf(V3(1.0, 1.0, 1.0), V3(0.18, 0.86, 0.8), V3(1.0, 0.6, 0.12), V3(1.0, 0.3, 0.55))
+        private val ION = V3(0.55, 0.75, 1.0)
         private val VIOLET = V3(0.65, 0.5, 1.0)
         private val FLAMES = listOf(V3(1.0, 0.6, 0.15), V3(1.0, 0.85, 0.35), V3(0.3, 0.24, 0.3))
         private val SPARKS = listOf(V3(1.0, 0.9, 0.4), V3(1.0, 1.0, 1.0))

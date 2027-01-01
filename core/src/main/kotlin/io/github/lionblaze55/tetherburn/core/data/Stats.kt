@@ -12,8 +12,11 @@ import kotlin.math.max
 /** Metres a second to the number on the dial. */
 const val DIAL_SPEED = 5.0
 
-/** How far parts have been upgraded (0 to 2) and how worn they are (100 is as new). Both go by [partKey]; what is missing is as bought. */
-class Upkeep(val levels: Map<String, Int> = emptyMap(), val condition: Map<String, Double> = emptyMap())
+/**
+ * How far parts have been upgraded (0 to 2) and how worn they are (100 is as new). Both go by [partKey]; what is missing is
+ * as bought. With [even] none of that counts, and every pod is as good as the next: see [Stats.even].
+ */
+class Upkeep(val levels: Map<String, Int> = emptyMap(), val condition: Map<String, Double> = emptyMap(), val even: Boolean = false) { companion object { val EVEN = Upkeep(even = true) } }
 fun partKey(s: Slot, id: String) = "${s.key}:$id"
 
 /** A tuning slider: what turning it up adds to each stat. */
@@ -88,16 +91,24 @@ class Stats(
     operator fun get(s: Stat) = rating[s.ordinal]
 
     companion object {
+        /**
+         * What a point of each stat is worth, in two lots: what makes a pod quick, measured over many laps, and the rest. An
+         * even pod gets the same total in each, so its parts decide what it is good at, and not how good it is.
+         */
+        private val LOTS = listOf(mapOf(SPEED to 0.42, THRUST to 0.096, COOL to 0.087, BOOST to 0.066) to 27.0, mapOf(TURN to 1.0, GRIP to 1.0, ARMOR to 1.0, REPAIR to 1.0, RAM to 1.0) to 250.0)
+        private fun even(s: DoubleArray) { for ((worth, total) in LOTS) repeat(6) { val k = total / worth.entries.sumOf { (i, w) -> s[i.ordinal] * w }; for (i in worth.keys) s[i.ordinal] = clamp(s[i.ordinal] * k, 8.0, 100.0) } }
+
         /** [pilot] null stands for someone of 80 kg with no gifts. */
         fun of(b: Build, pilot: Pilot? = null, upkeep: Upkeep? = null): Stats {
+            val even = upkeep?.even == true; val kept = upkeep?.takeUnless { even }
             val s = DoubleArray(Stat.entries.size)
             fun add(k: Stat, v: Double) { s[k.ordinal] += v }
             fun addAll(m: Map<Stat, Double>, by: Double = 1.0) { for ((k, v) in m) s[k.ordinal] += v * by }
             var kg = 0.0; var brake = 22.0
             val frame = b.part(Slot.FRAME)
             for (slot in Slot.entries) {
-                val p = b.part(slot); val level = upkeep?.levels?.get(partKey(slot, p.id)) ?: 0
-                val worn = 0.55 + 0.45 * ((upkeep?.condition?.get(partKey(slot, p.id)) ?: 100.0) / 100)
+                val p = b.part(slot); val level = kept?.levels?.get(partKey(slot, p.id)) ?: 0
+                val worn = 0.55 + 0.45 * ((kept?.condition?.get(partKey(slot, p.id)) ?: 100.0) / 100)
                 kg += if (slot == Slot.ENGINE) p.kg * frame.engineWeight else p.kg
                 // upgrades and wear only change what a part is good at, never its drawbacks
                 for ((k, v) in p.stats) add(k, if (v > 0) v * (1 + level * 0.12) * (if (slot == Slot.FRAME) 1.0 else worn) else v)
@@ -117,6 +128,7 @@ class Stats(
             val weight = clamp((kg - 460) / 560, 0.0, 1.0)
             add(THRUST, -weight * 14); add(TURN, -weight * 10); add(RAM, weight * 14)
             for (i in s.indices) s[i] = clamp(s[i], 2.0, 100.0)
+            if (even) even(s)
             var half = 0.0
             for (m in engineLayout(b)) half = max(half, abs(m.x) + ENGINE_RADIUS.getValue(b[Slot.ENGINE]) * b[Dial.ENGINE_SIZE] * m.size)
             if (b[Slot.FRAME] == "wing") half += 0.3

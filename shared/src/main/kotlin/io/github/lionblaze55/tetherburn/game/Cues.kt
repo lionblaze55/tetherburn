@@ -13,6 +13,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Field
 import io.github.lionblaze55.tetherburn.core.sim.Item
 import io.github.lionblaze55.tetherburn.core.sim.Power
+import io.github.lionblaze55.tetherburn.core.sim.Powers
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
@@ -57,7 +58,7 @@ class Cues(
         if (messageT > 0) { messageT -= dt; if (messageT <= 0) message = null }
         if (pops.isNotEmpty()) { val now = clock(); pops = pops.filter { now - it.born < 0.9 } }
         val n = if (race.t < 0) ceil(-race.t).toInt().let { if (it > 3) "" else "$it" } else ""; if (n != count) { count = n; if (n != "") synth.play(Effect.BEEP) }
-        slipstream(dt); hints()
+        slipstream(dt); hints(); chased(dt)
     }
 
     override fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) {
@@ -69,7 +70,8 @@ class Cues(
             e == Event.OUT -> if (mine) { synth.play(Effect.BLOW); say("You are out", 3.0, true) } else { synth.play(Effect.OUT); say("${r.name} is out", 1.3) }
             e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, loud = true) }
             e == Event.BUMP && (mine || other === me) -> { synth.play(Effect.BUMP, value, (if ((if (mine) other!! else r).d > me.d) 1 else -1) * 0.5); jolt(0.2 + 0.25 * value, 0.0, 15 + (value * 25).toInt()) }
-            e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); say("Harpooned by ${r.name}. Swerve or drift!", 1.8) }
+            e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); if (Power.entries[value.toInt()] == Power.SEEKER) say("Seeker on its way! Get a kick as it strikes", 2.4) else say("Harpooned by ${r.name}. Swerve or drift!", 1.8) }
+            e == Event.STRUCK && other === me && !mine -> { synth.play(Effect.PING); if (value > 0) pop("Got ${r.name}!", YELLOW, loud = true) else pop("${r.name} threw it off") }
             e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off") }
             e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW) }
             mine -> mine(e, r, other, side, value)
@@ -102,8 +104,11 @@ class Cues(
             Event.USE -> when (Power.entries[n]) {
                 Power.CELL -> { synth.play(Effect.PAD); pop("Burn +50%", YELLOW) }; Power.OVERCHARGE -> { synth.play(Effect.KICK, 3.0); buzz(60); pop("Full Burn!", YELLOW, loud = true) }
                 Power.PATCH -> { synth.play(Effect.FIX); pop("Hull +35%", GREEN) }; Power.MINE -> synth.play(Effect.DROP); Power.HARPOON -> { synth.play(Effect.HOOK); buzz(40) }
+                Power.SEEKER -> { synth.play(Effect.HOOK); pop("Seeker away!", YELLOW) }; Power.PULSE -> { synth.play(Effect.SNAP); buzz(80); pop("Ion pulse!", TEAL, loud = true) }
             }
             Event.MINED -> if (n > 0) { synth.play(Effect.HIT); synth.play(Effect.SMASH); jolt(1.2, 1.0, 110); pop("Mine!", CORAL, loud = true) } else synth.play(Effect.SMASH)
+            Event.STRUCK -> if (n > 0) { synth.play(Effect.HIT); synth.play(Effect.BLOW, 0.5); jolt(1.3, 1.0, 140); pop("Struck!", CORAL, loud = true) } else { synth.play(Effect.KICK, 3.0); synth.play(Effect.PING); buzz(50); pop("Threw it off!", TEAL, loud = true) }
+            Event.STALLED -> { synth.play(Effect.COUGH); jolt(0.6, 0.3, 90); pop("Stalled!", CORAL, loud = true) }
             Event.UNHOOKED -> if (n > 0) { synth.play(Effect.BUMP); pop("Shaken off!", TEAL) }
             Event.NEAR -> { synth.play(Effect.NEAR, x, side * -0.6); buzz(12); pop(if (n > 1) "Near miss x$n" else "Near miss", if (n > 3) ORANGE else if (n > 1) YELLOW else CREAM, side * -8.0) }
             Event.TIER -> { synth.play(Effect.TIER, x); buzz(10 + n * 6) }
@@ -134,6 +139,13 @@ class Cues(
 
     private var draftT = 0.0; private var draftQuiet = 0.0
     /** Says so when you have been in someone's slipstream for a moment, and not again straight away. */
+    /** Beeps while a seeker is after you, faster the nearer it is to striking. */
+    private fun chased(dt: Double) {
+        val k = race.powers?.seeker?.takeIf { it.prey === me }; if (k == null) { beepT = 0.0; return }
+        beepT -= dt; if (beepT <= 0) { beepT = if (k.over > 0) 0.24 - 0.13 * k.over / Powers.HANG else clamp((me.s - k.s) / 700, 0.28, 0.8); synth.play(Effect.BEEP) }
+    }
+    private var beepT = 0.0
+
     private fun slipstream(dt: Double) { draftQuiet -= dt; draftT = if (me.drafting && !me.finished) draftT + dt else 0.0; if (draftT > 0.45 && draftQuiet <= 0) { draftQuiet = 5.0; pop("Slipstream", TEAL); synth.play(Effect.NEAR, 1.0) } }
 
     // --- hints, each shown once, when it first matters ---
@@ -151,7 +163,7 @@ class Cues(
         if (p.nears == 1) hint("near3", "Skim past rocks and rivals to fill Burn. Chain them for more")
         if (p.tetherburn in 0.01..1.3) hint("snap1", "Press $boost again right at the end to snap it", 1.6)
         if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
-        if (p.power != null) hint("item1", "${p.power!!.label}. ${if (platform.touch) "Tap it" else "Press E"} to use it")
+        p.power?.let { hint("item-$it", "${it.label}: ${it.about.replaceFirstChar(Char::lowercase)}. ${if (platform.touch) "Tap it" else "Press E"}", 2.8) }
         if (race.behind(p) > 0.5) hint("behind1", "Far behind, Burn fills faster. Tuck in behind someone for a slipstream", 3.4)
         if (p.hp < 0.55) hint("hull3", "Go a few seconds without a hit and the hull mends itself")
         ahead(p)?.let { (id, text) -> hint(id, text, 2.6) }

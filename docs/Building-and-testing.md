@@ -44,6 +44,8 @@ on that release or newer.
 - **ItemsTest** checks where item boxes stand, what each item does and what it's worth in seconds, and runs
   the same races with items off and on to see that the best driver wins about as often. After changing an
   item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
+- **EvenTest** checks that no pod wins on parts alone when pods are even, that parts still make a difference to how one
+  drives, and that there is someone to race at every difficulty.
 - **RoughTest** counts how often rivals hit an ordinary driver. Run it after changing how rivals drive or what a ram does.
 - **HoverTest** checks what gas, auroras, magnets and waves do to a pod, what snapping a Tetherburn is worth, and that pods
   bounce off each other.
