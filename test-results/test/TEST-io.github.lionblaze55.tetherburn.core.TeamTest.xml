@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.TeamTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:28:14.099Z" hostname="ip-10-0-137-50" time="0.031">
+  <properties/>
+  <testcase name="aBiggerTeamHasNoAdvantage" classname="io.github.lionblaze55.tetherburn.core.TeamTest" time="0.0"/>
+  <testcase name="eachBotKeepsItsOwnSkill" classname="io.github.lionblaze55.tetherburn.core.TeamTest" time="0.001"/>
+  <testcase name="teammatesCantHurtEachOther" classname="io.github.lionblaze55.tetherburn.core.TeamTest" time="0.03"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.SchoolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:59.132Z" hostname="ip-10-0-137-50" time="0.293">
+  <properties/>
+  <testcase name="everyLessonCanBePassed" classname="io.github.lionblaze55.tetherburn.core.SchoolTest" time="0.075"/>
+  <testcase name="doingNothingIsSafe" classname="io.github.lionblaze55.tetherburn.core.SchoolTest" time="0.021"/>
+  <testcase name="everyStepCanBeShown" classname="io.github.lionblaze55.tetherburn.core.SchoolTest" time="0.019"/>
+  <testcase name="rewardsAreOnlyPaidOnce" classname="io.github.lionblaze55.tetherburn.core.SchoolTest" time="0.001"/>
+  <testcase name="aClumsyLearnerGetsThere" classname="io.github.lionblaze55.tetherburn.core.SchoolTest" time="0.177"/>
+  <system-out><![CDATA[    ## steer    1818 m,  31 s in all, steps [4, 5, 9, 3, 9], 0 wrecks, at step 5 with 8.00 of 8: Exactly right
+    ## drift    1536 m,  14 s in all, steps [4, 1, 6, 3], 0 wrecks, at step 4 with 2.00 of 2: Lovely
+    ## burn     2350 m,  32 s in all, steps [10, 3, 4, 0, 4, 11], 0 wrecks, at step 6 with 2.00 of 2: That's it!
+    ## air      2260 m,  25 s in all, steps [10, 12, 3], 0 wrecks, at step 3 with 1.00 of 1: You've got it
+    ## rivals   2140 m,  19 s in all, steps [3, 6, 5, 5], 0 wrecks, at step 4 with 1.00 of 1: Lovely
+    ## items    2140 m,  16 s in all, steps [6, 3, 3, 4], 0 wrecks, at step 4 with 1.00 of 1: Lovely
+    ## race     1794 m,  46 s in all, steps [4, 42], 0 wrecks, at step 2 with 1.00 of 1: 
+    ## shown steer 1 in 3 s
+    ## shown steer 2 in 3 s
+    ## shown steer 3 in 7 s
+    ## shown steer 4 in 2 s
+    ## shown steer 5 in 2 s
+    ## shown drift 1 in 4 s
+    ## shown drift 2 in 1 s
+    ## shown drift 3 in 5 s
+    ## shown drift 4 in 1 s
+    ## shown burn 1 in 7 s
+    ## shown burn 2 in 2 s
+    ## shown burn 3 in 4 s
+    ## shown burn 4 in 1 s
+    ## shown burn 5 in 3 s
+    ## shown burn 6 in 6 s
+    ## shown air 1 in 9 s
+    ## shown air 2 in 12 s
+    ## shown air 3 in 3 s
+    ## shown rivals 1 in 3 s
+    ## shown rivals 2 in 5 s
+    ## shown rivals 3 in 4 s
+    ## shown rivals 4 in 2 s
+    ## shown items 1 in 5 s
+    ## shown items 2 in 3 s
+    ## shown items 3 in 2 s
+    ## shown items 4 in 2 s
+    ## shown race 1 in 4 s
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy steer     31 s, 0 wrecks
+    ## clumsy drift     17 s, 0 wrecks
+    ## clumsy drift     17 s, 0 wrecks
+    ## clumsy drift     24 s, 0 wrecks
+    ## clumsy drift     17 s, 0 wrecks
+    ## clumsy drift     17 s, 0 wrecks
+    ## clumsy drift     17 s, 0 wrecks
+    ## clumsy burn      34 s, 0 wrecks
+    ## clumsy burn      40 s, 0 wrecks
+    ## clumsy burn      38 s, 0 wrecks
+    ## clumsy burn      38 s, 0 wrecks
+    ## clumsy burn      36 s, 0 wrecks
+    ## clumsy burn      33 s, 0 wrecks
+    ## clumsy air       32 s, 0 wrecks
+    ## clumsy air       32 s, 0 wrecks
+    ## clumsy air       33 s, 0 wrecks
+    ## clumsy air       33 s, 0 wrecks
+    ## clumsy air       33 s, 0 wrecks
+    ## clumsy air       32 s, 0 wrecks
+    ## clumsy rivals    19 s, 0 wrecks
+    ## clumsy rivals    20 s, 0 wrecks
+    ## clumsy rivals    21 s, 0 wrecks
+    ## clumsy rivals    22 s, 0 wrecks
+    ## clumsy rivals    22 s, 0 wrecks
+    ## clumsy rivals    22 s, 0 wrecks
+    ## clumsy items     15 s, 0 wrecks
+    ## clumsy items     15 s, 0 wrecks
+    ## clumsy items     14 s, 0 wrecks
+    ## clumsy items     15 s, 0 wrecks
+    ## clumsy items     23 s, 0 wrecks
+    ## clumsy items     15 s, 0 wrecks
+    ## clumsy race      50 s, 0 wrecks
+    ## clumsy race      52 s, 0 wrecks
+    ## clumsy race      51 s, 0 wrecks
+    ## clumsy race      52 s, 0 wrecks
+    ## clumsy race      49 s, 0 wrecks
+    ## clumsy race      49 s, 0 wrecks
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

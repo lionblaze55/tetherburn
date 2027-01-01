@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.RoughTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:46.642Z" hostname="ip-10-0-137-50" time="12.489">
+  <properties/>
+  <testcase name="villainsStillComeForYou" classname="io.github.lionblaze55.tetherburn.core.RoughTest" time="0.729"/>
+  <testcase name="anOrdinaryRaceIsNotABeating" classname="io.github.lionblaze55.tetherburn.core.RoughTest" time="11.76"/>
+  <system-out><![CDATA[    ## ambush, each race: 3.1 rams, 15.6 bumps, 0.00 wrecks by rivals, 0.88 hulls lost
+    ## Relaxed, each race: 0.4 rams, 6.7 bumps, 0.00 wrecks by rivals, 0.39 hulls lost
+    ## Fair, each race: 0.6 rams, 8.2 bumps, 0.00 wrecks by rivals, 0.33 hulls lost
+    ## Hard, each race: 1.2 rams, 12.4 bumps, 0.00 wrecks by rivals, 0.40 hulls lost
+    ## Brutal, each race: 1.6 rams, 15.6 bumps, 0.00 wrecks by rivals, 0.45 hulls lost
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

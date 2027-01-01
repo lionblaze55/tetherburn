@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.MirrorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:43.023Z" hostname="ip-10-0-137-50" time="2.921">
+  <properties/>
+  <testcase name="aGuestSeesTheSameRace" classname="io.github.lionblaze55.tetherburn.core.MirrorTest" time="0.191"/>
+  <testcase name="aGuestSeesTheSameItems" classname="io.github.lionblaze55.tetherburn.core.MirrorTest" time="0.18"/>
+  <testcase name="aGuestSeesTheSameCourses" classname="io.github.lionblaze55.tetherburn.core.MirrorTest" time="2.55"/>
+  <system-out><![CDATA[ochre: a guest's own pod is 5.1 m from where the host has it, 18 m at worst
+ochre: a guest's own pod is 3.2 m from where the host has it, 13 m at worst
+bantam: a guest's own pod is 3.6 m from where the host has it, 22 m at worst
+ochre: a guest's own pod is 5.1 m from where the host has it, 18 m at worst
+verdance: a guest's own pod is 5.9 m from where the host has it, 24 m at worst
+salt: a guest's own pod is 3.6 m from where the host has it, 16 m at worst
+tide: a guest's own pod is 3.6 m from where the host has it, 17 m at worst
+amber: a guest's own pod is 2.3 m from where the host has it, 14 m at worst
+scrap: a guest's own pod is 3.2 m from where the host has it, 16 m at worst
+ash: a guest's own pod is 6.9 m from where the host has it, 23 m at worst
+frost: a guest's own pod is 6.7 m from where the host has it, 18 m at worst
+sink: a guest's own pod is 4.4 m from where the host has it, 22 m at worst
+works: a guest's own pod is 3.6 m from where the host has it, 18 m at worst
+cinder: a guest's own pod is 4.1 m from where the host has it, 15 m at worst
+neon: a guest's own pod is 2.6 m from where the host has it, 11 m at worst
+skyhook: a guest's own pod is 6.1 m from where the host has it, 24 m at worst
+glass: a guest's own pod is 3.7 m from where the host has it, 19 m at worst
+gullet: a guest's own pod is 4.2 m from where the host has it, 19 m at worst
+storm: a guest's own pod is 3.8 m from where the host has it, 16 m at worst
+somer: a guest's own pod is 2.6 m from where the host has it, 11 m at worst
+forge: a guest's own pod is 5.1 m from where the host has it, 19 m at worst
+white: a guest's own pod is 2.8 m from where the host has it, 12 m at worst
+rush: a guest's own pod is 6.7 m from where the host has it, 25 m at worst
+reef: a guest's own pod is 3.5 m from where the host has it, 24 m at worst
+crown: a guest's own pod is 3.5 m from where the host has it, 23 m at worst
+aphelion: a guest's own pod is 2.1 m from where the host has it, 7 m at worst
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

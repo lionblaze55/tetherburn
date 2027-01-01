@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.CourseTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:26:44.836Z" hostname="ip-10-0-137-50" time="5.745">
+  <properties/>
+  <testcase name="cupsAddUp" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.191"/>
+  <testcase name="loopsJoinUp" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.184"/>
+  <testcase name="roadsFlow" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.213"/>
+  <testcase name="roadsDoNotRunIntoEachOther" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.36"/>
+  <testcase name="massDriversAndRepulsorsReachTheOtherSideAtAnySpeed" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.224"/>
+  <testcase name="noTwoCoursesAreAlike" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="0.203"/>
+  <testcase name="forksHaveAWayThrough" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="1.484"/>
+  <testcase name="everyCourseCanBeRaced" classname="io.github.lionblaze55.tetherburn.core.CourseTest" time="2.883"/>
+  <system-out><![CDATA[Bantam Bowl                1794 m, best lap 11.3 s,  0 hits,  0 wrecks, falls at []
+Bantam Bowl Reverse        1794 m, best lap 12.7 s,  0 hits,  0 wrecks, falls at []
+Ochre Gorge                3986 m, best lap 27.8 s,  0 hits,  0 wrecks, falls at []
+Ochre Gorge Reverse        3986 m, best lap 30.5 s,  1 hits,  1 wrecks, falls at []
+Verdance Run               4164 m, best lap 32.2 s,  1 hits,  2 wrecks, falls at []
+Verdance Run Reverse       4164 m, best lap 28.1 s,  5 hits,  2 wrecks, falls at [1462]
+Salt Mirror                2930 m, best lap 23.8 s,  0 hits,  0 wrecks, falls at []
+Salt Mirror Reverse        2930 m, best lap 23.5 s,  2 hits,  1 wrecks, falls at []
+Low Tide                   3366 m, best lap 27.1 s,  0 hits,  0 wrecks, falls at []
+Low Tide Reverse           3366 m, best lap 28.2 s,  0 hits,  1 wrecks, falls at []
+Amber Falls                3838 m, best lap 27.9 s,  3 hits,  2 wrecks, falls at []
+Amber Falls Reverse        3838 m, best lap 27.0 s,  5 hits,  1 wrecks, falls at []
+Rustbelt Yards             3448 m, best lap 24.9 s,  8 hits,  2 wrecks, falls at []
+Rustbelt Yards Reverse     3448 m, best lap 24.3 s,  1 hits,  1 wrecks, falls at []
+Ashveil Dunes              4684 m, best lap 31.6 s,  0 hits,  0 wrecks, falls at []
+Ashveil Dunes Reverse      4684 m, best lap 32.7 s,  2 hits,  0 wrecks, falls at []
+Hollowfrost                4116 m, best lap 29.0 s,  0 hits,  4 wrecks, falls at []
+Hollowfrost Reverse        4116 m, best lap 28.0 s,  2 hits,  4 wrecks, falls at []
+Sinkmire                   4388 m, best lap 33.0 s,  1 hits,  1 wrecks, falls at [897]
+Sinkmire Reverse           4388 m, best lap 33.3 s,  4 hits,  0 wrecks, falls at []
+Assembly Nine              3786 m, best lap 30.4 s, 11 hits,  3 wrecks, falls at []
+Assembly Nine Reverse      3786 m, best lap 29.3 s, 24 hits,  0 wrecks, falls at []
+Cinder Maw                 3996 m, best lap 27.7 s,  4 hits,  3 wrecks, falls at []
+Cinder Maw Reverse         3994 m, best lap 28.7 s,  5 hits,  1 wrecks, falls at []
+Undercity Loop             3780 m, best lap 31.4 s,  8 hits,  1 wrecks, falls at []
+Undercity Loop Reverse     3780 m, best lap 33.2 s,  7 hits,  0 wrecks, falls at []
+Skyhook Pass               3914 m, best lap 27.2 s,  0 hits,  0 wrecks, falls at []
+Skyhook Pass Reverse       3914 m, best lap 27.6 s,  1 hits,  1 wrecks, falls at []
+Glasswake                  4516 m, best lap 36.3 s,  3 hits,  1 wrecks, falls at []
+Glasswake Reverse          4516 m, best lap 33.4 s,  2 hits,  3 wrecks, falls at []
+Gullet Sands               4776 m, best lap 37.9 s,  9 hits,  0 wrecks, falls at []
+Gullet Sands Reverse       4776 m, best lap 38.5 s,  4 hits,  0 wrecks, falls at []
+Stormspire                 3732 m, best lap 29.7 s,  4 hits,  1 wrecks, falls at []
+Stormspire Reverse         3732 m, best lap 31.2 s,  6 hits,  1 wrecks, falls at []
+Somersault Canyon          5368 m, best lap 41.4 s,  3 hits,  0 wrecks, falls at []
+Somersault Canyon Reverse  5368 m, best lap 42.0 s,  4 hits,  1 wrecks, falls at []
+The Foundry                4614 m, best lap 34.3 s,  8 hits,  2 wrecks, falls at []
+The Foundry Reverse        4614 m, best lap 37.7 s, 18 hits,  1 wrecks, falls at []
+Whiteout                   4476 m, best lap 35.4 s,  9 hits,  1 wrecks, falls at []
+Whiteout Reverse           4476 m, best lap 35.4 s,  2 hits,  0 wrecks, falls at []
+Rush Heights               4704 m, best lap 40.1 s, 10 hits,  0 wrecks, falls at []
+Rush Heights Reverse       4704 m, best lap 40.6 s, 15 hits,  1 wrecks, falls at []
+Leviathan Reef             4114 m, best lap 33.7 s,  3 hits,  1 wrecks, falls at [2654]
+Leviathan Reef Reverse     4114 m, best lap 34.6 s,  6 hits,  0 wrecks, falls at []
+Crown Ring                 4352 m, best lap 35.6 s,  5 hits,  0 wrecks, falls at []
+Crown Ring Reverse         4352 m, best lap 37.0 s,  6 hits,  1 wrecks, falls at []
+Aphelion                   5844 m, best lap 44.7 s,  2 hits,  0 wrecks, falls at []
+Aphelion Reverse           5844 m, best lap 47.7 s,  2 hits,  0 wrecks, falls at []
+East Field                 1818 m, best lap 15.5 s,  0 hits,  1 wrecks, falls at []
+The Bends                  1536 m, best lap 12.6 s,  0 hits,  0 wrecks, falls at []
+The Flats                  2350 m, best lap 19.8 s, 10 hits,  0 wrecks, falls at []
+The Hops                   2260 m, best lap 16.4 s,  0 hits,  2 wrecks, falls at []
+The Ring                   2140 m, best lap 20.1 s,  0 hits,  0 wrecks, falls at []
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

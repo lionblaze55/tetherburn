@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.HoverTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:22.072Z" hostname="ip-10-0-137-50" time="0.05">
+  <properties/>
+  <testcase name="gasChokesUnlessItBurns" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.01"/>
+  <testcase name="wavesAreForSurfing" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.001"/>
+  <testcase name="theLaterTheSnapTheFurther" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.013"/>
+  <testcase name="magnetsPullBothWays" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.006"/>
+  <testcase name="podsBounce" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.006"/>
+  <testcase name="theBlastThrowsOthersAside" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.004"/>
+  <testcase name="aurorasLift" classname="io.github.lionblaze55.tetherburn.core.HoverTest" time="0.008"/>
+  <system-out><![CDATA[    ## after 6 s: burned out 716 m, snapped at the end 745 m, half way 672 m
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

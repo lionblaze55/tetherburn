@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.OriginalTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:45.946Z" hostname="ip-10-0-137-50" time="0.693">
+  <properties/>
+  <testcase name="coursesMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.064"/>
+  <testcase name="rivalsAndStatsMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.007"/>
+  <testcase name="racesMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.523"/>
+  <testcase name="looseThingsMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.011"/>
+  <testcase name="randomNumbersMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.002"/>
+  <testcase name="podsMatch" classname="io.github.lionblaze55.tetherburn.core.OriginalTest" time="0.086"/>
+  <system-out><![CDATA[ochre       3197 steps ( 3197 before), furthest apart 0.00050
+salt        3269 steps ( 3269 before), furthest apart 0.00050
+cinder      3078 steps ( 3078 before), furthest apart 0.00050
+frost       2317 steps ( 2317 before), furthest apart 0.00050
+verdance    3201 steps ( 3201 before), furthest apart 0.00050
+neon        2326 steps ( 2326 before), furthest apart 0.00050
+sink        3107 steps ( 3107 before), furthest apart 0.00050
+storm       2317 steps ( 2317 before), furthest apart 0.00050
+glass       2893 steps ( 2893 before), furthest apart 0.00050
+ash         3059 steps ( 3059 before), furthest apart 0.00050
+scrap       2778 steps ( 2778 before), furthest apart 0.00050
+crown       1536 steps ( 1536 before), furthest apart 0.00050
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

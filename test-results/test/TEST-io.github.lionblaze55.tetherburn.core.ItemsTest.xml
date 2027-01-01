@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.ItemsTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:22.124Z" hostname="ip-10-0-137-50" time="20.897">
+  <properties/>
+  <testcase name="everyItemIsWorthUsing" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="13.772"/>
+  <testcase name="aHarpoonPullsAndCanBeShakenOff" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.024"/>
+  <testcase name="oneTapIsOneUse" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.001"/>
+  <testcase name="aSeekerStrikesTheLeaderUnlessTheyGetAKick" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.014"/>
+  <testcase name="boxesGiveAMix" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.028"/>
+  <testcase name="theBestStillTendToWin" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="6.832"/>
+  <testcase name="aMineHurtsOnceAndNotTooMuch" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.01"/>
+  <testcase name="burnCellAndPatchKit" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.005"/>
+  <testcase name="aKickThrowsOffEverything" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.009"/>
+  <testcase name="aPulseStallsEveryoneInFrontForAMoment" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.025"/>
+  <testcase name="everyCourseHasBoxesInTheClear" classname="io.github.lionblaze55.tetherburn.core.ItemsTest" time="0.177"/>
+  <system-out><![CDATA[item Burn cell: +0.93 s
+item Overcharge: +2.43 s
+item Harpoon, firing: +0.52 s
+item Harpoon, hooked: +0.03 s
+item Mine, hit: -0.91 s
+60 m apart, 2.5 s later: 59.99744679971593 free, 6.240024625022272 hooked, 22.112302301285524 shaken off
+place 1, hull 0.4: {CELL=29, OVERCHARGE=0, PATCH=34, MINE=36, HARPOON=0, SEEKER=0, PULSE=0}
+place 1, hull 1.0: {CELL=35, OVERCHARGE=0, PATCH=24, MINE=40, HARPOON=0, SEEKER=0, PULSE=0}
+place 2, hull 0.4: {CELL=11, OVERCHARGE=25, PATCH=4, MINE=4, HARPOON=21, SEEKER=19, PULSE=13}
+place 2, hull 1.0: {CELL=11, OVERCHARGE=25, PATCH=2, MINE=4, HARPOON=21, SEEKER=20, PULSE=14}
+items off: best driver won 58%, came 1.87 on average, skill counts 0.62, 14.1 lead changes, winner 105.9 s, last +11.5 s, {BLOWUP=3.9}
+items on: best driver won 60%, came 2.02 on average, skill counts 0.59, 14.7 lead changes, winner 106.4 s, last +10.2 s, {BLOWUP=5.0, BOX=61.3, CELL=15.8, HARPOON=5.0, MINE=9.5, MINED0=3.1, MINED1=3.3, OVERCHARGE=4.7, PATCH=4.9, PULSE=1.2, SEEKER=3.3, UNHOOKED0=1.5, UNHOOKED1=3.5}
+three seconds on: 373.90204183025395 m free, 313.97128315640293 m stalled
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

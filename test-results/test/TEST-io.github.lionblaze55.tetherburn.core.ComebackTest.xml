@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.ComebackTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:26:36.417Z" hostname="ip-10-0-137-50" time="8.414">
+  <properties/>
+  <testcase name="onlyWhoeverIsBehindGetsHelp" classname="io.github.lionblaze55.tetherburn.core.ComebackTest" time="0.01"/>
+  <testcase name="aComebackIsPossibleButAMistakeStillCosts" classname="io.github.lionblaze55.tetherburn.core.ComebackTest" time="8.404"/>
+  <system-out><![CDATA[podiums against Hard rivals: 95% clean, 87% after losing 4 seconds, which was 58% without help. The 4 seconds cost 3.4 at the finish
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

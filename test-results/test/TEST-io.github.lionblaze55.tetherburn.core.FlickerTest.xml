@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.FlickerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:26:57.801Z" hostname="ip-10-0-137-50" time="24.269">
+  <properties/>
+  <testcase name="nothingFlickers" classname="io.github.lionblaze55.tetherburn.core.FlickerTest" time="24.269"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.SpeedTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:28:03.671Z" hostname="ip-10-0-137-50" time="10.426">
+  <properties/>
+  <testcase name="eachSpeedHasItsOwnRecords" classname="io.github.lionblaze55.tetherburn.core.SpeedTest" time="0.001"/>
+  <testcase name="everyCourseWorksAtEverySpeed" classname="io.github.lionblaze55.tetherburn.core.SpeedTest" time="10.425"/>
+  <system-out><![CDATA[Slow: 111 s for two laps, 1.64 times as long, 3 falls
+Medium: 87 s for two laps, 1.29 times as long, 5 falls
+Fast: 67 s for two laps, 1.00 times as long, 4 falls
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

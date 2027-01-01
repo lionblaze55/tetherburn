@@ -1,0 +1,561 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:mergeDebugResources
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+
+> Task :app:processDebugMainManifest
+/home/runner/work/tetherburn/tetherburn/app/src/main/AndroidManifest.xml:15:5-138 Warning:
+	uses-permission#android.permission.RECORD_AUDIO was tagged at AndroidManifest.xml:15 to remove other declarations but no other declaration present
+/home/runner/work/tetherburn/tetherburn/app/src/main/AndroidManifest.xml:16:5-132 Warning:
+	uses-permission#android.permission.CAMERA was tagged at AndroidManifest.xml:16 to remove other declarations but no other declaration present
+
+> Task :app:processDebugManifest
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:compressDebugAssets
+> Task :app:mergeDebugJniLibFolders
+> Task :app:checkDebugDuplicateClasses
+> Task :app:processDebugResources
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:buildKotlinToolingMetadata
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:mergeReleaseResources
+
+> Task :app:processReleaseMainManifest
+/home/runner/work/tetherburn/tetherburn/app/src/main/AndroidManifest.xml:15:5-138 Warning:
+	uses-permission#android.permission.RECORD_AUDIO was tagged at AndroidManifest.xml:15 to remove other declarations but no other declaration present
+/home/runner/work/tetherburn/tetherburn/app/src/main/AndroidManifest.xml:16:5-132 Warning:
+	uses-permission#android.permission.CAMERA was tagged at AndroidManifest.xml:16 to remove other declarations but no other declaration present
+
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest
+> Task :app:processReleaseResources
+> Task :core:processTestResources
+> Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktop:processResources NO-SOURCE
+> Task :desktop:processTestResources NO-SOURCE
+> Task :pc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pc:convertXmlValueResourcesForMain NO-SOURCE
+> Task :pc:copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :pc:prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :pc:generateResourceAccessorsForMain SKIPPED
+> Task :pc:generateActualResourceCollectorsForMain SKIPPED
+> Task :pc:generateComposeResClass SKIPPED
+> Task :pc:assembleMainResources
+> Task :pc:processResources
+> Task :pc:convertXmlValueResourcesForTest NO-SOURCE
+> Task :pc:copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :pc:prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :pc:generateResourceAccessorsForTest SKIPPED
+> Task :pc:assembleTestResources
+> Task :pc:processTestResources
+> Task :app:mergeExtDexDebug
+> Task :core:compileKotlin
+w: file:///home/runner/work/tetherburn/tetherburn/core/src/main/kotlin/io/github/lionblaze55/tetherburn/core/gfx/Mesh.kt:148:20 This extension is shadowed by a member: 'fun norm(): V3' defined in 'io/github/lionblaze55/tetherburn/core/util/V3'.
+w: file:///home/runner/work/tetherburn/tetherburn/core/src/main/kotlin/io/github/lionblaze55/tetherburn/core/save/SaveJson.kt:22:53 This declaration needs opt-in. Its usage should be marked with '@kotlinx.serialization.ExperimentalSerializationApi' or '@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)'
+
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes
+> Task :core:jar
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libjingle_peerconnection_so.so.
+
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses
+> Task :app:mergeLibDexDebug
+
+> Task :core:test
+
+CareerTest > theSameRacersTurnUp PASSED
+
+CareerTest > oldBackupsStillLoad PASSED
+
+CareerTest > leavingEarlyLosesTheBet PASSED
+
+CareerTest > leaguesOpenInOrder PASSED
+
+CareerTest > aSharedLookLeavesThePartsAlone PASSED
+
+CareerTest > careerRacesSettleTheSame PASSED
+
+CareerTest > badBackupsSayWhy PASSED
+
+ClearRoadTest > setPiecesHaveRoom PASSED
+
+> Task :app:compileReleaseKotlin
+> Task :app:compileDebugKotlin
+
+> Task :core:test
+
+ClearRoadTest > sceneryStaysOffTheRoad PASSED
+
+ComebackTest > onlyWhoeverIsBehindGetsHelp PASSED
+
+ComebackTest > aComebackIsPossibleButAMistakeStillCosts STANDARD_OUT
+    podiums against Hard rivals: 95% clean, 87% after losing 4 seconds, which was 58% without help. The 4 seconds cost 3.4 at the finish
+
+ComebackTest > aComebackIsPossibleButAMistakeStillCosts PASSED
+
+CourseTest > cupsAddUp PASSED
+
+CourseTest > loopsJoinUp PASSED
+
+CourseTest > roadsFlow PASSED
+
+CourseTest > roadsDoNotRunIntoEachOther PASSED
+
+CourseTest > massDriversAndRepulsorsReachTheOtherSideAtAnySpeed PASSED
+
+CourseTest > noTwoCoursesAreAlike PASSED
+
+CourseTest > forksHaveAWayThrough PASSED
+
+CourseTest > everyCourseCanBeRaced STANDARD_OUT
+    Bantam Bowl                1794 m, best lap 11.3 s,  0 hits,  0 wrecks, falls at []
+    Bantam Bowl Reverse        1794 m, best lap 12.7 s,  0 hits,  0 wrecks, falls at []
+    Ochre Gorge                3986 m, best lap 27.8 s,  0 hits,  0 wrecks, falls at []
+    Ochre Gorge Reverse        3986 m, best lap 30.5 s,  1 hits,  1 wrecks, falls at []
+    Verdance Run               4164 m, best lap 32.2 s,  1 hits,  2 wrecks, falls at []
+    Verdance Run Reverse       4164 m, best lap 28.1 s,  5 hits,  2 wrecks, falls at [1462]
+    Salt Mirror                2930 m, best lap 23.8 s,  0 hits,  0 wrecks, falls at []
+    Salt Mirror Reverse        2930 m, best lap 23.5 s,  2 hits,  1 wrecks, falls at []
+    Low Tide                   3366 m, best lap 27.1 s,  0 hits,  0 wrecks, falls at []
+    Low Tide Reverse           3366 m, best lap 28.2 s,  0 hits,  1 wrecks, falls at []
+    Amber Falls                3838 m, best lap 27.9 s,  3 hits,  2 wrecks, falls at []
+    Amber Falls Reverse        3838 m, best lap 27.0 s,  5 hits,  1 wrecks, falls at []
+    Rustbelt Yards             3448 m, best lap 24.9 s,  8 hits,  2 wrecks, falls at []
+    Rustbelt Yards Reverse     3448 m, best lap 24.3 s,  1 hits,  1 wrecks, falls at []
+    Ashveil Dunes              4684 m, best lap 31.6 s,  0 hits,  0 wrecks, falls at []
+    Ashveil Dunes Reverse      4684 m, best lap 32.7 s,  2 hits,  0 wrecks, falls at []
+    Hollowfrost                4116 m, best lap 29.0 s,  0 hits,  4 wrecks, falls at []
+    Hollowfrost Reverse        4116 m, best lap 28.0 s,  2 hits,  4 wrecks, falls at []
+    Sinkmire                   4388 m, best lap 33.0 s,  1 hits,  1 wrecks, falls at [897]
+    Sinkmire Reverse           4388 m, best lap 33.3 s,  4 hits,  0 wrecks, falls at []
+    Assembly Nine              3786 m, best lap 30.4 s, 11 hits,  3 wrecks, falls at []
+    Assembly Nine Reverse      3786 m, best lap 29.3 s, 24 hits,  0 wrecks, falls at []
+    Cinder Maw                 3996 m, best lap 27.7 s,  4 hits,  3 wrecks, falls at []
+    Cinder Maw Reverse         3994 m, best lap 28.7 s,  5 hits,  1 wrecks, falls at []
+    Undercity Loop             3780 m, best lap 31.4 s,  8 hits,  1 wrecks, falls at []
+    Undercity Loop Reverse     3780 m, best lap 33.2 s,  7 hits,  0 wrecks, falls at []
+    Skyhook Pass               3914 m, best lap 27.2 s,  0 hits,  0 wrecks, falls at []
+    Skyhook Pass Reverse       3914 m, best lap 27.6 s,  1 hits,  1 wrecks, falls at []
+    Glasswake                  4516 m, best lap 36.3 s,  3 hits,  1 wrecks, falls at []
+    Glasswake Reverse          4516 m, best lap 33.4 s,  2 hits,  3 wrecks, falls at []
+    Gullet Sands               4776 m, best lap 37.9 s,  9 hits,  0 wrecks, falls at []
+    Gullet Sands Reverse       4776 m, best lap 38.5 s,  4 hits,  0 wrecks, falls at []
+    Stormspire                 3732 m, best lap 29.7 s,  4 hits,  1 wrecks, falls at []
+    Stormspire Reverse         3732 m, best lap 31.2 s,  6 hits,  1 wrecks, falls at []
+    Somersault Canyon          5368 m, best lap 41.4 s,  3 hits,  0 wrecks, falls at []
+    Somersault Canyon Reverse  5368 m, best lap 42.0 s,  4 hits,  1 wrecks, falls at []
+    The Foundry                4614 m, best lap 34.3 s,  8 hits,  2 wrecks, falls at []
+    The Foundry Reverse        4614 m, best lap 37.7 s, 18 hits,  1 wrecks, falls at []
+    Whiteout                   4476 m, best lap 35.4 s,  9 hits,  1 wrecks, falls at []
+    Whiteout Reverse           4476 m, best lap 35.4 s,  2 hits,  0 wrecks, falls at []
+    Rush Heights               4704 m, best lap 40.1 s, 10 hits,  0 wrecks, falls at []
+    Rush Heights Reverse       4704 m, best lap 40.6 s, 15 hits,  1 wrecks, falls at []
+    Leviathan Reef             4114 m, best lap 33.7 s,  3 hits,  1 wrecks, falls at [2654]
+    Leviathan Reef Reverse     4114 m, best lap 34.6 s,  6 hits,  0 wrecks, falls at []
+    Crown Ring                 4352 m, best lap 35.6 s,  5 hits,  0 wrecks, falls at []
+    Crown Ring Reverse         4352 m, best lap 37.0 s,  6 hits,  1 wrecks, falls at []
+    Aphelion                   5844 m, best lap 44.7 s,  2 hits,  0 wrecks, falls at []
+    Aphelion Reverse           5844 m, best lap 47.7 s,  2 hits,  0 wrecks, falls at []
+    East Field                 1818 m, best lap 15.5 s,  0 hits,  1 wrecks, falls at []
+    The Bends                  1536 m, best lap 12.6 s,  0 hits,  0 wrecks, falls at []
+    The Flats                  2350 m, best lap 19.8 s, 10 hits,  0 wrecks, falls at []
+    The Hops                   2260 m, best lap 16.4 s,  0 hits,  2 wrecks, falls at []
+    The Ring                   2140 m, best lap 20.1 s,  0 hits,  0 wrecks, falls at []
+
+CourseTest > everyCourseCanBeRaced PASSED
+
+EvenTest > someoneIsAlwaysNear STANDARD_OUT
+    Relaxed: an ordinary driver comes 1.1, with someone within 40 m 39%% of the time
+    Fair: an ordinary driver comes 1.2, with someone within 40 m 51%% of the time
+    Hard: an ordinary driver comes 1.8, with someone within 40 m 62%% of the time
+    Brutal: an ordinary driver comes 3.0, with someone within 40 m 68%% of the time
+
+EvenTest > someoneIsAlwaysNear PASSED
+
+EvenTest > partsStillDecideWhatAPodIsGoodAt PASSED
+
+EvenTest > noPodWinsOnPartsAlone STANDARD_OUT
+    the dearest pod is 48% quicker with its own parts. Evened out, 18 pods are all within 1.4% of each other
+
+EvenTest > noPodWinsOnPartsAlone PASSED
+
+FlickerTest > nothingFlickers PASSED
+
+HoverTest > gasChokesUnlessItBurns PASSED
+
+HoverTest > wavesAreForSurfing PASSED
+
+HoverTest > theLaterTheSnapTheFurther STANDARD_OUT
+        ## after 6 s: burned out 716 m, snapped at the end 745 m, half way 672 m
+
+HoverTest > theLaterTheSnapTheFurther PASSED
+
+HoverTest > magnetsPullBothWays PASSED
+
+HoverTest > podsBounce PASSED
+
+HoverTest > theBlastThrowsOthersAside PASSED
+
+HoverTest > aurorasLift PASSED
+
+ItemsTest > everyItemIsWorthUsing STANDARD_OUT
+    item Burn cell: +0.93 s
+    item Overcharge: +2.43 s
+    item Harpoon, firing: +0.52 s
+    item Harpoon, hooked: +0.03 s
+    item Mine, hit: -0.91 s
+
+ItemsTest > everyItemIsWorthUsing PASSED
+
+ItemsTest > aHarpoonPullsAndCanBeShakenOff STANDARD_OUT
+    60 m apart, 2.5 s later: 59.99744679971593 free, 6.240024625022272 hooked, 22.112302301285524 shaken off
+
+ItemsTest > aHarpoonPullsAndCanBeShakenOff PASSED
+
+ItemsTest > oneTapIsOneUse PASSED
+
+ItemsTest > aSeekerStrikesTheLeaderUnlessTheyGetAKick PASSED
+
+ItemsTest > boxesGiveAMix STANDARD_OUT
+    place 1, hull 0.4: {CELL=29, OVERCHARGE=0, PATCH=34, MINE=36, HARPOON=0, SEEKER=0, PULSE=0}
+    place 1, hull 1.0: {CELL=35, OVERCHARGE=0, PATCH=24, MINE=40, HARPOON=0, SEEKER=0, PULSE=0}
+    place 2, hull 0.4: {CELL=11, OVERCHARGE=25, PATCH=4, MINE=4, HARPOON=21, SEEKER=19, PULSE=13}
+    place 2, hull 1.0: {CELL=11, OVERCHARGE=25, PATCH=2, MINE=4, HARPOON=21, SEEKER=20, PULSE=14}
+
+ItemsTest > boxesGiveAMix PASSED
+
+ItemsTest > theBestStillTendToWin STANDARD_OUT
+    items off: best driver won 58%, came 1.87 on average, skill counts 0.62, 14.1 lead changes, winner 105.9 s, last +11.5 s, {BLOWUP=3.9}
+    items on: best driver won 60%, came 2.02 on average, skill counts 0.59, 14.7 lead changes, winner 106.4 s, last +10.2 s, {BLOWUP=5.0, BOX=61.3, CELL=15.8, HARPOON=5.0, MINE=9.5, MINED0=3.1, MINED1=3.3, OVERCHARGE=4.7, PATCH=4.9, PULSE=1.2, SEEKER=3.3, UNHOOKED0=1.5, UNHOOKED1=3.5}
+
+ItemsTest > theBestStillTendToWin PASSED
+
+ItemsTest > aMineHurtsOnceAndNotTooMuch PASSED
+
+ItemsTest > burnCellAndPatchKit PASSED
+
+ItemsTest > aKickThrowsOffEverything PASSED
+
+ItemsTest > aPulseStallsEveryoneInFrontForAMoment STANDARD_OUT
+    three seconds on: 373.90204183025395 m free, 313.97128315640293 m stalled
+
+ItemsTest > aPulseStallsEveryoneInFrontForAMoment PASSED
+
+ItemsTest > everyCourseHasBoxesInTheClear PASSED
+
+MirrorTest > aGuestSeesTheSameRace STANDARD_OUT
+    ochre: a guest's own pod is 5.1 m from where the host has it, 18 m at worst
+
+MirrorTest > aGuestSeesTheSameRace PASSED
+
+MirrorTest > aGuestSeesTheSameItems STANDARD_OUT
+    ochre: a guest's own pod is 3.2 m from where the host has it, 13 m at worst
+
+MirrorTest > aGuestSeesTheSameItems PASSED
+
+MirrorTest > aGuestSeesTheSameCourses STANDARD_OUT
+    bantam: a guest's own pod is 3.6 m from where the host has it, 22 m at worst
+    ochre: a guest's own pod is 5.1 m from where the host has it, 18 m at worst
+    verdance: a guest's own pod is 5.9 m from where the host has it, 24 m at worst
+    salt: a guest's own pod is 3.6 m from where the host has it, 16 m at worst
+    tide: a guest's own pod is 3.6 m from where the host has it, 17 m at worst
+    amber: a guest's own pod is 2.3 m from where the host has it, 14 m at worst
+    scrap: a guest's own pod is 3.2 m from where the host has it, 16 m at worst
+    ash: a guest's own pod is 6.9 m from where the host has it, 23 m at worst
+    frost: a guest's own pod is 6.7 m from where the host has it, 18 m at worst
+    sink: a guest's own pod is 4.4 m from where the host has it, 22 m at worst
+    works: a guest's own pod is 3.6 m from where the host has it, 18 m at worst
+    cinder: a guest's own pod is 4.1 m from where the host has it, 15 m at worst
+    neon: a guest's own pod is 2.6 m from where the host has it, 11 m at worst
+    skyhook: a guest's own pod is 6.1 m from where the host has it, 24 m at worst
+    glass: a guest's own pod is 3.7 m from where the host has it, 19 m at worst
+    gullet: a guest's own pod is 4.2 m from where the host has it, 19 m at worst
+    storm: a guest's own pod is 3.8 m from where the host has it, 16 m at worst
+    somer: a guest's own pod is 2.6 m from where the host has it, 11 m at worst
+    forge: a guest's own pod is 5.1 m from where the host has it, 19 m at worst
+    white: a guest's own pod is 2.8 m from where the host has it, 12 m at worst
+    rush: a guest's own pod is 6.7 m from where the host has it, 25 m at worst
+    reef: a guest's own pod is 3.5 m from where the host has it, 24 m at worst
+    crown: a guest's own pod is 3.5 m from where the host has it, 23 m at worst
+    aphelion: a guest's own pod is 2.1 m from where the host has it, 7 m at worst
+
+MirrorTest > aGuestSeesTheSameCourses PASSED
+
+OriginalTest > coursesMatch PASSED
+
+OriginalTest > rivalsAndStatsMatch PASSED
+
+OriginalTest > racesMatch STANDARD_OUT
+    ochre       3197 steps ( 3197 before), furthest apart 0.00050
+    salt        3269 steps ( 3269 before), furthest apart 0.00050
+    cinder      3078 steps ( 3078 before), furthest apart 0.00050
+    frost       2317 steps ( 2317 before), furthest apart 0.00050
+    verdance    3201 steps ( 3201 before), furthest apart 0.00050
+    neon        2326 steps ( 2326 before), furthest apart 0.00050
+    sink        3107 steps ( 3107 before), furthest apart 0.00050
+    storm       2317 steps ( 2317 before), furthest apart 0.00050
+    glass       2893 steps ( 2893 before), furthest apart 0.00050
+    ash         3059 steps ( 3059 before), furthest apart 0.00050
+    scrap       2778 steps ( 2778 before), furthest apart 0.00050
+    crown       1536 steps ( 1536 before), furthest apart 0.00050
+
+OriginalTest > racesMatch PASSED
+
+OriginalTest > looseThingsMatch PASSED
+
+OriginalTest > randomNumbersMatch PASSED
+
+OriginalTest > podsMatch PASSED
+
+RoughTest > villainsStillComeForYou STANDARD_OUT
+        ## ambush, each race: 3.1 rams, 15.6 bumps, 0.00 wrecks by rivals, 0.88 hulls lost
+
+RoughTest > villainsStillComeForYou PASSED
+
+RoughTest > anOrdinaryRaceIsNotABeating STANDARD_OUT
+        ## Relaxed, each race: 0.4 rams, 6.7 bumps, 0.00 wrecks by rivals, 0.39 hulls lost
+        ## Fair, each race: 0.6 rams, 8.2 bumps, 0.00 wrecks by rivals, 0.33 hulls lost
+        ## Hard, each race: 1.2 rams, 12.4 bumps, 0.00 wrecks by rivals, 0.40 hulls lost
+        ## Brutal, each race: 1.6 rams, 15.6 bumps, 0.00 wrecks by rivals, 0.45 hulls lost
+
+RoughTest > anOrdinaryRaceIsNotABeating PASSED
+
+SchoolTest > everyLessonCanBePassed STANDARD_OUT
+        ## steer    1818 m,  31 s in all, steps [4, 5, 9, 3, 9], 0 wrecks, at step 5 with 8.00 of 8: Exactly right
+        ## drift    1536 m,  14 s in all, steps [4, 1, 6, 3], 0 wrecks, at step 4 with 2.00 of 2: Lovely
+        ## burn     2350 m,  32 s in all, steps [10, 3, 4, 0, 4, 11], 0 wrecks, at step 6 with 2.00 of 2: That's it!
+        ## air      2260 m,  25 s in all, steps [10, 12, 3], 0 wrecks, at step 3 with 1.00 of 1: You've got it
+        ## rivals   2140 m,  19 s in all, steps [3, 6, 5, 5], 0 wrecks, at step 4 with 1.00 of 1: Lovely
+        ## items    2140 m,  16 s in all, steps [6, 3, 3, 4], 0 wrecks, at step 4 with 1.00 of 1: Lovely
+        ## race     1794 m,  46 s in all, steps [4, 42], 0 wrecks, at step 2 with 1.00 of 1: 
+
+SchoolTest > everyLessonCanBePassed PASSED
+
+SchoolTest > doingNothingIsSafe PASSED
+
+SchoolTest > everyStepCanBeShown STANDARD_OUT
+        ## shown steer 1 in 3 s
+        ## shown steer 2 in 3 s
+        ## shown steer 3 in 7 s
+        ## shown steer 4 in 2 s
+        ## shown steer 5 in 2 s
+        ## shown drift 1 in 4 s
+        ## shown drift 2 in 1 s
+        ## shown drift 3 in 5 s
+        ## shown drift 4 in 1 s
+        ## shown burn 1 in 7 s
+        ## shown burn 2 in 2 s
+        ## shown burn 3 in 4 s
+        ## shown burn 4 in 1 s
+        ## shown burn 5 in 3 s
+        ## shown burn 6 in 6 s
+        ## shown air 1 in 9 s
+        ## shown air 2 in 12 s
+        ## shown air 3 in 3 s
+        ## shown rivals 1 in 3 s
+        ## shown rivals 2 in 5 s
+        ## shown rivals 3 in 4 s
+        ## shown rivals 4 in 2 s
+        ## shown items 1 in 5 s
+        ## shown items 2 in 3 s
+        ## shown items 3 in 2 s
+        ## shown items 4 in 2 s
+        ## shown race 1 in 4 s
+
+SchoolTest > everyStepCanBeShown PASSED
+
+SchoolTest > rewardsAreOnlyPaidOnce PASSED
+
+SchoolTest > aClumsyLearnerGetsThere STANDARD_OUT
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy steer     31 s, 0 wrecks
+        ## clumsy drift     17 s, 0 wrecks
+        ## clumsy drift     17 s, 0 wrecks
+        ## clumsy drift     24 s, 0 wrecks
+        ## clumsy drift     17 s, 0 wrecks
+        ## clumsy drift     17 s, 0 wrecks
+        ## clumsy drift     17 s, 0 wrecks
+        ## clumsy burn      34 s, 0 wrecks
+        ## clumsy burn      40 s, 0 wrecks
+        ## clumsy burn      38 s, 0 wrecks
+        ## clumsy burn      38 s, 0 wrecks
+        ## clumsy burn      36 s, 0 wrecks
+        ## clumsy burn      33 s, 0 wrecks
+        ## clumsy air       32 s, 0 wrecks
+        ## clumsy air       32 s, 0 wrecks
+        ## clumsy air       33 s, 0 wrecks
+        ## clumsy air       33 s, 0 wrecks
+        ## clumsy air       33 s, 0 wrecks
+        ## clumsy air       32 s, 0 wrecks
+        ## clumsy rivals    19 s, 0 wrecks
+        ## clumsy rivals    20 s, 0 wrecks
+        ## clumsy rivals    21 s, 0 wrecks
+        ## clumsy rivals    22 s, 0 wrecks
+        ## clumsy rivals    22 s, 0 wrecks
+        ## clumsy rivals    22 s, 0 wrecks
+        ## clumsy items     15 s, 0 wrecks
+        ## clumsy items     15 s, 0 wrecks
+        ## clumsy items     14 s, 0 wrecks
+        ## clumsy items     15 s, 0 wrecks
+        ## clumsy items     23 s, 0 wrecks
+        ## clumsy items     15 s, 0 wrecks
+        ## clumsy race      50 s, 0 wrecks
+        ## clumsy race      52 s, 0 wrecks
+        ## clumsy race      51 s, 0 wrecks
+        ## clumsy race      52 s, 0 wrecks
+        ## clumsy race      49 s, 0 wrecks
+        ## clumsy race      49 s, 0 wrecks
+
+SchoolTest > aClumsyLearnerGetsThere PASSED
+
+SkillTest > everythingYouLearnMakesYouFaster STANDARD_OUT
+    slower than an expert: good 5.1%, average 11.4%, beginner 19.5%. Only small drifts 1.9%, late releases 1.8%, no drifts 10.1%, weaving down straights 13.0%
+
+SkillTest > everythingYouLearnMakesYouFaster PASSED
+
+SkillTest > theBetterDriverUsuallyWins STANDARD_OUT
+    in a room, the better of two drivers finishes ahead 94% of the time
+
+SkillTest > theBetterDriverUsuallyWins PASSED
+
+SoundTest > effectsMatchTheOriginal PASSED
+
+SoundTest > aRaceNeverClips PASSED
+
+SoundTest > musicStopsWhenTurnedDown PASSED
+
+SpeedTest > eachSpeedHasItsOwnRecords PASSED
+
+SpeedTest > everyCourseWorksAtEverySpeed STANDARD_OUT
+    Slow: 111 s for two laps, 1.64 times as long, 3 falls
+    Medium: 87 s for two laps, 1.29 times as long, 5 falls
+    Fast: 67 s for two laps, 1.00 times as long, 4 falls
+
+SpeedTest > everyCourseWorksAtEverySpeed PASSED
+
+TeamTest > aBiggerTeamHasNoAdvantage PASSED
+
+TeamTest > eachBotKeepsItsOwnSkill PASSED
+
+TeamTest > teammatesCantHurtEachOther PASSED
+
+VanishTest > nothingJumps PASSED
+
+VanishTest > whatIsBrokenIsGoneForAll PASSED
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:mergeProjectDexDebug
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:testDebugUnitTest NO-SOURCE
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:processReleaseJavaRes
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:compileReleaseUnitTestKotlin NO-SOURCE
+> Task :app:compileReleaseUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processReleaseUnitTestJavaRes NO-SOURCE
+> Task :app:testReleaseUnitTest NO-SOURCE
+> Task :app:test UP-TO-DATE
+> Task :app:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :desktop:compileKotlin
+> Task :desktop:compileJava NO-SOURCE
+> Task :desktop:classes UP-TO-DATE
+> Task :desktop:jar
+> Task :desktop:compileTestKotlin NO-SOURCE
+> Task :desktop:compileTestJava NO-SOURCE
+> Task :desktop:testClasses UP-TO-DATE
+> Task :desktop:test NO-SOURCE
+> Task :pc:compileKotlin
+> Task :pc:compileJava NO-SOURCE
+> Task :pc:classes
+> Task :pc:jar
+> Task :pc:compileTestKotlin
+> Task :pc:compileTestJava NO-SOURCE
+> Task :pc:testClasses
+
+> Task :pc:test
+
+RoomTest > aBotGivesUpItsSeatInAFullRoom FAILED
+    java.lang.IllegalStateException at RoomTest.kt:66
+
+mv: cannot stat '.update/tetherburn/lib': No such file or directory
+
+> Task :pc:test FAILED
+
+21 tests completed, 1 failed
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798845891153.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/tetherburn/tetherburn/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':pc:test'.
+> There were failing tests. See the report at: file:///home/runner/work/tetherburn/tetherburn/pc/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 3m 53s
+78 actionable tasks: 78 executed

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.SkillTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:27:59.427Z" hostname="ip-10-0-137-50" time="2.2">
+  <properties/>
+  <testcase name="everythingYouLearnMakesYouFaster" classname="io.github.lionblaze55.tetherburn.core.SkillTest" time="1.374"/>
+  <testcase name="theBetterDriverUsuallyWins" classname="io.github.lionblaze55.tetherburn.core.SkillTest" time="0.825"/>
+  <system-out><![CDATA[slower than an expert: good 5.1%, average 11.4%, beginner 19.5%. Only small drifts 1.9%, late releases 1.8%, no drifts 10.1%, weaving down straights 13.0%
+in a room, the better of two drivers finishes ahead 94% of the time
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

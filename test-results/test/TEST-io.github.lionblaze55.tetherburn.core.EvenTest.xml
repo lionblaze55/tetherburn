@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.lionblaze55.tetherburn.core.EvenTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-01T23:26:50.583Z" hostname="ip-10-0-137-50" time="7.216">
+  <properties/>
+  <testcase name="someoneIsAlwaysNear" classname="io.github.lionblaze55.tetherburn.core.EvenTest" time="6.369"/>
+  <testcase name="partsStillDecideWhatAPodIsGoodAt" classname="io.github.lionblaze55.tetherburn.core.EvenTest" time="0.0"/>
+  <testcase name="noPodWinsOnPartsAlone" classname="io.github.lionblaze55.tetherburn.core.EvenTest" time="0.846"/>
+  <system-out><![CDATA[Relaxed: an ordinary driver comes 1.1, with someone within 40 m 39%% of the time
+Fair: an ordinary driver comes 1.2, with someone within 40 m 51%% of the time
+Hard: an ordinary driver comes 1.8, with someone within 40 m 62%% of the time
+Brutal: an ordinary driver comes 3.0, with someone within 40 m 68%% of the time
+the dearest pod is 48% quicker with its own parts. Evened out, 18 pods are all within 1.4% of each other
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
