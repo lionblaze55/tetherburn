@@ -198,7 +198,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             val gap = size + r.stats.halfWidth + 1.5 + (1 - r.skill) * 1.5; val here = r.d + r.slideV * min(eta, 0.35)
             if (abs(target - od) < gap || (ds < r.v * 0.6 && abs(here - od) < gap)) {
                 var side = if ((if (abs(here - od) > 1) here else target) >= od) 1 else -1
-                if (abs(od + side * gap) > edge + 0.6) side = -side
+                val fin = if (rules.finesse) track.island(w + ds) else null // no way round through the rock of a fork
+                if (abs(od + side * gap) > edge + 0.6 || fin != null && abs(od + side * gap - fin.c) < track.islandWidth(fin, w + ds) + r.stats.halfWidth) side = -side
                 if (dodgeAt == NONE || ds < dodgeAt) { dodgeAt = ds; dodgeD = od + side * (gap + 0.6) }
             }
         }

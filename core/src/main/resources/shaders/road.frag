@@ -1,4 +1,4 @@
-// Road surface, arrows on the bends, guide rails and the finish line. uKind is 0 dirt, 1 panels, 2 planks.
+// Road surface, guide rails and the finish line. uKind is 0 dirt, 1 panels, 2 planks.
 #include common
 in vec3 vP;
 in vec3 vN;
@@ -14,7 +14,7 @@ void main() {
     vec3 E = uCam - vP;
     float l = length(E);
     if (dot(N, E) < 0.) N = -N;
-    float t = floor(vU.z + .3), kv = (vU.z - t) / .4, d = vU.x, s = vU.y, hw = vU.w, near = clamp(1.25 - l / 200., 0., 1.);
+    float t = vU.z, d = vU.x, s = vU.y, hw = vU.w, near = clamp(1.25 - l / 200., 0., 1.);
     vec3 c;
     float id = 3. / 255., nl = 0.;
     if (t < .5) {
@@ -33,16 +33,10 @@ void main() {
             c *= 1. - .32 * step(.93, j) * near;
             c *= .92 + .13 * hash(vec2(floor(s / 1.5), 4.));
         } else {
-            float cr = noise(vec2(d * .55 + 3., s * .2));
-            c *= 1. - .24 * smoothstep(.022, .0, abs(cr - .5)) * near;
+            float cr = noise(vec2(d * .8 + 3., s * .018)); // swept along the road by everything that flies over it
+            c *= 1. - .2 * smoothstep(.05, .03, abs(cr - .5)) * near;
             float st = noise(vec2(d * 3.4, s * .06));
             c = mix(c, c * 1.09, step(.76, st) * near);
-        }
-        if (abs(kv) > .42) {
-            float u = d / hw;
-            float w = step(abs(u), .42);
-            float ch = step(abs(fract(s / 13. - abs(u) * .55) - .5), .1);
-            c = mix(c, uCurbA, ch * w * step(.42, abs(kv)) * .55);
         }
         float sg = mod(s + 3., uLen);
         if (sg < 7.) {

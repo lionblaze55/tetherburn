@@ -156,7 +156,7 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
     private val cratesNear: Array<List<Crate>>
 
     init {
-        val road = Centre(centreLine(course, reverse), if (reverse) course.features.reversed() else course.features); val m = road.order.size
+        val road = Centre(centreLine(course, reverse, tidy), if (reverse) course.features.reversed() else course.features); val m = road.order.size
         count = m; length = m * STEP; loops += road.loops
         fun floats() = FloatArray(m)
         px = floats(); pz = floats(); tx = floats(); tz = floats()
@@ -190,7 +190,7 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         val usual = course.halfWidth * (if (tidy) ROOMY else 1.0); val wide = FloatArray(m) { usual.toFloat() }
         val wobble = DoubleArray(18) { rng.range(-2.2, 2.2) }
         for (i in 0 until m) { val f = i.toDouble() / m * 18; val a = floor(f).toInt(); wide[i] = (wide[i] + lerp(wobble[a % 18], wobble[(a + 1) % 18], f - a)).toFloat() }
-        fun setWidth(s: Double, len: Double, w: Double) { var o = -len / 2; while (o <= len / 2) { wide[at(s + o)] = w.toFloat(); o += STEP } }
+        fun setWidth(s: Double, long: Double, w: Double) { val len = long + (if (tidy && w > usual) 2 * (w - usual) / TAPER else 0.0); var o = -len / 2; while (o <= len / 2) { wide[at(s + o)] = w.toFloat(); o += STEP } }
         setWidth(20.0, 160.0, usual + 4)
         for (f in features) when (f.type) {
             Feature.SLOT -> setWidth(f.s, f.length, if (tidy) 10.0 else 8.2)
@@ -202,6 +202,8 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
             Feature.MOVER, Feature.GEYSER -> setWidth(f.s, f.length, 17.0)
             else -> widthOf(f.type)?.let { setWidth(f.s, f.length, it) }
         }
+        // narrow parts are funnelled into, wide ones open up before they start
+        if (tidy) { val k = (TAPER * STEP).toFloat(); for (i in 0 until 2 * m) wide[i % m] = min(wide[i % m], wide[(i + m - 1) % m] + k); for (i in 2 * m downTo 1) wide[i % m] = min(wide[i % m], wide[(i + 1) % m] + k) }
         half = smooth(smooth(wide, 8), 8)
 
         // --- jumps: a kicker, then a gap in the floor ---
@@ -309,7 +311,7 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
                 cellRun(s0 - h * 0.7, 9, h * 1.4 / 8.5) { _, _ -> lane }
                 pads += Pad(s0, lane, 4.0, true)
                 val wide = -side * (hw - (2 * hw - 2 * FIN - tight) / 2)
-                rock(s0 - h * 0.3, wide + 4, 2.4); rock(s0 + h * 0.35, wide - 4, 2.4)
+                val aside = if (tidy) 7.8 else 4.0; rock(s0 - h * 0.3, wide + aside, 2.4); rock(s0 + h * 0.35, wide - aside, 2.4)
             }
             Feature.JUMP -> {
                 for (q in 0 until 4) cells += Cell(s0 - 4 + q * 11, 0.0, 5.5 + sin((q + 0.6) / 4 * PI) * 3)
@@ -444,10 +446,14 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         /** Metres between samples. */
         const val STEP = 2.0
         /** Bends sharper than this are no place for a set piece. */
-        private const val TIGHT = 1.0 / 75
+        private const val TIGHT = 1.0 / 110
         /** How long before and after a loop the road moves over to miss itself. */
         const val APPROACH = 90.0
         private const val MIN_RADIUS = 56.0
+        /** The same for pods that should sweep round it, and how often the line is smoothed after that. */
+        private const val EASY_RADIUS = 76.0; private const val EASING = 30
+        /** How many metres wider or narrower the road may get per metre. */
+        private const val TAPER = 0.13
         private const val SCALE = 0.6
         /** Half the width of the rock fin at a fork. */
         private const val FIN = 9.0
@@ -463,7 +469,8 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         }
 
         /** The middle of the road: a smooth curve through the corner points with its tightest corners opened out. */
-        private fun centreLine(def: Course, reverse: Boolean): List<V3> {
+        private fun centreLine(def: Course, reverse: Boolean, tidy: Boolean): List<V3> {
+            val least = if (tidy) EASY_RADIUS else MIN_RADIUS; val reach = if (tidy) 16 else 7
             // here y is the height and x, z the ground, worked out together
             val pts = def.points.mapIndexed { i, (x, z) ->
                 V3(x * SCALE * def.scale, if (def.climb.isNotEmpty()) def.height + def.climb[i] else def.height + def.hills * 0.62 * (sin(i * 0.95 + def.seed) + 0.55 * sin(i * 2.3 + def.seed * 2)), z * SCALE * def.scale)
@@ -481,9 +488,9 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
                 for (i in 0 until m) {
                     val a = p[(i + m - 3) % m]; val b = p[i]; val c = p[(i + 3) % m]
                     val ax = b.x - a.x; val az = b.z - a.z; val bx = c.x - b.x; val bz = c.z - b.z
-                    if (abs(atan2(ax * bz - az * bx, ax * bx + az * bz)) / 12 > 1 / MIN_RADIUS) {
+                    if (abs(atan2(ax * bz - az * bx, ax * bx + az * bz)) / 12 > 1 / least) {
                         any = true
-                        for (o in -7..7) { val j = (i + o + m) % m; pull[j] = max(pull[j].toDouble(), 0.3 * (1 - abs(o) / 8.0)).toFloat() }
+                        for (o in -reach..reach) { val j = (i + o + m) % m; pull[j] = max(pull[j].toDouble(), 0.3 * (1 - abs(o) / (reach + 1.0))).toFloat() }
                     }
                 }
                 if (!any) break
@@ -492,7 +499,8 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
                     if (pull[j] == 0f) v else { val l = old[(j + m - 2) % m]; val h = old[(j + 2) % m]; V3(v.x + ((l.x + h.x) / 2 - v.x) * pull[j], v.y, v.z + ((l.z + h.z) / 2 - v.z) * pull[j]) }
                 }
             }
-            repeat(3) { val old = p; val m = old.size; p = old.mapIndexed { i, v -> val a = old[(i + m - 1) % m]; val c = old[(i + 1) % m]; V3((a.x + v.x * 2 + c.x) / 4, v.y, (a.z + v.z * 2 + c.z) / 4) } }
+            // what eases each bend in and out, so a pod leans into it instead of being thrown
+            repeat(if (tidy) EASING else 3) { val old = p; val m = old.size; p = old.mapIndexed { i, v -> val a = old[(i + m - 1) % m]; val c = old[(i + 1) % m]; V3((a.x + v.x * 2 + c.x) / 4, v.y, (a.z + v.z * 2 + c.z) / 4) } }
             return resample(p, STEP)
         }
 

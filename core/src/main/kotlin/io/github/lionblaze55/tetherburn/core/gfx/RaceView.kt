@@ -470,23 +470,23 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
 
     /** Water or lava over one side of the road. Water comes in behind a crest, high enough to surf on; lava has flames along its edge. */
     private fun tide(z: Zone) {
-        val t = race.t; val edge = z.edge(t); val n = 14; if (abs(edge - z.left) < 1.2) return
+        val t = race.t; val edge = z.edge(t); val n = 28; if (abs(edge - z.left) < 1.2) return
         val hot = z.kind == Zone.Kind.LAVA; val c = scenery.liquid?.let { if (hot) it.colour else V3.mix(it.colour, WHITE, 0.08) } ?: V3(0.2, 0.6, 0.8); val foam = scenery.liquid?.colour2 ?: WHITE
         fun along(q: Int): Double { val u = q / n.toDouble(); return lerp(z.from, z.to, 0.5 - 0.5 * cos(u * PI)) } // finer at the ends, where it curves
         fun at(q: Int, d: Double, h: Double): V3 { val s = along(q); val room = track.halfAt(s) + 0.4; return track.at(s, clamp(d, -room, room), h) }
-        fun rim(q: Int) = z.edge(t, along(q)) + sin(q * 2.1 + t * 2.4) * 0.8 * min(1, min(q, n - q))
+        fun rim(q: Int) = along(q).let { s -> z.edge(t, s) + (sin(s * 0.13 + t * 2.4) * 0.9 + sin(s * 0.37 - t * 3.1) * 0.45) * min(1, min(q, n - q)) }
         val way = sgn(z.right - z.left); val deep = if (hot) 0.22 else 0.35
         fun strip(q: Int, from: Double, to: Double, h0: Double, h1: Double, c: V3, alpha: Double) { // between two distances behind the edge
             fun p(i: Int, back: Double, h: Double) = rim(i).let { e -> at(i, e - way * min(back, abs(e - z.left)), h) }
             r.fx.sheet(p(q, from, h0), p(q, to, h1), p(q + 1, to, h1), p(q + 1, from, h0), c, alpha)
         }
         for (q in 0 until n) {
-            val crest = if (hot) 0.0 else 1.7 * min(1, min(q, n - 1 - q)) * (0.8 + 0.2 * sin(t * 3 + q))
+            val crest = if (hot) 0.0 else 1.7 * min(1.0, min(q, n - 1 - q) / 3.0) * (0.8 + 0.2 * sin(t * 3 + q * 0.5))
             strip(q, 99.0, if (hot) 1.3 else 5.5, deep, deep, c, if (hot) 1.0 else 0.88)
-            if (!hot) { strip(q, 5.5, 2.6, deep, 0.3 + crest, V3.mix(c, WHITE, 0.18), 0.92); strip(q, 2.8, 1.5, 0.2 + crest, 0.3 + crest, WHITE, 1.0); if (crest > 0.5) r.fx.sprite(Shape.PUFF, at(q, rim(q) - way * 1.9, 0.5 + crest + 0.3 * sin(t * 9 + q * 2)), 0.55, WHITE, 0.95, odd = q) }
+            if (!hot) { strip(q, 5.5, 2.6, deep, 0.3 + crest, V3.mix(c, WHITE, 0.18), 0.92); strip(q, 2.8, 1.5, 0.2 + crest, 0.3 + crest, WHITE, 1.0); if (crest > 0.5 && q % 2 == 0) r.fx.sprite(Shape.PUFF, at(q, rim(q) - way * 1.9, 0.5 + crest + 0.3 * sin(t * 9 + q * 2)), 0.55, WHITE, 0.95, odd = q) }
             strip(q, if (hot) 1.3 else 1.5, 0.0, if (hot) 0.26 else 0.3 + crest, 0.2, if (hot) foam else c * 0.8, 1.0)
-            for (u in 1..2) { val d = z.left + (rim(q) - z.left) * (u / 3.0) + sin(q + t + u) * 1.2 * min(1, min(q, n - 1 - q)); if (!hot && abs(d - rim(q)) < 7) continue; r.fx.sheet(at(q, d, deep + 0.04), at(q, d + 0.5, deep + 0.04), at(q + 1, d + 0.9, deep + 0.04), at(q + 1, d + 0.5, deep + 0.04), foam, 0.6) }
-            if (hot && q in 1 until n) { val u = ((t * 1.1 + q * 0.43) % 1 + 1) % 1; r.fx.sprite(Shape.PUFF, at(q, rim(q) - way * (2 + q * 5 % 7), 0.4 + u * 2.2), 0.7 * (1 - u) + 0.15, if (q % 2 == 0) foam else c, 1 - u, odd = q) }
+            for (u in 1..2) { val d = z.left + (rim(q) - z.left) * (u / 3.0) + sin(q + t + u) * 1.2 * min(1, min(q, n - 1 - q)); if (q % 2 == 1) continue; if (!hot && abs(d - rim(q)) < 7) continue; r.fx.sheet(at(q, d, deep + 0.04), at(q, d + 0.5, deep + 0.04), at(q + 1, d + 0.9, deep + 0.04), at(q + 1, d + 0.5, deep + 0.04), foam, 0.6) }
+            if (hot && q in 1 until n && q % 2 == 0) { val u = ((t * 1.1 + q * 0.43) % 1 + 1) % 1; r.fx.sprite(Shape.PUFF, at(q, rim(q) - way * (2 + q * 5 % 7), 0.4 + u * 2.2), 0.7 * (1 - u) + 0.15, if (q % 2 == 0) foam else c, 1 - u, odd = q) }
         }
     }
 

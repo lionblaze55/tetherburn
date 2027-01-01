@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.10.0
+
+- **Every course flows better.** Bends lead in and out smoothly where some used to start all at once, hairpins are wider, and
+  the road takes its time to narrow or widen. Jumps, pillars and the rest sit on straighter road.
+- At a fork there is a clear way through the wide lane. The rocks used to stand where a good line runs.
+- **A cleaner look on every course:**
+  - The big pale arrows painted across bends are gone. The boards beside the road do that job.
+  - Lines on the road run with you, where there used to be squiggles.
+  - Shadows have smooth edges, and no longer leave saw-tooth stripes on banners and the sides of channels.
+  - Rivers, tides, lava and marsh have natural edges, and rivers run.
+  - You can't see daylight under the walls of tunnels any more.
+  - There are fewer banners, and none where you fly after a jump.
+  - Hills no longer hang over a road below them, and wrecks don't stick out of cliffs.
+- Best laps start again, because every road has changed.
+
 ## 5.9.1
 
 - **Less luck.** Driving well decides more of a race:

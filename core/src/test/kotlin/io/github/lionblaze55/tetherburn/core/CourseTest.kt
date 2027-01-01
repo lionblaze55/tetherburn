@@ -18,6 +18,7 @@ import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.save.SaveData
 import io.github.lionblaze55.tetherburn.core.save.SaveJson
 import io.github.lionblaze55.tetherburn.core.sim.Event
+import io.github.lionblaze55.tetherburn.core.sim.Obstacle
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceRules
 import io.github.lionblaze55.tetherburn.core.sim.Racer
@@ -41,6 +42,22 @@ class CourseTest {
             println("%-26s %4.0f m, best lap %4.1f s, %2d hits, %2d wrecks, falls at %s".format(track.name, track.length, field.minOf { it.bestLap }, hits, wrecks, falls))
             assertTrue(track.name, field.all { it.finished }); assertTrue("${track.name} falls", falls.size <= 3); assertTrue("${track.name} wrecks", wrecks <= 12)
         }
+    }
+
+    /** No corner is too tight to sweep round, none starts all at once, and the road never narrows or widens suddenly. */
+    @Test fun roadsFlow() {
+        for (t in ways) for (i in 0 until t.count) {
+            val j = (i + 10) % t.count; val at = "${t.name} at ${i * 2}"; assertTrue("$at is too tight", abs(t.bend[i]) < 1f / 50)
+            if (t.loops.none { it.from - 30 < i * Track.STEP && it.to + 30 > i * Track.STEP }) assertTrue("$at turns too suddenly", abs(t.bend[i] - t.bend[j]) < 1f / 100)
+            assertTrue("$at changes width too suddenly", abs(t.half[i] - t.half[j]) < 3)
+        }
+    }
+
+    /** A good driver with the road to itself gets through every fork without touching a rock. */
+    @Test fun forksHaveAWayThrough() {
+        for (t in ways) if (t.islands.isNotEmpty()) { var hits = 0
+            for (seed in 1..3) { val me = Racer("me", Build(), Pilot(), ai = true, skill = 0.97); val race = Race(t, listOf(me), RaceRules(laps = 3), Rng(seed)::next, { e, r, _, item, _ -> if (e == Event.HIT && (item as? Obstacle)?.kind == Obstacle.Kind.ROCK && t.island(r!!.s) != null) hits++ }); while (!race.over && race.t < 400) race.step() }
+            assertTrue("${t.name}: $hits hits at the forks", hits <= 2) }
     }
 
     /** Where one part of a road passes near another, it is well above it. */

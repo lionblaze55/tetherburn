@@ -74,6 +74,15 @@ void main() {
         float s = fract(P.y * .55 + P.x * .07 + P.z * .07);
         c = mix(c, mix(c, vec3(1.), .8), step(.72, s));
     }
+    else if (t == 12) { // a stain or a stream: glow says how far in from its edge we are, shade that it runs
+        float k = em + (noise(P.xz * .2) - .5) * .6 + (noise(P.xz * .8) - .5) * .16;
+        if (k < .3) discard;
+        bool runs = vX.z > .5;
+        float n = noise(P.xz * .11 + (runs ? uTime * .5 : 0.)) + .5 * noise(P.xz * .4 - (runs ? uTime * .8 : 0.));
+        c = runs ? mix(c, c * 1.28, smoothstep(.86, .89, n)) : mix(c, c * .88, smoothstep(.8, .83, n));
+        c = mix(c, runs ? vec3(.9, 1., 1.) : c * 1.16, step(k, runs ? .36 : .4) * .7);
+        em = runs ? .4 : 0.;
+    }
     c = mix(c, uTint.rgb, uTint.a);
     float d = dot(N, uSun), s = d > .0 ? shadow(P, N) : 0.;
     float li = smoothstep(.03, .09, d) * s;

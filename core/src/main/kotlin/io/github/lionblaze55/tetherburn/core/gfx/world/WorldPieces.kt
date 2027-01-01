@@ -8,6 +8,7 @@ import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.GROUND
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.METAL
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.PLAIN
 import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.PULSE
+import io.github.lionblaze55.tetherburn.core.gfx.world.Surface.SOAK
 import io.github.lionblaze55.tetherburn.core.sim.Launcher
 import io.github.lionblaze55.tetherburn.core.sim.Cap
 import io.github.lionblaze55.tetherburn.core.sim.Obstacle.Kind
@@ -41,14 +42,14 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
         }
     }
 
-    /** A sheet over the road from [from] to [to] and [left] to [right], [h] above it, following its shape. [ragged] ends look less laid by hand. */
-    private fun sheet(from: Double, to: Double, left: Double, right: Double, h: Double, ragged: Boolean = false) {
-        fun end(s: Double, x: Double) = if (ragged) (4.5 + 3 * sin(x * 0.5 + from) + 1.5 * sin(x * 1.15)).let { s.coerceIn(from + it, to - it) } else s
+    /** A sheet over the road from [from] to [to] and [left] to [right], [h] above it, following its shape. [soak] is for [SOAK]. */
+    private fun sheet(from: Double, to: Double, left: Double, right: Double, h: Double, soak: Boolean = false) {
+        fun deep(s: Double, x: Double): Double { val room = t.halfAt(s) - 1; return min(min(s - from, to - s) / 22, min(if (left > -room) (x - left) / 5 else 1.0, if (right < room) (right - x) / 5 else 1.0)).coerceIn(0.0, 1.0) }
         var s = from
         while (s < to - 0.1) {
             fun lane(at: Double, d: Double) = d.coerceIn(-t.halfAt(at) + 0.1, t.halfAt(at) - 0.1)
-            val e = min(to, s + 6); val mesh = section(s); val n = if (ragged) 10 else if (t.steep(s) > 0) 4 else 2; val wide = (right - left) / n
-            for (q in 0 until n) { val x = left + q * wide; val y = x + wide; mesh.quad(t.at(end(s, x), lane(s, x), h), t.at(end(s, y), lane(s, y), h), t.at(end(e, y), lane(e, y), h), t.at(end(e, x), lane(e, x), h)) }
+            val e = min(to, s + 6); val mesh = section(s); val n = if (soak) 12 else if (t.steep(s) > 0) 4 else 2; val wide = (right - left) / n
+            for (q in 0 until n) { val x = left + q * wide; val y = x + wide; val c = listOf(s to x, s to y, e to y, e to x).map { (s, x) -> s to lane(s, x) }; val p = c.map { (s, x) -> t.at(s, x, h) }; if (soak) mesh.soak(p, c.map { (s, x) -> deep(s, x) }) else mesh.quad(p[0], p[1], p[2], p[3]) }
             s = e
         }
     }
@@ -62,10 +63,10 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
             }
             Zone.Kind.GAS -> { // cracked ground with vents in it
                 val l = max(z.left, -t.halfAt(z.from)); val r = min(z.right, t.halfAt(z.from)); val c = (l + r) / 2; val w = (r - l) / 2; val mid = (z.from + z.to) / 2; val len = (z.to - z.from) / 2
-                paint(z.from, z.to) { paint(V3.mix(b.road, V3(0.22, 0.14, 0.27), 0.75), PLAIN, 215) }; blot(mid, c, len, w, 0.08)
+                paint(z.from, z.to) { paint(V3.mix(b.road, V3(0.22, 0.14, 0.27), 0.75), SOAK, 215) }; sheet(z.from, z.to, z.left, z.right, 0.08, soak = true)
                 for (q in 0 until 9) { val s = mid + ((q * 5) % 9 - 4) / 4.8 * len; val d = c + ((q * 4) % 9 - 4) / 5.2 * w; paint(s, s) { paint(V3(0.15, 0.1, 0.19), PLAIN, 216) }; blot(s, d, 1.9, 1.3, 0.13); paint(s, s) { paint(MARSH, PULSE, 217, glow = 1.0, shade = q / 9.0) }; blot(s, d, 1.1, 0.7, 0.18) }
             }
-            Zone.Kind.JET -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, PLAIN, 215, glow = 0.4) }; sheet(z.from, z.to, z.left, z.right, 0.25, ragged = true); var q = 0; var s = z.from + 4; while (s < z.to - 16) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.8, 0.4, 12.0, 0.34); s += 7; q++ } }
+            Zone.Kind.JET -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, SOAK, 215, shade = 1.0) }; sheet(z.from, z.to, z.left, z.right, 0.25, soak = true); var q = 0; var s = z.from + 16; while (s < z.to - 28) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.6, 0.3, 9.0 + q * 3 % 7, 0.34); s += 7; q++ } }
             Zone.Kind.MAG -> { // round coils set into dark plates, with lit edges. They light up one after the other, the way they pull
                 val on = z.push > 0; val light = if (on) V3(1.0, 0.82, 0.2) else V3(1.0, 0.33, 0.3); val dark = V3(0.13, 0.13, 0.2); paint(z.from, z.to) { paint(dark, METAL, 215) }; sheet(z.from, z.to, z.left, z.right, 0.1)
                 paint(z.from, z.to) { paint(light, PLAIN, 217, glow = 0.8) }; for (d in doubleArrayOf(z.left, z.right - 0.3)) sheet(z.from, z.to, d, d + 0.3, 0.16)
@@ -78,12 +79,12 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
             }
             Zone.Kind.WIND -> { var s = z.from + 14; while (s < z.to) { for (e in intArrayOf(-1, 1)) sock(s, e, if (z.push > 0) 1 else -1); s += 48 } }
             Zone.Kind.TIDE, Zone.Kind.LAVA -> { // a stained strip where it reaches
-                paint(z.from, z.to) { paint(if (z.kind == Zone.Kind.LAVA) b.road * 0.5 else V3.mix(b.road, b.liquid?.colour ?: b.ground, 0.35), PLAIN, 215) }; sheet(z.from, z.to, min(z.left, z.right), max(z.left, z.right), 0.05, ragged = true)
+                paint(z.from, z.to) { paint(if (z.kind == Zone.Kind.LAVA) b.road * 0.5 else V3.mix(b.road, b.liquid?.colour ?: b.ground, 0.35), SOAK, 215) }; sheet(z.from, z.to, min(z.left, z.right), max(z.left, z.right), 0.05, soak = true)
             }
         }
     }
-    /** A thin stripe along the road. */
-    private fun streak(s: Double, d: Double, w: Double, len: Double, h: Double, slant: Double = 0.0) { val m = section(s); val e = d.coerceIn(-t.halfAt(s) + 2, t.halfAt(s) - 2); m.quad(t.at(s, e - w, h), t.at(s, e + w, h), t.at(s + len, e + w + slant, h), t.at(s + len, e - w + slant, h)) }
+    /** A thin stripe along the road, pointed at both ends. */
+    private fun streak(s: Double, d: Double, w: Double, len: Double, h: Double) { val m = section(s); val e = d.coerceIn(-t.halfAt(s) + 2, t.halfAt(s) - 2); m.quad(t.at(s, e, h), t.at(s + len * 0.6, e + w, h), t.at(s + len, e, h), t.at(s + len * 0.6, e - w, h)) }
     /** A flat round patch. */
     private fun blot(s: Double, d: Double, len: Double, w: Double, h: Double) { val n = 14; val m = section(s); val rim = List(n + 1) { val a = it / n.toDouble() * TAU; val k = 1 + 0.07 * sin(a * 3 + s); t.at(s + cos(a) * len * k, (d + sin(a) * w * k).coerceIn(-t.halfAt(s), t.halfAt(s)), h) }; for (q in 0 until n) m.tri(t.at(s, d, h), rim[q], rim[q + 1]) }
 

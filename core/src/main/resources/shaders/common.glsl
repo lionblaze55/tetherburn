@@ -19,13 +19,20 @@ float noise(vec2 p) {
 
 float shadow(vec3 P, vec3 N) {
     if (uShOn < .5) return 1.;
-    vec4 q = uSM * vec4(P + N * .22, 1.);
+    float g = 1. - max(dot(N, uSun), 0.);
+    vec4 q = uSM * vec4(P + N * (.2 + .45 * g * g), 1.); // further off where the sun only grazes, or it would shade itself in stripes
     vec3 c = q.xyz * .5 + .5;
     vec2 e = abs(c.xy - .5);
     float m = max(e.x, e.y);
     if (m > .495 || c.z > 1.) return 1.;
-    float s = texture(uSh, vec3(c.xy, c.z - .0003));
-    return mix(s, 1., smoothstep(.42, .495, m));
+    // nine texels in four samples, placed so that the edge comes out smooth, then cut off in the middle
+    float size = float(textureSize(uSh, 0).x);
+    vec2 at = c.xy * size, base = floor(at + .5), f = at + .5 - base, w = 3. - 2. * f, v = 1. + 2. * f;
+    vec2 lo = (base - .5 + (2. - f) / w - 1.) / size, hi = (base - .5 + f / v + 1.) / size;
+    c.z -= .0003;
+    float s = w.x * w.y * texture(uSh, vec3(lo, c.z)) + v.x * w.y * texture(uSh, vec3(hi.x, lo.y, c.z))
+            + w.x * v.y * texture(uSh, vec3(lo.x, hi.y, c.z)) + v.x * v.y * texture(uSh, vec3(hi, c.z));
+    return mix(smoothstep(5.5, 10.5, s), 1., smoothstep(.42, .495, m));
 }
 
 vec3 skyc(float h) {

@@ -20,7 +20,7 @@ import kotlin.math.sin
 /** What the world shader draws on a surface: rock bands, rippled ground, leaves, lit windows, panels, facets... */
 object Surface {
     const val PLAIN = 0; const val ROCK = 1; const val GROUND = 2; const val LEAF = 3; const val WINDOWS = 4; const val METAL = 5
-    const val CRYSTAL = 6; const val LAVA = 8; const val PULSE = 10; const val CLOTH = 11
+    const val CRYSTAL = 6; const val LAVA = 8; const val PULSE = 10; const val CLOTH = 11; /** A stain on the road with an edge like spilt water, or with shade 1 a stream. */ const val SOAK = 12
 }
 
 /**
@@ -67,6 +67,8 @@ class WorldMesh {
 
     fun tri(a: V3, b: V3, c: V3) { val n = ((b - a) cross (c - a)).norm(); vertex(a, n); vertex(b, n); vertex(c, n) }
     fun quad(a: V3, b: V3, c: V3, d: V3) { tri(a, b, c); tri(a, c, d) }
+    /** A flat quad for [Surface.SOAK]: [deep] is how far in from the edge each corner is, 0 to 1. */
+    fun soak(p: List<V3>, deep: List<Double>) { for (q in intArrayOf(0, 1, 2, 0, 2, 3)) { glow = deep[q]; vertex(p[q], V3.Y) } }
     /** Joins two rows of points, one quad to each step. */
     fun strip(a: List<V3>, b: List<V3>) { for (q in 0 until a.size - 1) quad(a[q], b[q], b[q + 1], a[q + 1]) }
 
