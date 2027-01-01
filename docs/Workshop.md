@@ -18,7 +18,7 @@ Each part can be upgraded twice, for 12% more of what it's good at each time.
 | Top speed | How fast you go without boosting |
 | Thrust | How quickly you get there, and back there after a hit |
 | Turning | How fast you can move across the road |
-| Grip | How well you hold a bend |
+| Hold | How well you hold a bend |
 | Burn | How long boost lasts, and how fast the bar fills |
 | Boost | How much faster boosting makes you, and how long a Tetherburn lasts |
 | Armor | How little hits hurt |
@@ -43,15 +43,15 @@ There are ten kinds, each with a small edge:
 
 | Kind | Edge |
 |---|---|
-| Human | A little more grip and Burn |
+| Human | A little more hold and Burn |
 | Vaskari | Mends much faster |
 | Ollo | Turns better |
 | Krinn | More thrust, slightly less armor |
 | Thrask | Tough and hits hard, but heavy and slower to turn |
 | Mireling | Very light, slightly less armor |
 | Sereth | Much better Burn |
-| Quill | Higher top speed, slightly less grip |
-| Golvar | Armor and grip, but heavy with a weaker boost |
+| Quill | Higher top speed, slightly less hold |
+| Golvar | Armor and hold, but heavy with a weaker boost |
 | Nyx | A stronger boost |
 
 Heavier builds of the same kind add a bit more weight.

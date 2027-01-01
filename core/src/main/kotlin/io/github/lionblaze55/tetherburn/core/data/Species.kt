@@ -18,7 +18,7 @@ class Species(
         val ALL = listOf(
             Species(
                 "human", "Human", "Stubborn, adaptable and found on every world with a racetrack.",
-                "Adaptable: +4 grip and +4 burn", mapOf(GRIP to 4.0, COOL to 4.0), 80.0,
+                "Adaptable: +4 hold and +4 burn", mapOf(GRIP to 4.0, COOL to 4.0), 80.0,
                 skins = listOf(0xF1C9A5, 0xD9A27C, 0xA86F4C, 0x6E4630, 0x3F281C), eyes = listOf(0x4A3424, 0x3A6A9A, 0x4F7A3C, 0x2A2A2A),
                 hair = listOf(0x3A2A1C, 0x14100C, 0x8A5A2A, 0xD8B060, 0xA03020, 0xE0E0E0), hairName = "Hair", featureName = "Hair height",
             ),
@@ -60,13 +60,13 @@ class Species(
             ),
             Species(
                 "quill", "Quill", "Feathered avians who read the wind on their crests.",
-                "Wind sense: +6 top speed, -2 grip", mapOf(SPEED to 6.0, GRIP to -2.0), 55.0,
+                "Wind sense: +6 top speed, -2 hold", mapOf(SPEED to 6.0, GRIP to -2.0), 55.0,
                 skins = listOf(0xD84A2A, 0xE8B830, 0x3A8AD8, 0x2A2A3A, 0xE8E0D0), eyes = listOf(0x101010, 0xE8A020),
                 hair = listOf(0xE8B830, 0xD84A2A, 0x3A8AD8, 0xF3EEDF), hairName = "Crest and beak", featureName = "Crest height",
             ),
             Species(
                 "golvar", "Golvar", "Stone-skinned and slow to anger. Their pods are slow to break, too.",
-                "Rock steady: +8 armor, +4 grip, -3 boost, heavier", mapOf(ARMOR to 8.0, GRIP to 4.0, BOOST to -3.0), 130.0,
+                "Rock steady: +8 armor, +4 hold, -3 boost, heavier", mapOf(ARMOR to 8.0, GRIP to 4.0, BOOST to -3.0), 130.0,
                 skins = listOf(0x7A7A7A, 0x8A7060, 0x5A6A7A, 0x9A9080, 0x4A4A4A), eyes = listOf(0x40E0FF, 0xFF8040, 0xA0FF60),
                 hair = listOf(0x40E0FF, 0xFF8040, 0xA0FF60, 0xC080FF), hairName = "Crystals", featureName = "Crystal growth",
             ),

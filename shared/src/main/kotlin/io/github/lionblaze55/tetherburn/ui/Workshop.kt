@@ -63,7 +63,7 @@ private enum class Tab(val label: String) { PARTS("Parts"), TUNE("Tune"), BODY("
 /** The sliders that shape the pod, and what each one trades. */
 private val SHAPE = listOf(
     Triple(Setting.ENGINE_SIZE, "Engine size", "Bigger pulls and rams harder, but adds weight"), Triple(Setting.ENGINE_LENGTH, "Engine length", "Longer gains top speed and loses turning"), Triple(Setting.SPACING, "Engine stance", "Wider grips better and turns slower"),
-    Triple(Setting.TETHER, "Tether length", "Shorter turns faster. Longer swings wide and grips more"), Triple(Setting.COCKPIT_SIZE, "Cockpit size", "Bigger adds armor and weight"), Triple(Setting.RIDE, "Ride height", "Higher is slightly faster but loses grip"), Triple(Setting.FINS, "Fin size", "Bigger grips better but drags"),
+    Triple(Setting.TETHER, "Tether length", "Shorter turns faster. Longer swings wide and holds bends better"), Triple(Setting.COCKPIT_SIZE, "Cockpit size", "Bigger adds armor and weight"), Triple(Setting.RIDE, "Ride height", "Higher is slightly faster but loses grip"), Triple(Setting.FINS, "Fin size", "Bigger grips better but drags"),
 )
 
 private fun percent(v: Double) = "${roundInt(v * 100)}%"

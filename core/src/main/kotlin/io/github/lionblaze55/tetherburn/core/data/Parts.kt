@@ -50,7 +50,7 @@ enum class Slot(val key: String, val label: String, val blurb: String, val parts
             Part("bathy", "Bathysphere", 1500, 170.0, "A ball of plate with one big porthole.", mapOf(Stat.TURN to 14.0, Stat.ARMOR to 26.0, Stat.GRIP to 10.0)),
             Part("wedge", "Wedge", 2400, 110.0, "Sits low and bites into corners.", mapOf(Stat.TURN to 26.0, Stat.ARMOR to 10.0, Stat.GRIP to 16.0)),
             Part("needle", "Needle", 3800, 80.0, "Almost nothing but nose and nerve.", mapOf(Stat.TURN to 34.0, Stat.ARMOR to 2.0, Stat.GRIP to 14.0)),
-            Part("manta", "Manta", 5200, 130.0, "Wide lifting body with huge grip.", mapOf(Stat.TURN to 28.0, Stat.ARMOR to 12.0, Stat.GRIP to 24.0)),
+            Part("manta", "Manta", 5200, 130.0, "Wide lifting body that hangs on to bends.", mapOf(Stat.TURN to 28.0, Stat.ARMOR to 12.0, Stat.GRIP to 24.0)),
             Part("bulwark", "Bulwark", 6200, 210.0, "Hull plating first, comfort never.", mapOf(Stat.TURN to 20.0, Stat.ARMOR to 36.0, Stat.GRIP to 16.0, Stat.RAM to 4.0)),
             Part("halo", "Halo Canopy", 11000, 100.0, "Top-tier racing shell with a ring frame.", mapOf(Stat.TURN to 38.0, Stat.ARMOR to 16.0, Stat.GRIP to 24.0)),
         ),
@@ -101,7 +101,7 @@ enum class Slot(val key: String, val label: String, val blurb: String, val parts
         listOf(
             Part("coil", "Bent Coil", 0, 20.0, "Bouncy, but it floats.", mapOf(Stat.GRIP to 6.0, Stat.ARMOR to 2.0)),
             Part("mag", "Mag Plates", 800, 18.0, "Steadier ride.", mapOf(Stat.GRIP to 14.0, Stat.ARMOR to 4.0)),
-            Part("field", "Field Array", 2200, 16.0, "Keeps you planted on ice.", mapOf(Stat.GRIP to 22.0, Stat.ARMOR to 6.0)),
+            Part("field", "Field Array", 2200, 16.0, "Pushes off the road from every side.", mapOf(Stat.GRIP to 22.0, Stat.ARMOR to 6.0)),
             Part("grav", "Grav Keel", 5400, 14.0, "Feels like rails.", mapOf(Stat.GRIP to 32.0, Stat.ARMOR to 10.0)),
         ),
     ),

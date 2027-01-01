@@ -51,7 +51,7 @@ One idea to a course.
 | | Verdance Run | Green hills | Ravines you cross by bouncing off floating repulsors |
 | | Salt Mirror | White salt flat | Twisters that throw you in the air |
 | Drifter | Low Tide | Shore of a drowned moon | Waves that wash over one side, then the other |
-| | Amber Falls | Autumn river | Rapids along the bottom of a half-pipe |
+| | Amber Falls | Autumn river | A river down a half-pipe, and the wind that races over it |
 | | Rustbelt Yards | Scrapyard under cranes | Swinging wrecking balls |
 | | Ashveil Dunes | Grey dunes and ruins | Rows of dunes to fly between |
 
@@ -61,9 +61,9 @@ Ideas mixed together.
 
 | Cup | Course | Where | Look out for |
 |---|---|---|---|
-| Torrent | Hollowfrost | Glacier gorge | Sheet ice, and snowballs rolling at you |
-| | Sinkmire | Fog swamp on stilts | Mud on alternating sides, and repulsors over the water |
-| | Assembly Nine | Engine factory | Moving belts and heavy presses |
+| Torrent | Hollowfrost | Glacier gorge | Aurora fields that lift you up, and snowballs rolling at you |
+| | Sinkmire | Fog swamp on stilts | Marsh gas to choke on or set alight, and repulsors over the water |
+| | Assembly Nine | Engine factory | Mag lanes and heavy presses |
 | | Cinder Maw | Lava fields | Lava that comes in waves, and geysers |
 | Ember | Undercity Loop | Neon city at night | Slow trucks to weave through |
 | | Skyhook Pass | Mountain at dusk | A mass driver, then half-pipes |
@@ -78,14 +78,17 @@ Several at once.
 |---|---|---|---|
 | Tempest | Stormspire | Roads above the clouds | Crosswinds and lightning |
 | | Somersault Canyon | Painted canyon | Three loops |
-| | The Foundry | Steelworks over lava | Belts, presses, lava and a mass driver |
-| | Whiteout | Blizzard on the ridge | Snowballs, ice, a half-pipe and a mass driver, in fog |
+| | The Foundry | Steelworks over lava | Mag lanes, presses, lava and a mass driver |
+| | Whiteout | Blizzard on the ridge | Snowballs, aurora fields, a half-pipe and a mass driver, in fog |
 | Eclipse | Rush Heights | Skyway at sunset | Trucks coming the other way |
-| | Leviathan Reef | Atoll in a storm | Tides, worms, rapids and repulsors |
+| | Leviathan Reef | Atoll in a storm | Waves, worms, a jetstream and repulsors |
 | | Crown Ring | Stadium in the mesas | A bit of everything |
 | | Aphelion | A road through space | No walls. Drive off the edge and you fall |
 
 ## What's on the road
+
+Pods don't touch the ground. They ride on repulsors and get dragged along by their engines, so that's what courses
+mess with.
 
 | | |
 |---|---|
@@ -94,11 +97,12 @@ Several at once.
 | **Repulsors** | The strip at the edge throws you to the first one. Steer in the air to land on the next. |
 | **Mass drivers** | Drive into the rings and hold on. |
 | **Loops** | You can't fall off. Stay in the middle for the cells. |
-| **Belts** | Yellow ones carry you forward, red ones hold you back. |
-| **Water and mud** | Slow you down, though not much while you're boosting. |
-| **Lava** | Slows you and burns the hull for as long as you're on it. |
-| **Ice** | Steering takes much longer to bite. Turn in early. |
-| **Rapids** | The current along the bottom is faster, with rocks in it. |
+| **Mag lanes** | Magnets in the road haul on your engines. Yellow lanes pull you along, red ones hold you back. |
+| **Marsh gas** | Chokes your engines and slows you a lot. Boost through it and it catches fire, which shoves you along instead. |
+| **Aurora fields** | Lift you a couple of metres higher and a bit faster. There's little to push against up there, so turn in early. |
+| **Waves** | Ride the front few metres of one and it carries you. Behind that, deep water gives way under your repulsors and drags. |
+| **Lava** | The heat fills Burn quickly and cooks your hull. Good for a quick dip, if your hull is up to it. |
+| **Jetstream** | The wind over a river sweeps you along. There are rocks in the river. |
 | **Presses** | They shake before they drop. One of the three is always coming down. |
 | **Trucks and boulders** | Solid, unless you're in a Tetherburn. |
 | **Worms** | Go under the middle of the arch, or right round the outside. |

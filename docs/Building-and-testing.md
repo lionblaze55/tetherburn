@@ -45,6 +45,8 @@ on that release or newer.
   the same races with items off and on to see that the best driver wins about as often. After changing an
   item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
 - **RoughTest** counts how often rivals hit an ordinary driver. Run it after changing how rivals drive or what a ram does.
+- **HoverTest** checks what gas, auroras, magnets and waves do to a pod, what snapping a Tetherburn is worth, and that pods
+  bounce off each other.
 - **SpeedTest** races every course at each speed and checks that everyone gets round.
 - **SchoolTest** puts a good pupil and a clumsy one through every lesson in flight school, and checks that each step can
   be shown and that doing nothing is safe. Run it after changing a lesson or how the game drives.

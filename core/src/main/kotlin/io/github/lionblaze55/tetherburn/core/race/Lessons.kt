@@ -89,6 +89,9 @@ val LESSONS = listOf(
             on = { e, r, _, _ -> if (e == Event.TETHERBURN && r === me) score() }, show = { it.pulse(this) }),
         Step("Nothing can hurt you in a Tetherburn. Smash straight through the rocks", setOf(STEER, BOOST), 2.0, each = { if (me.tetherburn <= 0) { a += STEP; if (a > 0.8) { if (me.burn < 1) say("Filled up again. Press {boost} for another"); me.burn = 1.0 } } else a = 0.0 },
             on = { e, r, _, _ -> if (e == Event.SMASH && r === me) score() else if (e == Event.HIT && r === me) say("Press {boost} first, then hit it") }, show = { seek(it, race.track.obstacles); it.drift = false; if (me.tetherburn <= 0) it.pulse(this) }),
+        Step("As a Tetherburn runs out, press {boost} once more to snap the tether. The later, the further it throws you", setOf(BOOST), 2.0, each = { if (me.tetherburn > 0) { a = 0.0; if (pace() < 1) say("Now!", true) } else { a += STEP; if (a > 1.2) me.burn = 1.0 } },
+            pace = { if (progress < 1 && me.tetherburn > 0 && me.tetherburn < Race.SNAP) 0.3 else 1.0 }, on = { e, r, _, x -> if (r === me) { if (e == Event.SNAP) { if (x > 0) score() else say("A bit early. Wait for the bar to flash at the very end") } else if (e == Event.TETHERBURN_END) say("It burned out. Press {boost} just before that") } },
+            show = { it.boost = if (me.tetherburn > 0) me.tetherburn < 0.3 else now % 0.5 < 0.25 }),
     )),
     Lesson("air", "Tricks", "Get some air and land a trick", HOPS, steps = listOf(
         Step("There's a jump ahead. Fly straight over it: time in the air fills Burn", setOf(STEER), on = { e, r, _, x -> if (e == Event.LAND && r === me && x > 0.5) score() }, show = { it.steer = race.steerTo(me, 0.0); it.drift = false }),

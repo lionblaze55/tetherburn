@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.8.0
+
+- **Courses are made for things that hover.** Mud, ice and conveyor belts only make sense to something with wheels, so
+  they're gone. What's there now works on your repulsors and engines, and you can see and hear your pod react:
+  - **Marsh gas** chokes your engines, unless you boost: then it goes up in flames and shoves you along.
+  - **Aurora fields** lift you high off the ground, where you're faster but have little to push against.
+  - **Mag lanes** haul your engines along, or hold them back.
+  - **Waves** can be surfed along the front. The deep water behind drags you down.
+  - **Lava** fills Burn while it cooks your hull.
+  - The **jetstream** over the river sweeps you along.
+- Steering no longer bites less on snowy courses. Painted lanes and kerbs made way for lit guide rails.
+- **There's more to a Tetherburn.** Near misses, drifts, cells and tricks keep it burning longer. Press Boost again to **snap**
+  it: early for a blast that throws rivals aside, or right at the end for the biggest fling. Flight school teaches it.
+- **Rivals stay solid.** They used to fade when they got close. Now only one that gets right in front of the camera does.
+- **Pods bounce off each other.** They spring apart, rock over and throw sparks, harder the faster they meet. It costs no
+  hull. Rivals also fly closer together.
+- Best laps start again on Low Tide, Amber Falls, Hollowfrost, Sinkmire, Assembly Nine, Cinder Maw, The Foundry, Whiteout and
+  Leviathan Reef.
+
 ## 5.7.1
 
 - **Rivals look where they're going.** They steered round rocks but not round you, so you were hit from all sides. Now they

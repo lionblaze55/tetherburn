@@ -1,4 +1,4 @@
-// Road surface, painted lines and arrows, curbs and the finish line. uKind is 0 dirt, 1 panels, 2 planks.
+// Road surface, arrows on the bends, guide rails and the finish line. uKind is 0 dirt, 1 panels, 2 planks.
 #include common
 in vec3 vP;
 in vec3 vN;
@@ -38,16 +38,11 @@ void main() {
             float st = noise(vec2(d * 3.4, s * .06));
             c = mix(c, c * 1.09, step(.76, st) * near);
         }
-        float ln = step(abs(a - hw + 1.25), .16);
-        c = mix(c, uCurbA, ln * .9);
         if (abs(kv) > .42) {
             float u = d / hw;
             float w = step(abs(u), .42);
             float ch = step(abs(fract(s / 13. - abs(u) * .55) - .5), .1);
             c = mix(c, uCurbA, ch * w * step(.42, abs(kv)) * .55);
-        } else {
-            float da = step(fract(s / 18.), .33) * step(a, .17);
-            c = mix(c, uCurbA, da * .7);
         }
         float sg = mod(s + 3., uLen);
         if (sg < 7.) {
@@ -55,8 +50,9 @@ void main() {
             c = mod(g.x + g.y, 2.) < .5 ? vec3(1., .97, .9) : uInk;
         }
     } else if (t < 2.5) {
-        float b = step(.5, fract(s / 7.));
-        c = mix(uCurbA, uCurbB, b);
+        // a guide rail with a long light in it every few metres
+        float b = step(.3, fract(s / 12.));
+        c = mix(uCurbA * 1.1, uWall, b);
         id = (4. + b) / 255.;
         nl = clamp(l / 220. - .2, 0., .8);
     } else {

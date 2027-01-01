@@ -65,6 +65,12 @@ enum class Effect(val seconds: Double, val takes: Int, private val make: Clip.()
     }),
     /** A Tetherburn running out. */
     TBEND(0.6, 1, { noise(0.0, 0.55, 1500.0, 140.0, 1.1, 1.0, attack = 0.01, shape = 1.2).thump(140.0, 50.0, 0.2, 0.6, 0.0, 0.2).drive(1.6).lowpass(2600.0).done(0.42) }),
+    /** Snapping one: the cable cracks and the rest goes off at once. */
+    SNAP(1.1, 2, {
+        layer(0.8) { thump(210.0, 36.0, 0.2, 1.0, 0.0, 0.06) }.snap(0.8, 3200.0).layer(0.45, highpass = 250.0, drive = 1.8) { ring(METAL.of(2.2, 1.4), 1.0, 0.0, 0.04) }
+            .layer(0.8, 300.0, 5600.0, 2.4) { chew(0.0, 0.3, 2800.0, 800.0, 1.0).noise(0.02, 0.8, 2600.0, 380.0, 0.8, 0.9, attack = 0.004, shape = 1.9) }
+            .layer(0.5, highpass = 150.0, drive = 1.6) { synth(C, 0.02, 0.24, 0.34).synth(FIFTH, 0.05, 0.24, 0.28).synth(OCTAVE, 0.08, 0.3, 0.28) }.drive(1.5).done(0.92)
+    }),
     /** Letting go of a drift. */
     KICK(0.62, 3, {
         val fire = crackle()
@@ -114,8 +120,13 @@ enum class Effect(val seconds: Double, val takes: Int, private val make: Clip.()
         layer(1.0) { thump(170.0, 34.0, 0.3, 1.0, 0.0, 0.07) }.snap(0.7, 2400.0).layer(0.9, 110.0, 4800.0, 2.8) { noise(0.0, 1.0, 1900.0, 150.0, 0.7, 1.0, Keep.LOW, 0.001, 2.4) }.layer(0.45, highpass = 180.0, drive = 1.8) { ring(METAL.of(0.8, 2.2), 1.0, 0.01, 0.08) }
             .layer(0.5, 300.0, 5200.0) { noise(0.1, 1.4, 700.0, 2600.0, 1.1, 1.0, attack = 0.25, shape = 1.4) }.drive(1.7).done(1.0)
     }),
-    /** Into water or mud. */
+    /** Into water. */
     SPLASH(0.6, 3, { layer(0.35) { thump(150.0, 70.0, 0.06, 1.0) }.layer(0.8, 250.0, 5200.0, 1.4) { noise(0.0, 0.42, 2600.0, 700.0, 0.8, 1.0, attack = 0.012, shape = 1.4).grit(24, 0.03, 0.42, 900.0, 3200.0, 0.006, 0.5) }.done(0.5) }),
+    /** Engines choking on gas, and gas going up. */
+    COUGH(0.6, 2, { layer(0.7) { thump(120.0, 62.0, 0.05, 1.0).thump(104.0, 56.0, 0.05, 0.8, 0.13).thump(92.0, 50.0, 0.06, 0.7, 0.31) }.layer(0.6, 180.0, 2400.0, 2.0) { noise(0.0, 0.1, 900.0, 300.0, 0.9, 1.0).noise(0.13, 0.1, 800.0, 260.0, 0.9, 0.8).noise(0.31, 0.16, 700.0, 200.0, 0.9, 0.7) }.done(0.55) }),
+    WHOOMP(1.0, 2, { val fire = crackle(); layer(0.8) { thump(130.0, 40.0, 0.18, 1.0, 0.0, 0.08) }.layer(0.9, 140.0, 4600.0, 2.0) { noise(0.0, 0.9, 1800.0, 260.0, 0.7, 1.0, attack = 0.02, shape = 1.6, flutter = fire) }.drive(1.4).done(0.78) }),
+    /** Lifted by an aurora. */
+    FLOAT(1.0, 1, { layer(0.6, 200.0, 4200.0) { bell(C, 0.0, 0.3, 0.4).bell(FIFTH, 0.09, 0.3, 0.36).bell(OCTAVE, 0.18, 0.4, 0.32) }.layer(0.35, 300.0, 3600.0) { noise(0.0, 0.8, 500.0, 1700.0, 1.6, 1.0, attack = 0.2, shape = 1.2) }.done(0.42) }),
     /** On something hot. */
     SIZZLE(0.45, 3, { val fire = crackle(); layer(0.8, 700.0, 6200.0, 1.6) { noise(0.0, 0.42, 3600.0, 2200.0, 0.9, 1.0, attack = 0.02, shape = 1.3, flutter = fire) }.layer(0.3) { thump(120.0, 70.0, 0.05, 1.0) }.done(0.42) }),
     /** Buttons: moving, choosing, paying, and not allowed. */

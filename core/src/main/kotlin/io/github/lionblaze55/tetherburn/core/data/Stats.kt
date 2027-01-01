@@ -22,10 +22,10 @@ class Tuning(val dial: Dial, val label: String, val about: String, val effect: M
 val TUNING = listOf(
     Tuning(Dial.MIX, "Fuel mix", "Rich makes more power and burns through your meter", mapOf(THRUST to 8.0, SPEED to 3.0, COOL to -10.0)),
     Tuning(Dial.GEARING, "Gearing", "Long gears trade launch for top speed", mapOf(SPEED to 8.0, THRUST to -10.0)),
-    Tuning(Dial.STEERING, "Steering rate", "Quick steering costs grip", mapOf(TURN to 9.0, GRIP to -8.0)),
+    Tuning(Dial.STEERING, "Steering rate", "Quick steering costs hold", mapOf(TURN to 9.0, GRIP to -8.0)),
     Tuning(Dial.PRESSURE, "Boost pressure", "Harder kick, shorter burn", mapOf(BOOST to 12.0, COOL to -7.0)),
-    Tuning(Dial.STIFFNESS, "Repulsor stiffness", "Stiff grips harder but rides rough", mapOf(GRIP to 7.0, ARMOR to -4.0)),
-    Tuning(Dial.BIAS, "Brake bias", "Tighter drifts, less grip outside them", mapOf(GRIP to -4.0)),
+    Tuning(Dial.STIFFNESS, "Repulsor stiffness", "Stiff holds bends better but rides rough", mapOf(GRIP to 7.0, ARMOR to -4.0)),
+    Tuning(Dial.BIAS, "Brake bias", "Tighter drifts, less hold outside them", mapOf(GRIP to -4.0)),
 )
 
 /** What the cosmetic noses, add-ons and cockpit extras do. */

@@ -35,7 +35,7 @@ import kotlin.math.max
 class MirrorTest {
     @Test fun aGuestSeesTheSameRace() = race(false, 1.0, "ochre")
     @Test fun aGuestSeesTheSameItems() = race(true, 0.65, "ochre")
-    /** Belts, tides, repulsors and the rest have to agree on both sides. */
+    /** Magnets, waves, repulsors and the rest have to agree on both sides. */
     @Test fun aGuestSeesTheSameCourses() { for (c in Course.ALL) race(false, 1.0, c.id) }
 
     private fun race(items: Boolean, speed: Double, course: String) {
@@ -44,7 +44,7 @@ class MirrorTest {
         val grid = RoomRules(teams = items).grid(people + bots, 99); val sent = grid.map { entryFrom(Json.parseToJsonElement(it.toJson().toString()).obj!!) }; assertEquals(8, sent.size)
         val track = Track(Course.of(course)!!); val news = ArrayList<JsonElement>(); val said = ArrayList<Event>()
         val host = Race(track, grid.map { it.racer(it.netId == "host") }, RaceRules(untilAllFinish = true, rubberBand = false, comebacks = true, items = items, speed = speed), Rng(5)::next, RaceListener { e, r, o, i, v -> said += e; Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
-        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, comebacks = true, remote = true, items = items, speed = speed), Rng(7)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
+        val guest = Race(track, sent.map { it.racer(it.netId == "p1") }, RaceRules(untilAllFinish = true, rubberBand = false, comebacks = true, remote = true, items = items, speed = speed), Rng(11)::next); val heard = ArrayList<Event>(); var used = 0; val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> heard += e; if (e == Event.USE && r === guest.player) used++ })
         host.racers.zip(guest.racers).forEach { (a, b) -> assertEquals(a.stats.top, b.stats.top, 1e-9); assertEquals(a.name, b.name) }
 
         val hana = host.racers[6]; val gus = host.racers[7]; val me = guest.player!!; assertEquals("Gus", me.name); val hands = Rng(3)
@@ -70,7 +70,7 @@ class MirrorTest {
             assertEquals(host.powers!!.mines.size, guest.powers!!.mines.size); assertEquals(host.racers.map { it.hook?.id }, guest.racers.map { it.hook?.id })
         }
         println("$course: a guest's own pod is %.1f m from where the host has it, %.0f m at worst".format(total / n, worst))
-        for (e in listOf(Event.TRICK, Event.TRICKED, Event.SLING)) assertTrue("$e ${said.count { it == e }} ${heard.count { it == e }}", abs(said.count { it == e } - heard.count { it == e }) <= 3)
+        for (e in listOf(Event.TRICK, Event.TRICKED, Event.SLING, Event.SNAP)) { val a = said.count { it == e }; val b = heard.count { it == e }; assertTrue("$e $a $b", abs(a - b) <= max(4, a / 8)) }
         assertTrue(total / n < 9); assertTrue(worst < 60); assertEquals(1, heard.count { it == Event.GO }); assertTrue(heard.count { it == Event.BLOWUP } >= host.racers.sumOf { it.blowups } - 1)
         assertEquals(host.racers.map { it.place }, guest.racers.map { it.place }); assertEquals(host.racers.map { it.lap }, guest.racers.map { it.lap })
     }

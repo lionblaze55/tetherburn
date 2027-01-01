@@ -38,7 +38,7 @@ class Dot(val at: Pair<Float, Float>, val colour: Int, val person: Boolean)
 data class HudFrame(
     /** Null in time trials, where there is nobody to be ahead of. */
     val place: Int? = null, val racers: Int = 0, val lap: String = "", val time: String = "", val hull: Float = 1f, val speed: Int = 0,
-    val burn: Float = 0f, val full: Boolean = false, val tetherburn: Boolean = false, /** The drift tier, 1 to 3. */ val tier: Int = 0, /** In the air for long enough to do a trick. */ val trick: Boolean = false,
+    val burn: Float = 0f, val full: Boolean = false, val tetherburn: Boolean = false, /** Now is the moment to snap it. */ val snap: Boolean = false, /** The drift tier, 1 to 3. */ val tier: Int = 0, /** In the air for long enough to do a trick. */ val trick: Boolean = false,
     val clock: String? = null, val clockHot: Boolean = false, val goal: String = "", val count: String = "", val message: Message? = null, val pops: List<Pop> = emptyList(),
     val map: TrackMap? = null, val dots: List<Dot> = emptyList(), val me: Pair<Float, Float>? = null, /** Show which keys do what. */ val keys: Boolean = true,
     /** Races with items: what you hold, and whether using it now would do anything. */
@@ -65,7 +65,7 @@ fun hudOf(setup: RaceSetup, race: Race, map: TrackMap, school: School? = null): 
     val clock = if (knockout && race.go && !race.over && left > 1) max(0, ceil(race.knockoutAt - race.t).toInt()) else null
     return HudFrame(
         place = p.place.takeIf { setup.mode != Mode.TRIAL && !practice }, racers = left, lap = if (practice) "" else if (knockout) wrecks else "Lap ${min(race.rules.laps, max(0, p.lap) + 1)} of ${race.rules.laps}   $wrecks".trim(), time = if (practice) "" else raceTime(max(0.0, race.t)),
-        hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, tier = if (p.drift != 0.0) p.tier else 0, trick = p.air > 0.05 && race.go && race.airLeft(p) > Race.TRICK * 0.8,
+        hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, snap = p.tetherburn > 0 && p.tetherburn < Race.SNAP + 0.1, tier = if (p.drift != 0.0) p.tier else 0, trick = p.air > 0.05 && race.go && race.airLeft(p) > Race.TRICK * 0.8,
         clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map.takeIf { !practice },
         dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.team?.colour ?: it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14 && school == null,
         items = race.powers != null && !p.finished, item = p.power, itemReady = when (p.power) { null -> false; Power.HARPOON -> race.powers?.target(p) != null; Power.CELL, Power.OVERCHARGE -> p.tetherburn <= 0; else -> true },

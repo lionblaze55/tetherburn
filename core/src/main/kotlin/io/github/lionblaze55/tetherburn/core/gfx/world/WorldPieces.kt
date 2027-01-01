@@ -1,5 +1,5 @@
 /*
- * The parts of the set pieces in sim/Pieces.kt that stand still: repulsors, mass drivers, belts, ice, mud,
+ * The parts of the set pieces in sim/Pieces.kt that stand still: repulsors, mass drivers, mag lanes, gas vents,
  * and the frames that hold up whatever moves. gfx/RaceView.kt draws what moves.
  */
 package io.github.lionblaze55.tetherburn.core.gfx.world
@@ -24,6 +24,9 @@ import kotlin.math.sin
 
 /** The light of repulsors and magnets. */
 private val FIELD = V3(0.3, 0.95, 0.9)
+/** The light of an aurora field, and of marsh gas. */
+internal val AURORA = V3(0.35, 1.0, 0.72)
+internal val MARSH = V3(0.78, 0.5, 0.98)
 
 /** [section] is the mesh for a place along the course. */
 internal class WorldPieces(private val t: Track, private val b: Scenery, private val section: (Double) -> WorldMesh) {
@@ -54,14 +57,25 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
 
     private fun zone(z: Zone) {
         when (z.kind) {
-            Zone.Kind.ICE -> { paint(z.from, z.to) { paint(V3(0.72, 0.93, 1.0), PLAIN, 215, glow = 0.25) }; sheet(z.from, z.to, max(z.left, -t.halfAt(z.from) - 3), min(z.right, t.halfAt(z.from) + 3), 0.06, ragged = true); var q = 0; var s = z.from + 8; while (s < z.to - 10) { val d = ((q * 7) % 11 - 5) / 5.5 * t.halfAt(s); paint(s, s) { paint(V3(1.0, 1.0, 1.0), PLAIN, 216, glow = 0.6) }; streak(s, d, 0.35, 9.0 + q % 3 * 3, 0.1, 1.6); s += 11; q++ } }
-            Zone.Kind.MUD -> { paint(z.from, z.to) { paint(V3.mix(b.ground, V3(0.3, 0.2, 0.15), 0.85), PLAIN, 215) }; val l = max(z.left, -t.halfAt(z.from)); val r = min(z.right, t.halfAt(z.from)); val c = (l + r) / 2; val w = (r - l) / 2; val mid = (z.from + z.to) / 2; val len = (z.to - z.from) / 2; blot(mid, c, len, w, 0.08); paint(z.from, z.to) { paint(V3(0.2, 0.13, 0.11), PLAIN, 216) }; for (q in 0 until 7) blot(mid + ((q * 5) % 7 - 3) / 3.6 * len, c + ((q * 3) % 7 - 3) / 4.4 * w, 2.4 + q % 3, 1.5 + q % 2, 0.14) }
-            Zone.Kind.STREAM -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, PLAIN, 215, glow = 0.4) }; sheet(z.from, z.to, z.left, z.right, 0.25, ragged = true); var q = 0; var s = z.from + 4; while (s < z.to - 16) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.8, 0.4, 12.0, 0.34); s += 7; q++ } }
-            Zone.Kind.BELT -> {
-                val on = z.push > 0; paint(z.from, z.to) { paint(V3(0.17, 0.16, 0.24), METAL, 215) }; sheet(z.from, z.to, z.left, z.right, 0.1)
-                paint(z.from, z.to) { paint(if (on) V3(1.0, 0.82, 0.2) else V3(1.0, 0.33, 0.3), PLAIN, 217, glow = 0.7) }; for (d in doubleArrayOf(z.left, z.right - 0.35)) sheet(z.from, z.to, d, d + 0.35, 0.16)
-                val w = (z.right - z.left) / 2 - 1; val c = (z.left + z.right) / 2; val dir = if (on) 1 else -1; var q = 0; var s = z.from + 5
-                while (s < z.to - 5) { val m = section(s); m.paint(if (on) V3(1.0, 0.82, 0.2) else V3(1.0, 0.33, 0.3), PULSE, 218, glow = 1.0, shade = (if (on) q % 4 else 3 - q % 4) / 4.0); for (e in intArrayOf(-1, 1)) m.quad(t.at(s, c + e * w * 0.8, 0.18), t.at(s + 1.5 * dir, c + e * w * 0.8, 0.18), t.at(s + 4.5 * dir, c, 0.18), t.at(s + 3 * dir, c, 0.18)); s += 8; q++ }
+            Zone.Kind.AURORA -> { // coils along both edges, and bands of light from one to the other
+                var s = z.from; while (s < z.to) { val m = section(s); for (e in intArrayOf(-1, 1)) { val p = t.at(s, e * (t.halfAt(s) + 2.4), 0.0); m.paint(b.metal, METAL, 215); m.column(p.up(-1.2), 0.0 to 0.9, 1.5 to 0.7, 3.4 to 0.5, n = 8); m.paint(AURORA, PLAIN, 216, glow = 1.0); m.blob(p.up(3.0), 0.75, 0.75, 0.75, 8, 5) }
+                    m.paint(AURORA * 0.85, PLAIN, 3, glow = 0.8); sheet(s, s + 0.9, -40.0, 40.0, 0.1); s += 20 }
+            }
+            Zone.Kind.GAS -> { // cracked ground with vents in it
+                val l = max(z.left, -t.halfAt(z.from)); val r = min(z.right, t.halfAt(z.from)); val c = (l + r) / 2; val w = (r - l) / 2; val mid = (z.from + z.to) / 2; val len = (z.to - z.from) / 2
+                paint(z.from, z.to) { paint(V3.mix(b.road, V3(0.22, 0.14, 0.27), 0.75), PLAIN, 215) }; blot(mid, c, len, w, 0.08)
+                for (q in 0 until 9) { val s = mid + ((q * 5) % 9 - 4) / 4.8 * len; val d = c + ((q * 4) % 9 - 4) / 5.2 * w; paint(s, s) { paint(V3(0.15, 0.1, 0.19), PLAIN, 216) }; blot(s, d, 1.9, 1.3, 0.13); paint(s, s) { paint(MARSH, PULSE, 217, glow = 1.0, shade = q / 9.0) }; blot(s, d, 1.1, 0.7, 0.18) }
+            }
+            Zone.Kind.JET -> { val c = b.liquid?.colour ?: V3(0.2, 0.6, 0.8); paint(z.from, z.to) { paint(c, PLAIN, 215, glow = 0.4) }; sheet(z.from, z.to, z.left, z.right, 0.25, ragged = true); var q = 0; var s = z.from + 4; while (s < z.to - 16) { val m = section(s); m.paint(V3.mix(c, V3(1.0, 1.0, 1.0), 0.6), PULSE, 216, glow = 1.0, shade = (q * 0.37) % 1); streak(s, ((q * 5) % 7 - 3) * 1.8, 0.4, 12.0, 0.34); s += 7; q++ } }
+            Zone.Kind.MAG -> { // round coils set into dark plates, with lit edges. They light up one after the other, the way they pull
+                val on = z.push > 0; val light = if (on) V3(1.0, 0.82, 0.2) else V3(1.0, 0.33, 0.3); val dark = V3(0.13, 0.13, 0.2); paint(z.from, z.to) { paint(dark, METAL, 215) }; sheet(z.from, z.to, z.left, z.right, 0.1)
+                paint(z.from, z.to) { paint(light, PLAIN, 217, glow = 0.8) }; for (d in doubleArrayOf(z.left, z.right - 0.3)) sheet(z.from, z.to, d, d + 0.3, 0.16)
+                val w = (z.right - z.left) / 2 - 1; val c = (z.left + z.right) / 2; val dir = if (on) 1 else -1; var q = 0; var s = z.from + 6
+                while (s < z.to - 8) {
+                    val m = section(s); val turn = (if (on) q % 4 else 3 - q % 4) / 4.0; fun coil(r: Double, h: Double) { for (e in intArrayOf(-1, 1)) blot(s, c + e * w * 0.52, r, r, h) }
+                    m.paint(V3(0.42, 0.44, 0.58), PLAIN, 219); coil(1.8, 0.14); m.paint(light, PULSE, 218, glow = 1.0, shade = turn); coil(1.35, 0.18); m.paint(dark, PLAIN, 220); coil(0.75, 0.22)
+                    m.paint(light, PULSE, 218, glow = 1.0, shade = turn); val o = s + 4.5 - 1.65 * dir; for (e in intArrayOf(-1, 1)) m.quad(t.at(o, c + e * w * 0.7, 0.18), t.at(o + 1.3 * dir, c + e * w * 0.7, 0.18), t.at(o + 3.3 * dir, c, 0.18), t.at(o + 2 * dir, c, 0.18)); s += 9; q++
+                }
             }
             Zone.Kind.WIND -> { var s = z.from + 14; while (s < z.to) { for (e in intArrayOf(-1, 1)) sock(s, e, if (z.push > 0) 1 else -1); s += 48 } }
             Zone.Kind.TIDE, Zone.Kind.LAVA -> { // a stained strip where it reaches

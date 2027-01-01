@@ -1,5 +1,5 @@
 /*
- * The set pieces that give a course its character: loops, mass drivers, repulsors, moving belts, tides,
+ * The set pieces that give a course its character: loops, mass drivers, repulsors, mag lanes, waves, gas,
  * traffic and the rest. Track.kt decides where each one goes; this file says what is in it.
  *
  * Everything that moves is worked out from the race time alone, so it is the same on every player's machine.
@@ -21,9 +21,23 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Road from [from] to [to] and [left] to [right] that does something to whoever is on it. */
-class Zone(@JvmField val kind: Kind, @JvmField val from: Double, @JvmField val to: Double, @JvmField val left: Double, @JvmField val right: Double, /** Metres a second it carries you: along the road, or for wind across it. */ @JvmField val push: Double = 0.0) {
-    enum class Kind { /** A moving floor. */ BELT, /** Fast water at the bottom of a pipe. */ STREAM, WIND, ICE, MUD, /** Water that comes and goes. */ TIDE, LAVA }
+/**
+ * What a pod flying over a [Zone] has to deal with. Pods never touch the road: they ride on repulsors and are dragged by
+ * engines, so this is about what happens to those. [lift] is how many metres higher it floats, [grip] how much of its
+ * push sideways is left, [choke] how much of its speed it loses, and [carry] how many metres a second it is swept along.
+ */
+enum class Field(@JvmField val lift: Double = 0.0, @JvmField val grip: Double = 1.0, @JvmField val choke: Double = 0.0, @JvmField val carry: Double = 0.0) {
+    NONE, /** Marsh gas chokes the engines. */ GAS(choke = 0.42), /** Boosting through it sets it alight, which shoves you on. */ FIRE(lift = 0.4),
+    /** Aurora charge lifts a pod so high that its repulsors have little to push against. */ AURORA(lift = 2.3, grip = 0.42, carry = 7.0),
+    /** Magnets in the road haul the engines along, or hold them back. */ HAUL(lift = -0.3, carry = 24.0), DRAG(lift = -0.3, carry = -18.0),
+    /** The air that rushes down a gorge with the river. */ JET(lift = 0.4, grip = 0.75, carry = 20.0),
+    /** The front of a wave, to surf on, and the deep water behind it, which gives way under the repulsors. */ SURF(lift = 1.3, carry = 15.0), DEEP(lift = -0.35, choke = 0.42),
+    /** Hot air off lava feeds the engines and cooks the hull. */ HEAT(lift = 0.6),
+}
+
+/** Road from [from] to [to] and [left] to [right] that does something to whoever flies over it. */
+class Zone(@JvmField val kind: Kind, @JvmField val from: Double, @JvmField val to: Double, @JvmField val left: Double, @JvmField val right: Double, /** For wind, metres a second across the road. For mag lanes, which way they pull: 1 or -1. */ @JvmField val push: Double = 0.0) {
+    enum class Kind { /** A strip of magnets. */ MAG, /** A river at the bottom of a pipe, and the wind over it. */ JET, WIND, AURORA, GAS, /** Water that comes and goes. */ TIDE, LAVA }
 
     /** Tides and wind: seconds between waves or gusts, and where in that the race starts. */
     @JvmField var period = 0.0
@@ -36,6 +50,12 @@ class Zone(@JvmField val kind: Kind, @JvmField val from: Double, @JvmField val t
     /** Where a tide's edge is at [t], [s] along the lap. It comes in from [left] towards [right], whichever way round those are, and less far at its ends. */
     fun edge(t: Double, s: Double = middle) = left + (right - left) * smoothstep(0.12, 0.88, wave(t)) * sqrt(clamp(min(s - from, to - s) / 22, 0.0, 1.0))
     fun covers(d: Double, t: Double, s: Double) = if (tidal) { val e = edge(t, s); if (right > left) d < e - 0.4 else d > e + 0.4 } else d > left && d < right
+    /** What a pod feels at [d] across and [s] along at race time [t]. [lit] is whether it is boosting. */
+    fun field(d: Double, t: Double, s: Double, lit: Boolean) = if (kind == Kind.WIND || !covers(d, t, s)) Field.NONE else when (kind) {
+        Kind.MAG -> if (push > 0) Field.HAUL else Field.DRAG; Kind.JET -> Field.JET; Kind.AURORA -> Field.AURORA; Kind.GAS -> if (lit) Field.FIRE else Field.GAS; Kind.LAVA -> Field.HEAT
+        else -> if (abs(d - edge(t, s)) < CREST) Field.SURF else Field.DEEP
+    }
+    companion object { /** How many metres of a wave can be surfed. */ const val CREST = 5.0 }
 }
 
 /** A repulsor to bounce off, in or before a gap. [far] is how many metres on the next one is, and [next] how far across. */
@@ -49,8 +69,8 @@ class Loop(@JvmField val from: Double, @JvmField val to: Double, @JvmField val r
 
 /** Half the width each piece gives the road, or null to leave it as it is. */
 internal fun widthOf(f: Feature): Double? = when (f) {
-    Feature.ZIP -> 18.0; Feature.TWISTERS -> 21.0; Feature.WHOOPS, Feature.BOUNCE, Feature.PIPE, Feature.RAPIDS, Feature.BELTS, Feature.GALE -> 15.0; Feature.TIDE, Feature.BOULDERS -> 17.0; Feature.WRECKERS, Feature.MIRE, Feature.BOLTS -> 16.0
-    Feature.SHEET, Feature.TRAFFIC, Feature.ONCOMING, Feature.WORMS -> 18.0; Feature.PRESSES -> 14.0; Feature.BRAID -> 21.0; Feature.LAUNCHER -> 12.0; Feature.LOOP -> 8.6; else -> null
+    Feature.ZIP -> 18.0; Feature.TWISTERS -> 21.0; Feature.WHOOPS, Feature.BOUNCE, Feature.PIPE, Feature.JETSTREAM, Feature.MAGLANES, Feature.GALE -> 15.0; Feature.TIDE, Feature.BOULDERS -> 17.0; Feature.WRECKERS, Feature.GAS, Feature.BOLTS -> 16.0
+    Feature.AURORA, Feature.TRAFFIC, Feature.ONCOMING, Feature.WORMS -> 18.0; Feature.PRESSES -> 14.0; Feature.BRAID -> 21.0; Feature.LAUNCHER -> 12.0; Feature.LOOP -> 8.6; else -> null
 }
 
 /** Rounded bumps to fly between, in metres above the road, [x] metres into a stretch of them. */
@@ -83,17 +103,17 @@ internal fun Track.furnish(f: Placed, rng: Rng) {
             zones += Zone(if (biome.hot) Zone.Kind.LAVA else Zone.Kind.TIDE, a, a + h - 6, from * (hw + 1), -from * hw * 0.28).apply { period = 7.0; phase = rng.range(0.0, 7.0) }
             for (u in 0 until 4) cell(a + 24 + u * 26, from * 9.0); if (q == 0) pads += Pad(a + h * 0.55, from * 11.0, 4.2, true)
         }
-        Feature.PIPE, Feature.RAPIDS -> {
+        Feature.PIPE, Feature.JETSTREAM -> {
             pipes += Pipe(s0 - h, s0 + h, 0.034); for (q in 0 until 3) { val d = side * (if (q % 2 == 1) -1 else 1) * 11.0; for (u in -1..1) cell(s0 - h * 0.66 + q * h * 0.66 + u * 9.0, d) }
-            if (f.type == Feature.RAPIDS) { zones += Zone(Zone.Kind.STREAM, s0 - h * 0.94, s0 + h * 0.94, -6.5, 6.5, 20.0); for (q in 0 until 3) rock(s0 - h * 0.5 + q * h * 0.6, side * (if (q % 2 == 1) -1 else 1) * rng.range(1.5, 4.0), rng.range(1.7, 2.3)) }
+            if (f.type == Feature.JETSTREAM) { zones += Zone(Zone.Kind.JET, s0 - h * 0.94, s0 + h * 0.94, -6.5, 6.5); for (q in 0 until 3) rock(s0 - h * 0.5 + q * h * 0.6, side * (if (q % 2 == 1) -1 else 1) * rng.range(1.5, 4.0), rng.range(1.7, 2.3)) }
             else { pads += Pad(s0 - h * 0.25, side * 10.5, 3.6, true); pads += Pad(s0 + h * 0.3, -side * 10.5, 3.6, true) }
         }
         Feature.WRECKERS -> for (q in 0 until 3) { val s = s0 - h * 0.75 + q * h * 0.75; add(Kind.WRECKER, s, 0.0, 3.3, 7.0) { swing = 10.5; rate = 1.35; phase = q * 1.9 }; for (u in 0..1) cell(s + 30 + u * 14, 0.0) }
-        Feature.SHEET -> { zones += Zone(Zone.Kind.ICE, s0 - h, s0 + h, -40.0, 40.0); for (q in 0..1) { val d = side * (if (q % 2 == 1) -1 else 1) * rng.range(10.0, 13.0); val s = s0 - h * 0.35 + q * h * 0.75; rock(s, d, rng.range(2.0, 2.9)); for (u in -1..1) cell(s + u * 9, d * -0.35) } }
-        Feature.MIRE -> for (q in 0 until 3) { val e = side * (if (q % 2 == 1) -1.0 else 1.0); val a = s0 - h + 4 + q * (2 * h / 3); zones += Zone(Zone.Kind.MUD, a, a + 2 * h / 3 - 42, if (e < 0) -40.0 else -1.5, if (e < 0) 1.5 else 40.0); for (u in 0..2) cell(a + 12 + u * 15, -e * 7.0) }
+        Feature.AURORA -> { zones += Zone(Zone.Kind.AURORA, s0 - h, s0 + h, -40.0, 40.0); for (q in 0..1) { val d = side * (if (q % 2 == 1) -1 else 1) * rng.range(10.0, 13.0); val s = s0 - h * 0.35 + q * h * 0.75; rock(s, d, rng.range(2.0, 2.9)); for (u in -1..1) cell(s + u * 9, d * -0.35) } }
+        Feature.GAS -> for (q in 0 until 3) { val e = side * (if (q % 2 == 1) -1.0 else 1.0); val a = s0 - h + 4 + q * (2 * h / 3); zones += Zone(Zone.Kind.GAS, a, a + 2 * h / 3 - 42, if (e < 0) -40.0 else -1.5, if (e < 0) 1.5 else 40.0); for (u in 0..2) cell(a + 12 + u * 15, -e * 7.0) }
         Feature.BOULDERS -> roam(Kind.BOULDER, 4, -20.0, 3.5, 3.5, 7.0) { side * (it % 3 - 1) * 9.0 + rng.range(-2.0, 2.0) }
-        Feature.BELTS -> for (half in 0..1) for (lane in -1..1) {
-            val fast = (lane == 0) == (half == 1); val a = s0 - h + half * (h + 4); zones += Zone(Zone.Kind.BELT, a, a + h - 4, lane * 10.0 - 4.7, lane * 10.0 + 4.7, if (fast) 24.0 else -18.0)
+        Feature.MAGLANES -> for (half in 0..1) for (lane in -1..1) {
+            val fast = (lane == 0) == (half == 1); val a = s0 - h + half * (h + 4); zones += Zone(Zone.Kind.MAG, a, a + h - 4, lane * 10.0 - 4.7, lane * 10.0 + 4.7, if (fast) 1.0 else -1.0)
             if (fast && (lane == 0 || lane.toDouble() == side)) for (u in 0 until 4) cell(a + 20 + u * 22, lane * 10.0)
         }
         Feature.PRESSES -> for (q in 0 until 3) for (lane in -1..1) add(Kind.PRESS, s0 - h * 0.8 + q * h * 0.8, lane * 9.2, 4.2, 9.0) { period = 3.0; phase = (lane + 1) + q * 1.15 }

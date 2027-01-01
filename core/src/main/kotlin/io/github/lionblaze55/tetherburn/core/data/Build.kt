@@ -9,7 +9,7 @@ import io.github.lionblaze55.tetherburn.core.util.clamp
 
 /** Rating points out of 100 that parts add to. COOL is shown as "Burn", BOOST as "Boost". */
 enum class Stat(val label: String, val short: String = label) {
-    SPEED("Top speed", "Speed"), THRUST("Thrust"), TURN("Turning", "Turn"), GRIP("Grip"), COOL("Burn"), BOOST("Boost"), ARMOR("Armor"), REPAIR("Mending", "Mend"), RAM("Ramming", "Ram")
+    SPEED("Top speed", "Speed"), THRUST("Thrust"), TURN("Turning", "Turn"), GRIP("Hold"), COOL("Burn"), BOOST("Boost"), ARMOR("Armor"), REPAIR("Mending", "Mend"), RAM("Ramming", "Ram")
 }
 
 /** The colours of a pod. [key] is the name in save files. */

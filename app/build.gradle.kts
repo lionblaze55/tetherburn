@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.lionblaze55.tetherburn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "5.7.1"
+        versionCode = 61
+        versionName = "5.8.0"
         // phones are arm; the WebRTC library ships native code for each of these
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

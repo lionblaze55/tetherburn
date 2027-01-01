@@ -71,7 +71,7 @@ import kotlin.math.sin
 fun BoxScope.RaceScreen(app: AppModel) {
     // the latest numbers, read once for every frame shown
     var hud by remember { mutableStateOf(app.engine.hud) }; LaunchedEffect(Unit) { while (true) withFrameMillis { hud = app.engine.hud } }
-    val h = hud; val flash = h.full && (clock() * 6).toInt() % 2 == 0; val touch = app.platform.touch
+    val h = hud; val flash = h.snap || h.full && (clock() * 6).toInt() % 2 == 0; val touch = app.platform.touch
     BoxWithConstraints(Modifier.fillMaxSize()) { for (p in h.pops) key(p.id) { PopView(p, maxWidth, maxHeight) } }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         h.coach?.let { CoachView(app, it) }; if (touch) TouchControls(app, h, flash)
@@ -120,10 +120,10 @@ private fun BoxScope.Speed(h: HudFrame, flash: Boolean) = Column(Modifier.align(
     Row { Say("${h.speed}", Modifier.alignByBaseline(), 34, loud = true, outline = 8.dp, line = 1.0, lines = 1); Say("km/h", Modifier.alignByBaseline().padding(start = 5.dp), 16, heavy = true, outline = 4.dp, lines = 1) }
     Box(Modifier.padding(top = 2.dp).fillMaxWidth(), Alignment.Center) {
         Canvas(Modifier.fillMaxWidth().height(26.dp)) { withTransform({ transform(androidx.compose.ui.graphics.Matrix().apply { this[1, 0] = -0.25f; this[3, 0] = size.height * 0.125f }) }) {
-            val w = 4.dp.toPx(); drawRoundRect(Look.ink, cornerRadius = CornerRadius(9.dp.toPx())); val full = Size((size.width - 2 * w) * h.burn, size.height - 2 * w); val (top, under) = if (h.tetherburn) Color.White to Look.yellow else if (flash) Color(0xFFFFF0B0) to Color(0xFFFFC68A) else Look.yellow to Look.orange
+            val w = 4.dp.toPx(); drawRoundRect(Look.ink, cornerRadius = CornerRadius(9.dp.toPx())); val full = Size((size.width - 2 * w) * h.burn, size.height - 2 * w); val (top, under) = if (h.snap) Color.White to Look.pink else if (h.tetherburn) Color.White to Look.yellow else if (flash) Color(0xFFFFF0B0) to Color(0xFFFFC68A) else Look.yellow to Look.orange
             drawRect(under, Offset(w, w), full); drawRect(top, Offset(w, w), full.copy(height = full.height * 0.55f))
         } }
-        Say(if (h.tetherburn) "Tetherburn!" else if (h.full && Control.BOOST in h.controls) "Full. Boost for a Tetherburn" else "Burn", size = 16, heavy = true, colour = if (h.full) Look.yellow else Look.cream, outline = 5.dp, lines = 1)
+        Say(if (h.snap) "Snap it now!" else if (h.tetherburn) "Tetherburn!" else if (h.full && Control.BOOST in h.controls) "Full. Boost for a Tetherburn" else "Burn", size = 16, heavy = true, colour = if (h.full) Look.yellow else Look.cream, outline = 5.dp, lines = 1)
     }
 }
 
@@ -191,7 +191,7 @@ private fun BoxScope.TouchControls(app: AppModel, h: HudFrame, flash: Boolean) {
         Steering.TILT -> {}
     }
     Box(Modifier.align(pressSide).padding(horizontal = 16.dp, vertical = 14.dp)) {
-        val boost = @Composable { Hold(app, if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY, lit = lit(Control.BOOST), down = coach?.showing == true && coach.boost) { hands.boost = it } }
+        val boost = @Composable { Hold(app, if (h.tetherburn) "Snap" else if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY, lit = lit(Control.BOOST), down = coach?.showing == true && coach.boost) { hands.boost = it } }
         val drift = @Composable { Hold(app, if (h.trick) "Trick" else "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22, lit = lit(Control.DRIFT), down = coach?.showing == true && coach.drift) { hands.drift = it } }
         Column(horizontalAlignment = if (left) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (h.items) ItemSlot(h, Modifier.halo(lit(Control.ITEM)).pointerInput(Unit) { follow({ app.hands.useItem(); if (app.settings.vibration) app.platform.buzz(8) }) {} })

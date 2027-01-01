@@ -23,7 +23,7 @@ If something could go in `core/`, it goes there. If it needs Compose or the netw
 | `data` | Parts, species, courses, leagues, the story, and how a build adds up to stats (`Stats.kt`) |
 | `sim` | `Track` builds a course from its control points. `Race` steps every `Racer` 60 times a second. |
 | `sim/Powers.kt` | Items: what the boxes hold, what each does, and how rivals use them. Races without items skip it. |
-| `sim/Pieces.kt` | The set pieces that give a course its character: loops, mass drivers, belts, tides, traffic |
+| `sim/Pieces.kt` | The set pieces that give a course its character: loops, mass drivers, mag lanes, waves, traffic. `Field` is what each one does to a pod |
 | `sim/Team.kt` | Team races: the two sides and how they're scored |
 | `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, points in a cup (`Standings`), and what it pays (`Payout`) |
 | `race/School.kt` | Flight school: watches what you do, stops the clock, shows steps. The lessons are in `Lessons.kt`. |

@@ -419,6 +419,11 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
     // Each of these visits everything from [back] buckets behind [s] to [ahead] buckets in front.
     fun obstaclesNear(s: Double, back: Int, ahead: Int, visit: (Obstacle) -> Unit) { for (q in -back..ahead) { val l = obstaclesNear[bucket(s, q)]; for (i in l.indices) visit(l[i]) }; for (i in roamers.indices) { val o = roamers[i]; val ds = ahead(o.from, wrap(s)); if (ds < (ahead + 1) * 40 && ds > -o.range - back * 40) visit(o) } }
     fun cellsNear(s: Double, back: Int, ahead: Int, visit: (Cell) -> Unit) { for (q in -back..ahead) { val l = cellsNear[bucket(s, q)]; for (i in l.indices) visit(l[i]) } }
+    /** What a pod at [s] and [d] is flying through at race time [t]. [lit] is whether it is boosting. */
+    fun fieldAt(s: Double, d: Double, t: Double, lit: Boolean): Field {
+        if (zones.isNotEmpty()) { val w = wrap(s); for (i in zones.indices) { val z = zones[i]; if (w >= z.from && w <= z.to) { val f = z.field(d, t, w, lit); if (f != Field.NONE) return f } } }
+        return Field.NONE
+    }
     fun padsNear(s: Double, visit: (Pad) -> Unit) { val l = padsNear[bucket(s, 0)]; for (i in l.indices) visit(l[i]) }
     fun cratesNear(s: Double, visit: (Crate) -> Unit) { val l = cratesNear[bucket(s, 0)]; for (i in l.indices) visit(l[i]) }
 

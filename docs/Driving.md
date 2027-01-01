@@ -19,8 +19,18 @@ Or save up, and press Boost with the bar **full**.
 ## Tetherburns
 
 A full bar goes all at once: a Tetherburn. For a few seconds you're much faster than anything else on the
-course, nothing hurts you, and you go straight through rocks, each of which makes it last a little
-longer. Touch a rival during one and they'll wish you hadn't.
+course, nothing hurts you, and you go straight through rocks. Touch a rival during one and they'll wish you
+hadn't.
+
+**Keep it fed.** Whatever would fill the bar makes a Tetherburn last longer: near misses, drifts, cells, tricks,
+smashed rocks. Good driving is worth up to 1.8 seconds more.
+
+**Snap it.** Press Boost again while it's going and you cut the tether. What's left goes off as a blast that throws
+aside and damages everyone within about 15 metres, and flings you on. You choose when:
+
+- **Early** makes a big blast, and gives up the speed you had left. Good in the middle of a pack.
+- **In the last half second**, when the bar flashes, there's hardly any blast, but the fling is the best there is.
+- Let it **burn out** and you get neither.
 
 ## Drifting
 
@@ -61,7 +71,10 @@ Swerve hard into someone and it's a ram: they take damage, lose speed and get th
 much depends on how fast you close in sideways, how heavy the two pods are, and your ram parts. If they
 blow up within a few seconds of your last hit, that's a takedown.
 
-Some rivals will try this on you, a few seconds at a time and never two at once. The rest steer round you. After
+Touch more gently than that and you bounce off each other. It costs no hull, but it does push you off your line, and
+the lighter pod goes further.
+
+Some rivals will try to ram you, a few seconds at a time and never two at once. The rest steer round you. After
 a hit, rivals can't hurt you again for five seconds, or about half that for the villains in the story.
 
 ## Coming back from behind

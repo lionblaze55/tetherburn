@@ -53,11 +53,10 @@ class Racer(
     /** Metres a second across the road. */
     @JvmField var slideV = 0.0
 
-    /** What the ground and the wind are doing: metres a second along and across the road, grip, and how bogged down it is. */
-    @JvmField var carry = 0.0
+    /** What it is flying through, how many metres higher that has it floating, and how hard wind and slopes push it sideways. */
+    @JvmField var field = Field.NONE
+    @JvmField var lift = 0.0
     @JvmField var shove = 0.0
-    @JvmField var grip = 1.0
-    @JvmField var bog = 0.0
     /** Metres left to fly from a mass driver, and how fast. */
     @JvmField var fly = 0.0
     @JvmField var flyV = 0.0
@@ -69,6 +68,8 @@ class Racer(
     /** Seconds of Tetherburn left, and how many it started with. */
     @JvmField var tetherburn = 0.0
     @JvmField var tetherburnFull = 1.0
+    /** How many seconds good driving has added to this one. */
+    @JvmField var fed = 0.0
     /** Seconds of extra speed left from a drift or launch, and from a pad. */
     @JvmField var kick = 0.0
     /** How much faster the kick makes it: 0.2 is a fifth. */
@@ -145,7 +146,9 @@ class Racer(
     internal var passedAt = -9.0
     internal var bumpedAt = 0.0
     internal var burnedAt = -9.0
-    internal var wet = false
+    /** When the last Tetherburn began, and when it burned out. */
+    internal var litAt = -9.0
+    internal var outAt = -9.0
     internal var held = false
     internal var driftHeld = false
     internal var itemHeld = false

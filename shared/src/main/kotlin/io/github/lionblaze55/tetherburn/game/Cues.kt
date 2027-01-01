@@ -10,6 +10,7 @@ import io.github.lionblaze55.tetherburn.core.gfx.Renderer
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.sim.Event
+import io.github.lionblaze55.tetherburn.core.sim.Field
 import io.github.lionblaze55.tetherburn.core.sim.Item
 import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
@@ -67,6 +68,7 @@ class Cues(
             e == Event.TAKEDOWN -> if (mine) { synth.play(Effect.TAKEDOWN); buzz(60); say("Takedown! ${other!!.name}", 1.5) } else if (other === me) say("Wrecked by ${r.name}", 1.6)
             e == Event.OUT -> if (mine) { synth.play(Effect.BLOW); say("You are out", 3.0, true) } else { synth.play(Effect.OUT); say("${r.name} is out", 1.3) }
             e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, loud = true) }
+            e == Event.BUMP && (mine || other === me) -> { synth.play(Effect.BUMP, value, (if ((if (mine) other!! else r).d > me.d) 1 else -1) * 0.5); jolt(0.2 + 0.25 * value, 0.0, 15 + (value * 25).toInt()) }
             e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); say("Harpooned by ${r.name}. Swerve or drift!", 1.8) }
             e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off") }
             e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW) }
@@ -88,7 +90,6 @@ class Cues(
             Event.SCRAPE -> if (Math.random() < 0.25) synth.play(Effect.SCRAPE, 0.0, pan)
             Event.HIT -> { synth.play(Effect.HIT, 0.0, pan); jolt(1.2, 1.0, 90); pop("Crack!", loud = true) }
             Event.SMASH -> { synth.play(Effect.SMASH, 0.0, pan); jolt(0.5, 0.0, 30); pop("Smash!", dx = side * -7.0, loud = true) }
-            Event.BUMP -> { synth.play(Effect.BUMP); jolt(0.2, 0.0, 12) }
             Event.RAM -> { val way = if (other!!.d > r.d) 1 else -1; synth.play(Effect.RAM, 0.0, way * 0.5); jolt(0.8, 0.0, 60); pop("Bam!", dx = way * 9.0, loud = true) }
             Event.BLOWUP -> { synth.play(Effect.BLOW); jolt(1.5, 1.0, 240); pop("Boom!", loud = true) }
             Event.RESPAWN -> synth.play(Effect.PAD)
@@ -117,7 +118,12 @@ class Cues(
             Event.BOUNCE -> { synth.play(Effect.BOUNCE); buzz(25) }
             Event.LAUNCH -> { synth.play(Effect.LAUNCH); buzz(180); say("Launch!", 1.0, true) }
             Event.TOSS -> { synth.play(Effect.BOUNCE); buzz(50); pop("Whoa!", loud = true) }
-            Event.SPLASH -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(20) }
+            Event.SNAP -> { synth.play(Effect.SNAP); buzz(120); if (n > 0) { synth.play(Effect.PING); pop("Perfect snap!", PINK, loud = true) } else pop("Snap!", loud = true) }
+            Event.FIELD -> when (Field.entries[n]) {
+                Field.DEEP -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(30); pop("Too deep!", CORAL) }; Field.SURF -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(20); pop("Surf!", TEAL) }
+                Field.GAS -> { synth.play(Effect.COUGH, 0.0, pan); buzz(50); pop("Choking!", CORAL) }; Field.FIRE -> { synth.play(Effect.WHOOMP, 0.0, pan); buzz(70); pop("Fwoom!", ORANGE, loud = true) }
+                Field.AURORA -> { synth.play(Effect.FLOAT); buzz(20) }; Field.DRAG -> { synth.play(Effect.BUMP); buzz(25) }; Field.HAUL, Field.JET -> { synth.play(Effect.PAD); buzz(15) }; Field.HEAT, Field.NONE -> {}
+            }
             Event.SIZZLE -> { synth.play(Effect.SIZZLE, 0.0, pan); jolt(0.35, 0.5, 30); pop("Hot!", ORANGE) }
             Event.PERFECT -> { synth.play(Effect.KICK, 3.0); say("Perfect launch", 1.1); buzz(30) }
             Event.LAP -> if (!practice && (r.lap < race.rules.laps || knockout)) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
@@ -143,6 +149,7 @@ class Cues(
         if (p.drifts in 3..20) hint("timed1", "Let go right as the sparks change colour for more", 3.2)
         if (p.sling > 0.5) hint("sling1", "Slipstream: stay a second, then pull out")
         if (p.nears == 1) hint("near3", "Skim past rocks and rivals to fill Burn. Chain them for more")
+        if (p.tetherburn in 0.01..1.3) hint("snap1", "Press $boost again right at the end to snap it", 1.6)
         if (p.burn >= Race.FULL && p.tetherburn <= 0) hint("full3", "Burn is full. Press $boost for a Tetherburn") else if (p.burn > 0.5 && !p.boosting) hint("sip3", "Hold $boost to spend Burn, or save it up until it is full")
         if (p.power != null) hint("item1", "${p.power!!.label}. ${if (platform.touch) "Tap it" else "Press E"} to use it")
         if (race.behind(p) > 0.5) hint("behind1", "Far behind, Burn fills faster. Tuck in behind someone for a slipstream", 3.4)
@@ -155,9 +162,9 @@ class Cues(
     private fun ahead(p: Racer): Pair<String, String>? {
         val f = race.track.features.firstOrNull { val ds = race.track.ahead(it.s - it.length / 2, race.track.wrap(p.s)); ds > 60 && ds < 260 } ?: return null
         val text = when (f.type) {
-            Feature.JUMP -> "Jump ahead. Tap Drift in the air for a trick"; Feature.BOUNCE -> "Steer in the air to land on the next repulsor"; Feature.LAUNCHER -> "Drive into the rings of the mass driver"; Feature.TIDE -> if (race.track.zones.any { it.kind == Zone.Kind.LAVA }) "Lava comes in waves. Keep to the dry side" else "Water slows you down. Keep to the dry side"
-            Feature.MIRE -> "Mud bogs you down. Go round it, or boost through"; Feature.SHEET -> "Ice ahead: turn early and gently"; Feature.BELTS -> "Yellow belts carry you along. Red ones hold you back"; Feature.PRESSES -> "Presses shake before they drop"; Feature.WORMS -> "Go under the middle of the worm, or right round it"
-            Feature.GALE -> "Crosswind: steer against it"; Feature.BOLTS -> "Lightning strikes where it glows"; Feature.TWISTERS -> "Twisters throw you up. Air fills Burn"; Feature.RAPIDS -> "The current in the middle is faster"; Feature.LOOP -> "Loop ahead. Just hold on"; Feature.ONCOMING -> "Trucks on one side are coming at you"; else -> return null
+            Feature.JUMP -> "Jump ahead. Tap Drift in the air for a trick"; Feature.BOUNCE -> "Steer in the air to land on the next repulsor"; Feature.LAUNCHER -> "Drive into the rings of the mass driver"; Feature.TIDE -> if (race.track.zones.any { it.kind == Zone.Kind.LAVA }) "Heat off the lava fills Burn, but cooks your hull" else "Surf along the front of the wave. Keep out of the deep"
+            Feature.GAS -> "Marsh gas chokes your engines. Boost to set it alight"; Feature.AURORA -> "An aurora lifts you up high. Turn early, there's little to push against"; Feature.MAGLANES -> "Yellow magnets pull you along. Red ones hold you back"; Feature.PRESSES -> "Presses shake before they drop"; Feature.WORMS -> "Go under the middle of the worm, or right round it"
+            Feature.GALE -> "Crosswind: steer against it"; Feature.BOLTS -> "Lightning strikes where it glows"; Feature.TWISTERS -> "Twisters throw you up. Air fills Burn"; Feature.JETSTREAM -> "The wind over the river sweeps you along"; Feature.LOOP -> "Loop ahead. Just hold on"; Feature.ONCOMING -> "Trucks on one side are coming at you"; else -> return null
         }
         return "ahead-${f.type.name.lowercase()}" to text
     }
