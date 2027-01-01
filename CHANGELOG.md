@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.10.1
+
+- Joining a room on the same network could, once in a long while, get stuck without an answer from the host. It always answers now.
+
 ## 5.10.0
 
 - **Every course flows better.** Bends lead in and out smoothly where some used to start all at once, hairpins are wider, and

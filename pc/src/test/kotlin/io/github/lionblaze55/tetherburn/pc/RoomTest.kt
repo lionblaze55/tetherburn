@@ -27,6 +27,10 @@ import io.github.lionblaze55.tetherburn.session.RoomEvents
 import kotlinx.coroutines.asCoroutineDispatcher
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -101,6 +105,13 @@ class RoomTest {
         onUi { repeat(9) { h.addBot() } }; assertEquals(8, onUi { h.members.size }); assertEquals(8, onUi { h.members.map { it.name }.toSet().size })
         val guests = List(6) { i -> val a = App(); val g = Room(false, Device("5.0.0"), a); rooms += g; onUi { g.join(member("Gus $i")) { ev -> Lan.Client("127.0.0.1:${lan!!.port}", ev) } }; wait("an answer") { a.ended != null || g.me != null }; a }
         assertEquals(8, onUi { h.members.size }); assertEquals(6, onUi { h.people.size }); assertEquals(listOf(null, null, null, null, null, "That room is full."), guests.map { it.ended })
+    }
+
+    /** Whoever says hello the moment they connect gets an answer too. */
+    @Test fun everyHelloIsAnswered() {
+        var host: Lan.Host? = null; val answer = buildJsonObject { put("t", "hi") }
+        host = Lan.Host(Device("5.0.0"), "Test room", object : HostEvents { override fun onReady(address: String) {}; override fun onJoin(id: String) {}; override fun onLeave(id: String) {}; override fun onError(message: String) {}; override fun onMessage(id: String, o: JsonObject) { host!!.send(id, answer) } })
+        try { repeat(400) { n -> Socket("127.0.0.1", host.port).use { s -> s.soTimeout = 3000; s.getOutputStream().write("{\"t\":\"hello\"}\n".toByteArray()); assertEquals(answer.toString(), s.getInputStream().bufferedReader().readLine(), "guest $n") } } } finally { host.close() }
     }
 
     @Test fun aCupIsFourRacesWithPoints() {

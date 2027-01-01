@@ -54,11 +54,12 @@ object Lan {
      * caller's thread: Android refuses network work on the UI thread, and a slow guest would hold up
      * the game thread.
      */
-    private class Conn(private val socket: Socket, onLine: (String) -> Unit, private val onClose: () -> Unit) {
+    private class Conn(private val socket: Socket, private val onLine: (String) -> Unit, private val onClose: () -> Unit) {
         private val closed = AtomicBoolean(false)
         /** Lines waiting to be sent. [END] closes the connection once everything before it has gone. */
         private val lines = LinkedBlockingQueue<String>(MAX_WAITING)
-        init {
+        /** Starts reading and writing. Call it once others can find this connection, or an answer to its first line has nowhere to go. */
+        fun start() {
             socket.tcpNoDelay = true
             thread(name = "tetherburn-lan-write", isDaemon = true) {
                 try {
@@ -121,8 +122,8 @@ object Lan {
                 while (open) {
                     val s = try { server.accept() } catch (e: Exception) { break }
                     val id = "l" + next.getAndIncrement()
-                    conns[id] = Conn(s, { l -> parse(l)?.let { ev.onMessage(id, it) } }, { if (conns.remove(id) != null) ev.onLeave(id) })
-                    ev.onJoin(id)
+                    val c = Conn(s, { l -> parse(l)?.let { ev.onMessage(id, it) } }, { if (conns.remove(id) != null) ev.onLeave(id) })
+                    conns[id] = c; ev.onJoin(id); c.start()
                 }
             }, "tetherburn-lan-accept").apply { isDaemon = true }.start()
             Thread({
@@ -164,8 +165,8 @@ object Lan {
                 try {
                     val (h, p) = address.substringBeforeLast(':', address) to (address.substringAfterLast(':', "").toIntOrNull() ?: PORT)
                     val s = Socket(); s.connect(InetSocketAddress(h, p), 5000); if (closedByUs) return@Thread s.close()
-                    conn = Conn(s, { l -> parse(l)?.let { ev.onMessage(it) } }, { if (!closedByUs) ev.onClose("Disconnected from the LAN room") })
-                    ev.onOpen()
+                    val c = Conn(s, { l -> parse(l)?.let { ev.onMessage(it) } }, { if (!closedByUs) ev.onClose("Disconnected from the LAN room") })
+                    conn = c; c.start(); ev.onOpen()
                 } catch (e: Exception) { if (!closedByUs) ev.onClose("Could not reach $address") }
             }, "tetherburn-lan-connect").apply { isDaemon = true }.start()
         }
