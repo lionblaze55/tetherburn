@@ -104,7 +104,7 @@ mess with.
 | **Lava** | The heat fills Burn quickly and cooks your hull. Good for a quick dip, if your hull is up to it. |
 | **Jetstream** | The wind over a river sweeps you along. There are rocks in the river. |
 | **Presses** | They shake before they drop. One of the three is always coming down. |
-| **Trucks and boulders** | Solid, unless you're in a Tetherburn. |
+| **Trucks and boulders** | Solid, unless you're in a Tetherburn. They come down out of the sky and climb away again. |
 | **Worms** | Go under the middle of the arch, or right round the outside. |
 | **Wind** | The windsocks point the way it will push you. |
 | **Lightning** | Strikes where the road glows. |

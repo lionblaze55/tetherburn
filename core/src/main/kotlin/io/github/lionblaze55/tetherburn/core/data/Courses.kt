@@ -185,7 +185,7 @@ class Course(
             Course(
                 "frost", "Hollowfrost", "Glacier gorge", Biome.ICE, seed = 51, halfWidth = 14.0,
                 listOf(AURORA, TUNNEL, JUMP, BOULDERS, SLOT, AURORA),
-                rocks = 0.3, height = 10.0, hills = 22.0, layout = 4,
+                rocks = 0.3, height = 10.0, hills = 22.0, layout = 5,
                 note = "Aurora fields lift you high and loose over the glacier, with snowballs rolling at you.",
                 points = listOf(
                     0.0 to 0.0, 320.0 to 60.0, 620.0 to -40.0, 860.0 to -220.0, 1160.0 to -180.0, 1280.0 to 100.0,
@@ -234,7 +234,7 @@ class Course(
             Course(
                 "neon", "Undercity Loop", "Neon city at night", Biome.CITY, seed = 83, halfWidth = 14.0,
                 listOf(TRAFFIC, TUNNEL, TRAFFIC, JUMP, FORK, TRAFFIC),
-                rocks = 0.4, height = 56.0, hills = 12.0, scale = 1.15, layout = 2,
+                rocks = 0.4, height = 56.0, hills = 12.0, scale = 1.15, layout = 3,
                 note = "Weave through the freight haulers, high above the city.",
                 points = listOf(
                     0.0 to 0.0, 500.0 to 0.0, 1000.0 to 0.0, 1140.0 to 140.0, 1140.0 to 500.0, 1000.0 to 640.0,
@@ -320,7 +320,7 @@ class Course(
             Course(
                 "white", "Whiteout", "Blizzard on the ridge", Biome.BLIZZARD, seed = 251, halfWidth = 12.0,
                 listOf(BOULDERS, AURORA, PIPE, LAUNCHER, BOULDERS, AURORA),
-                rocks = 0.5, height = 20.0, hills = 0.0, layout = 3,
+                rocks = 0.5, height = 20.0, hills = 0.0, layout = 4,
                 note = "Snowballs, aurora fields and a road that keeps falling away.",
                 points = listOf(
                     0.0 to 0.0, 420.0 to 20.0, 840.0 to -40.0, 1200.0 to 60.0, 1300.0 to 320.0, 1040.0 to 460.0,
@@ -334,7 +334,7 @@ class Course(
             Course(
                 "rush", "Rush Heights", "Skyway at sunset", Biome.SUNSET, seed = 257, halfWidth = 14.0,
                 listOf(ONCOMING, BRAID, ONCOMING, JUMP, GALE, ONCOMING),
-                rocks = 0.4, height = 60.0, hills = 0.0, scale = 1.1,
+                rocks = 0.4, height = 60.0, hills = 0.0, scale = 1.1, layout = 2,
                 note = "Half the traffic is coming the other way.",
                 points = listOf(
                     0.0 to 0.0, 440.0 to 0.0, 880.0 to 0.0, 1240.0 to 100.0, 1380.0 to 400.0, 1200.0 to 680.0,

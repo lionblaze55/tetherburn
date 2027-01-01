@@ -19,7 +19,8 @@ Or save up, and press Boost with the bar **full**.
 ## Tetherburns
 
 A full bar goes all at once: a Tetherburn. For a few seconds you're much faster than anything else on the
-course, nothing hurts you, and you go straight through rocks. Touch a rival during one and they'll wish you
+course, nothing hurts you, and you go straight through rocks. Whatever you break is out of the way
+for everyone behind you too. Touch a rival during one and they'll wish you
 hadn't.
 
 **Keep it fed.** Whatever would fill the bar makes a Tetherburn last longer: near misses, drifts, cells, tricks,

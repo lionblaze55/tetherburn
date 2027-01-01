@@ -12,6 +12,7 @@ import io.github.lionblaze55.tetherburn.core.save.text
 import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Item
 import io.github.lionblaze55.tetherburn.core.sim.Mine
+import io.github.lionblaze55.tetherburn.core.sim.Obstacle
 import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
@@ -48,6 +49,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
 
     private fun replay(o: JsonElement) {
         val l = o.list; val e = Event.entries.firstOrNull { it.name == l.getOrNull(0).text } ?: return; val r = race.racers.getOrNull(l.getOrNull(1).int ?: -1); if (r === me && e in MINE) return
+        if (e == Event.SMASH) (race.track.items.getOrNull(l.getOrNull(3).int ?: -1) as? Obstacle)?.let(race::smash)
         val x = l.getOrNull(4).num ?: 0.0; if (r === me) race.powers?.let { p -> if (e == Event.USE) p.feel(r, Power.entries[x.toInt()]) else if (e == Event.MINED && x > 0) p.jolt(r) }
         listener.on(e, r, race.racers.getOrNull(l.getOrNull(2).int ?: -1), race.track.items.getOrNull(l.getOrNull(3).int ?: -1), x)
     }

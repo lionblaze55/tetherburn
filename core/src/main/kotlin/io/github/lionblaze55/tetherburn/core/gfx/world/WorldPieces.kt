@@ -35,7 +35,6 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
     fun build() {
         t.caps.forEach(::cap); t.launchers.forEach(::launcher); t.zones.forEach(::zone)
         for ((s, l) in t.obstacles.filter { it.kind == Kind.WRECKER || it.kind == Kind.PRESS }.groupBy { it.s }) gantry(s, if (l[0].kind == Kind.PRESS) 13.5 else 19.0)
-        for (o in t.roamers.distinctBy { it.from }) for (s in doubleArrayOf(o.from + 6, o.from + o.range - 6)) hoop(s)
         for (l in t.loops) for (q in intArrayOf(-1, 1)) { // struts, standing clear of the road in and out
             val s = (l.from + l.to) / 2 + q * (l.to - l.from) * 0.19; val f = t.frame(s); val side = q * (if (l.shift > 0) 1 else -1); val p = t.at(s, side * (t.halfAt(s) + 2), 0.0); val foot = p.mad(t.frame(l.from).n, side * (abs(l.shift) * 0.31 + 3))
             val mesh = section(s); mesh.paint(b.metal, METAL, 214); mesh.tube(V3(foot.x, t.at(l.from, 0.0, 0.0).y - 20, foot.z), p.mad(f.u, 1.0), 1.5, 0.9, 8)
@@ -125,12 +124,5 @@ internal class WorldPieces(private val t: Track, private val b: Scenery, private
     private fun gantry(s: Double, h: Double) {
         val m = section(s); val w = t.halfAt(s) + 1.8; val yaw = heading(s); m.paint(b.metal, METAL, 226)
         for (e in intArrayOf(-1, 1)) m.box(t.at(s, e * w, 0.0).up(h / 2 - 1), 1.5, h + 2, 1.5, yaw); val c = t.at(s, 0.0, h); m.box(c, w * 2 + 2, 1.7, 2.0, yaw); m.paint(V3(1.0, 0.82, 0.25), PLAIN, 227); for (q in -3..3) { val x = q * w / 3.6; m.box(V3(c.x + cos(yaw) * x, c.y, c.z - sin(yaw) * x), 1.1, 1.75, 2.06, yaw) }
-    }
-
-    /** Where things that drive along the road come from and go to. */
-    private fun hoop(s: Double) {
-        val m = section(s); val w = t.halfAt(s) + 2; val n = 12
-        fun ring(at: Double, k: Double) = List(n + 1) { q -> val a = q.toDouble() / n * TAU / 2; t.at(at, cos(a) * w * k, sin(a) * 13 * k - 0.5) }
-        m.paint(b.metal, METAL, 228); m.strip(ring(s - 1.2, 1.1), ring(s + 1.2, 1.1)); m.strip(ring(s - 1.2, 1.0), ring(s - 1.2, 1.1)); m.strip(ring(s + 1.2, 1.0), ring(s + 1.2, 1.1)); m.paint(if (b.lights.isNotEmpty()) b.lights[0] else b.cloth[0], PULSE, 229, glow = 1.0, shade = 0.4); m.strip(ring(s - 1.2, 1.0), ring(s + 1.2, 1.0))
     }
 }

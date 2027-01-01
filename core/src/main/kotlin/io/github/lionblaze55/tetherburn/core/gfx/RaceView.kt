@@ -81,7 +81,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
     private val particles = ArrayList<Particle>()
     private val wreckage = ArrayList<Wreckage>()
     private val most = if (options.quality >= 1) 300 else 170
-    /** When each smashed thing was smashed. It comes back after a while. */
+    /** When each crate was smashed. They come back after a while. */
     private val broken = HashMap<Item, Double>()
 
     private fun spawn(p: V3, v: V3, life: Double, size: Double, c: V3, shape: Shape, grow: Double = 0.0, fall: Double = 0.0, inked: Boolean = false, long: Double = 0.0) {
@@ -122,7 +122,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 burst(p, 12, 55.0, 0.5, 0.14, listOf(SPARKS[0]), Shape.SOLID, going(0.6), fall = 25.0, long = 2.0)
             }
             Event.SMASH -> {
-                val o = item as Obstacle; broken[o] = race.t; scatter(track.at(o.s, o.dAt(race.t), 1.5), going(0.75), 10, Thing.ROCK_0, Thing.ROCK_1, Thing.ROCK_2)
+                val o = item as Obstacle; if (o.breaks) scatter(track.at(o.s, o.dAt(race.t), 1.5), going(0.75), 10, Thing.ROCK_0, Thing.ROCK_1, Thing.ROCK_2)
                 spawn(p, going(0.8), 0.3, 5.0, V3(1.0, 0.82, 0.2), Shape.STAR, grow = 8.0); burst(p, 8, 30.0, 0.6, 1.5, dusty, drift = going(0.5), grow = 4.0, inked = true)
             }
             Event.CRATE -> { broken[item!!] = race.t; val at = track.at(item.s, item.d, 1.0); scatter(at, going(0.8), 4, Thing.CRATE); burst(at, 8, 30.0, 0.45, 0.16, listOf(V3(1.0, 0.8, 0.35), V3(1.0, 1.0, 0.9)), Shape.SOLID, going(0.8), fall = 20.0, long = 1.2) }
@@ -371,17 +371,20 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         fun taken(o: Item) = taken(me, o)
         fun put(thing: Thing, p: V3, f: Track.Frame, sx: Double, sy: Double, sz: Double, yaw: Double, id: Int) { val c = cos(yaw); val s = sin(yaw); r.thing(meshes.getValue(thing), Mat4().basis((f.n * c + f.t * s) * sx, f.u * sy, (f.t * c - f.n * s) * sz, p), id) }
         track.obstaclesNear(w, 1, ahead) { o ->
-            if (!gone(o)) {
-                val os = o.sAt(t); number = (number + 7) % 60; val d = o.dAt(t); val f = track.tilted(os, d); val p = track.at(os, d, 0.0)
-                if (shadow || r.visible(p, o.h + 4)) when (o.kind) {
-                    Obstacle.Kind.ROCK -> put(ROCKS[o.index % 3], p, f, o.r * 1.05, o.h * 0.72, o.r * 1.05, o.index * 1.7, number)
+            number = (number + 7) % 60; val there = race.whole(o); val since = race.brokenFor(o); val flung = there < 1 && since < FLUNG && o.kind != Obstacle.Kind.ROCK
+            if (there > 0 || flung) {
+                val os = if (flung) o.sAt(t - since) + since * 40 else o.sAt(t); val d = o.dAt(t); val high = o.rise(t) + (if (flung) since * 46 else 0.0); val tip = if (flung) since * 9 else o.pitch(t)
+                val f = track.tilted(os, d).let { if (tip == 0.0) it else Track.Frame(it.t * cos(tip) + it.u * sin(tip), it.n, it.u * cos(tip) - it.t * sin(tip)) }; val p = track.at(os, d, high)
+                // a worm reaches all the way across from where it starts
+                if (shadow || if (o.kind == Obstacle.Kind.WORM) r.visible(track.at(os, 0.0, 6.0), 26.0) else r.visible(p, o.h + 4)) when (o.kind) {
+                    Obstacle.Kind.ROCK -> put(ROCKS[o.index % 3], p, f, o.r * 1.05 * there, o.h * 0.72 * there, o.r * 1.05 * there, o.index * 1.7, number)
                     Obstacle.Kind.PILLAR -> put(Thing.PILLAR, p, Track.Frame(V3(f.t.x, 0.0, f.t.z), V3(f.n.x, 0.0, f.n.z), V3.Y), o.r, o.h, o.r, o.index.toDouble(), number)
-                    Obstacle.Kind.MOVER -> { val k = o.r * 0.82; r.thing(meshes.getValue(Thing.MOVER), Mat4().basis(f.n * k, f.u * k, f.t * k, p.mad(f.u, o.r)).rotate(0.0, 0.0, -(d - o.d) / o.r).translate(0.0, -1.0, 0.0), number) }
+                    Obstacle.Kind.MOVER -> { val k = o.r * 0.82 * (if (flung) 1.0 else there); r.thing(meshes.getValue(Thing.MOVER), Mat4().basis(f.n * k, f.u * k, f.t * k, p.mad(f.u, o.r)).rotate(0.0, 0.0, -(d - o.d) / o.r).translate(0.0, -1.0, 0.0), number) }
                     Obstacle.Kind.GEYSER -> put(Thing.VENT, p, f, o.r, 1.3, o.r, 0.0, number)
                     Obstacle.Kind.WRECKER -> { val hang = track.at(os, 0.0, 19.0); val ball = p.mad(f.u, o.r + 0.4 + 4.2 * (1 - cos((d - o.d) / o.swing * 1.1))); r.thing(meshes.getValue(Thing.BALL), Mat4().basis(f.n * o.r, f.u * o.r, f.t * o.r, ball), number); r.thing(meshes.getValue(Thing.PILLAR), pole(ball, hang, 0.22), number + 1) }
-                    Obstacle.Kind.BOULDER -> { val k = o.r * (0.05 + 0.95 * o.size(t)); r.thing(meshes.getValue(Thing.BOULDER), Mat4().basis(f.n * k, f.u * k, f.t * k, p.mad(f.u, k * 0.95)).rotate((os - o.from) / o.r, 0.0, 0.0), number) }
+                    Obstacle.Kind.BOULDER -> { val k = o.r; r.thing(meshes.getValue(Thing.BOULDER), Mat4().basis(f.n * k, f.u * k, f.t * k, p.mad(f.u, k * 0.95)).rotate((os - o.from) / o.r, 0.0, 0.0), number) }
                     Obstacle.Kind.PRESS -> { val y = o.erupting(t); val shake = if (o.cycle(t) in 0.4..0.56) sin(t * 70) * 0.12 else 0.0; put(Thing.PRESS, p.mad(f.u, (1 - y) * 8.6).mad(f.n, shake), f, o.r, o.r * 0.8, o.r * 0.8, 0.0, number) }
-                    Obstacle.Kind.TRUCK -> { val k = 0.05 + 0.95 * o.size(t); put(TRUCKS[o.index % 3], p.mad(f.u, 0.5 + sin(t * 3 + o.index) * 0.15), f, o.r * k, o.r * k, o.r * 1.12 * k, if (o.along < 0) PI else 0.0, number) }
+                    Obstacle.Kind.TRUCK -> { put(TRUCKS[o.index % 3], p.mad(f.u, 0.5 + sin(t * 3 + o.index) * 0.15), f, o.r, o.r, o.r * 1.12, if (o.along < 0) PI else 0.0, number) }
                     Obstacle.Kind.WORM -> if (o.lead) worm(o, os, meshes, number)
                     Obstacle.Kind.TWISTER, Obstacle.Kind.BOLT -> {}
                 }
@@ -428,7 +431,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 val s = w + (q * 37 % 120) - 10; if (s < z.from || s > z.to) continue; val f = track.frame(s); val x = (((t * z.push * 2.6 + q * 23.7) % 60 + 60) % 60 - 30); val p = track.at(s, x, 1.0 + q * 5 % 9); fx.beam(Shape.SOLID, p, p.mad(f.n, sgn(z.push) * (5 + 6 * g)), 0.02, 0.09, WHITE, 0.0, 0.75 * g)
             } }
         }
-        track.obstaclesNear(w, 0, 9) { o ->
+        track.obstaclesNear(w, 1, 9) { o ->
             if (o.kind == Obstacle.Kind.TWISTER) {
                 val d = o.dAt(t); val p = track.at(o.s, d, 0.0); val c = V3.mix(scenery.ground, scenery.shade, 0.35)
                 for (q in 0 until 13) { val u = q / 12.0; val a = t * 9 + q * 1.9; val wide = o.r * (0.35 + 0.95 * u * u); fx.sprite(Shape.PUFF, p + V3(cos(a) * wide * 0.55 + sin(t * 2 + u * 3) * u * 2, 0.6 + u * 17, sin(a) * wide * 0.55), wide * 0.62, if (q % 3 == 0) V3.mix(c, WHITE, 0.45) else c, 1.0, inked = true, odd = q) }
@@ -483,7 +486,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
 
     private fun geysers() {
         val t = race.t; val hot = track.biome == Biome.VOLCANO; val c = if (hot) V3(1.0, 0.5, 0.12) else V3(0.85, 0.97, 1.0); val light = if (hot) V3(1.0, 0.85, 0.3) else WHITE
-        track.obstaclesNear(track.wrap((race.player ?: race.racers[0]).s), 0, 9) { o ->
+        track.obstaclesNear(track.wrap((race.player ?: race.racers[0]).s), 1, 9) { o ->
             if (o.kind == Obstacle.Kind.GEYSER) {
                 val k = o.erupting(t); val p = track.at(o.s, o.d, 0.3); val cycle = (((t + o.phase) % o.period + o.period) % o.period) / o.period
                 if (k > 0) for (q in 0 until 7) { val u = ((q / 7.0 + t * 1.6) % 1 + 1) % 1; r.fx.sprite(Shape.PUFF, p + V3(sin(q * 9 + t * 8) * 0.7 * u, u * o.h * k, cos(q * 5 + t * 7) * 0.7 * u), o.r * (0.62 + 0.5 * u), if (q % 2 == 1) c else light, 1.0, inked = true, odd = q) }
@@ -546,6 +549,8 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
         private val FLAMES = listOf(V3(1.0, 0.6, 0.15), V3(1.0, 0.85, 0.35), V3(0.3, 0.24, 0.3))
         private val SPARKS = listOf(V3(1.0, 0.9, 0.4), V3(1.0, 1.0, 1.0))
         private val TRUCKS = listOf(Thing.TRUCK_0, Thing.TRUCK_1, Thing.TRUCK_2)
+        /** Seconds something knocked into the air by a Tetherburn is in sight. */
+        private const val FLUNG = 1.6
         private val ROCKS = listOf(Thing.ROCK_0, Thing.ROCK_1, Thing.ROCK_2)
     }
 }

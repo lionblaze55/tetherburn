@@ -200,7 +200,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             }
         }
         val way = if (track.lively) wayThrough(r, w, target, edge) else null
-        if (way != null) target = way else track.obstaclesNear(w, 0, 4) { o ->
+        if (way != null) target = way else obstacles(w, 0, 4) { o ->
             val ds = track.ahead(o.s, w); val eta = ds / max(30.0, r.v)
             val quiet = o.kind == Obstacle.Kind.GEYSER && o.erupting(t + eta) == 0.0 && o.erupting(t + eta + 0.15) == 0.0
             if (ds >= -1 && ds <= r.v * 1.45 + 16 && !quiet && !(dodgeAt != NONE && ds > dodgeAt + 18)) avoid(ds, eta, o.dAt(t + eta), o.r)
@@ -278,7 +278,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** The clearest way between things that move, or null if there are none ahead. Tries places across the road and picks the one with least in the way. */
     private fun wayThrough(r: Racer, w: Double, target: Double, edge: Double): Double? {
         val see = r.v * (0.6 + r.skill) + 20; val near = ArrayList<Obstacle>(); var moving = false
-        track.obstaclesNear(w, 1, 5) { o -> val ds = track.ahead(o.sAt(t), w); if (ds > -o.len - 3 && ds < see * (if (o.along < 0) 1.35 else 1.0)) { near += o; if (o.kind > Obstacle.Kind.GEYSER) moving = true } }
+        obstacles(w, 1, 5) { o -> val ds = track.ahead(o.sAt(t), w); if (ds > -o.len - 3 && ds < see * (if (o.along < 0) 1.35 else 1.0)) { near += o; if (o.kind > Obstacle.Kind.GEYSER) moving = true } }
         if (!moving) return null
         var best = target; var least = 1e9
         for (q in -6..6) {
@@ -513,7 +513,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (room < 4.5 && r.drive * side > 0) r.drive *= 1 - min(1.0, dt * assist * 22 * (1 - room / 4.5))
         if (r.drift != 0.0) return
         var nudge = 0.0; val w = track.wrap(r.s)
-        track.obstaclesNear(w, 0, 2) { o ->
+        obstacles(w, 0, 2) { o ->
             val ds = track.ahead(o.sAt(t), w); val eta = ds / max(1.0, r.v - o.along)
             if (ds >= 4 && ds <= (r.v - o.along) * 0.62 && o.kind != Obstacle.Kind.TWISTER && !(o.timed && o.erupting(t + eta) == 0.0)) {
                 val x = r.d + r.v * sin(r.drive) * eta - o.dAt(t + eta); val gap = o.r + st.halfWidth * 0.62 + 0.7
@@ -549,7 +549,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** Everything standing or lying on the course. */
     private fun floor(r: Racer) {
         val w = track.wrap(r.s); val st = r.stats; val low = r.y - track.heightAt(r.s, r.d) < 5
-        track.obstaclesNear(w, 1, 1) { o -> meet(r, o, track.ahead(o.sAt(t), w), low) }
+        obstacles(w, 1, 1) { o -> meet(r, o, track.ahead(o.sAt(t), w), low) }
         track.padsNear(w) { p ->
             if (abs(track.ahead(p.s, w)) < 5 && abs(p.d - r.d) < p.w + 1.2 && fresh(r, p) && r.air < 0.2) {
                 touch(r, p)
@@ -566,6 +566,18 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (powers != null && h < 5) for (b in track.boxes) if (abs(track.ahead(b.s, w)) < 3 && abs(b.d - r.d) < st.halfWidth + 1.9 && fresh(r, b)) { touch(r, b); powers.open(r, b) }
     }
 
+    /** When each thing that broke did, and when it is back, by its id. */
+    private val broke = DoubleArray(track.items.size) { -NONE }
+    private val mended = DoubleArray(track.items.size) { -NONE }
+    /** Breaks [o] for everyone, if it is something that breaks. */
+    internal fun smash(o: Obstacle) { if (rules.finesse && o.breaks) { broke[o.id] = t; mended[o.id] = if (o.along != 0.0) o.nextRound(t) else t + MEND } }
+    /** How much of [o] is there: 1 is all of it, 0 none, and in between it is growing back. */
+    fun whole(o: Obstacle) = if (o.along != 0.0) (if (t < mended[o.id]) 0.0 else 1.0) else clamp(1 + (t - mended[o.id]) / 1.5, 0.0, 1.0)
+    /** Seconds since [o] broke. */
+    fun brokenFor(o: Obstacle) = t - broke[o.id]
+    /** The obstacles near [s] that are there. */
+    private inline fun obstacles(s: Double, back: Int, ahead: Int, crossinline visit: (Obstacle) -> Unit) = track.obstaclesNear(s, back, ahead) { if (whole(it) >= 1) visit(it) }
+
     /** [r] is [ds] metres short of [o]: hit it, smash it, or shave past it. */
     private fun meet(r: Racer, o: Obstacle, ds: Double, low: Boolean) {
         val st = r.stats; val x = r.d - o.dAt(t); val reach = o.r + st.halfWidth * (if (r.ai) 0.8 else 0.6); val geyser = o.kind == Obstacle.Kind.GEYSER
@@ -573,7 +585,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
             if (!o.solid(t)) return
             if (o.kind == Obstacle.Kind.TWISTER) { if (r.hitT <= 0 && r.air < 0.3) { r.hitT = 1.2; touch(r, o); r.vy = 24.0 * speed; r.air = 0.01; r.drive += (if (x >= 0) 0.2 else -0.2); tell(Event.TOSS, r, item = o) }; return }
             if (r.tetherburn > 0 || r.shield > 0) {
-                if (r.tetherburn > 0 && fresh(r, o)) { touch(r, o); r.tetherburn = min(r.tetherburnFull, r.tetherburn + 0.12); tell(Event.SMASH, r, item = o) }
+                if (r.tetherburn > 0 && fresh(r, o)) { touch(r, o); r.tetherburn = min(r.tetherburnFull, r.tetherburn + 0.12); smash(o); tell(Event.SMASH, r, item = o) }
                 return
             }
             if (r.hitT > 0) return
@@ -686,6 +698,8 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private const val BLAST = 15.0
         private const val TETHERBURN_TIME = 3.4
         private const val NONE = 1e9
+        /** Seconds until something smashed is back. */
+        private const val MEND = 30.0
         /** Metres behind the leader that counts as all the way back, and how much more Burn that is worth. */
         private const val BEHIND = 480.0
         private const val BURN_BACK = 0.6

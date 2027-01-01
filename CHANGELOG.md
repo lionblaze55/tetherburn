@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.8.1
+
+- **Obstacles don't vanish in front of you any more.** There were four reasons they did:
+  - Trucks and boulders shrank away at the end of their stretch of road. Now they come down out of the sky and climb away
+    again over your head.
+  - A rival in a Tetherburn could wipe anything off the road ahead of you, and it still hurt if you flew through where it
+    had been. Now rocks, boulders and trucks break for everyone: they fly to bits or get knocked into the air, and you can go
+    through the gap. Presses, wrecking balls, worms and pillars stay put.
+  - Worms disappeared as you went under them, and twisters and lightning as you passed.
+- Best laps start again on Undercity Loop, Rush Heights, Hollowfrost and Whiteout, where the trucks and boulders changed.
+
 ## 5.8.0
 
 - **Courses are made for things that hover.** Mud, ice and conveyor belts only make sense to something with wheels, so

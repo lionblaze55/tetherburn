@@ -84,7 +84,8 @@ internal fun Track.furnish(f: Placed, rng: Rng) {
     fun add(kind: Kind, s: Double, d: Double, r: Double, high: Double, set: Obstacle.() -> Unit = {}) { obstacles += Obstacle(kind, s, d, r, high).apply(set) }
     /** Things that drive along the whole of this stretch, over and over. */
     fun roam(kind: Kind, n: Int, speed: Double, r: Double, len: Double, high: Double, lane: (Int) -> Double) {
-        for (q in 0 until n) roamers += Obstacle(kind, s0 - h, lane(q), r, high).apply { from = s0 - h; range = 2 * h; along = speed; this.len = len; phase = (q + rng.range(-0.2, 0.2)) / n * 2 * h / abs(speed) }
+        val spare = Obstacle.CLIMB / 2 // it starts and ends a bit outside, high over the road
+        for (q in 0 until n) roamers += Obstacle(kind, s0 - h, lane(q), r, high).apply { from = s0 - h - spare; range = 2 * (h + spare); along = speed; this.len = len; phase = (q + rng.range(-0.2, 0.2)) / n * range / abs(speed) }
     }
     when (f.type) {
         Feature.ZIP -> for (q in 0 until 4) { val s = s0 - h + 15 + q * 84.0; val d = side * (if (q % 2 == 1) -1 else 1) * 7.0; pads += Pad(s, d, 4.6, true); if (q < 3) for (u in 1..3) cell(s + u * 21, d * (1 - u / 2.0)) }

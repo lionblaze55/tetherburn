@@ -64,8 +64,12 @@ class Obstacle(val kind: Kind, s: Double, d: Double, @JvmField val r: Double, @J
     @JvmField var lead = false
 
     fun sAt(t: Double) = if (along == 0.0) s else from + (((t + phase) * along) % range + range) % range
-    /** How big something driving along is, from 0 to 1. It grows and shrinks at the ends of its stretch. */
-    fun size(t: Double) = if (along == 0.0) 1.0 else { val x = sAt(t) - from; clamp(min(x, range - x) / 12, 0.0, 1.0) }
+    /** How many metres over the road something driving along is. It comes down out of the sky at one end of its stretch and climbs away at the other, so it never just appears or goes. */
+    fun rise(t: Double) = if (along == 0.0) 0.0 else { val x = sAt(t) - from; val k = max(0.0, 1 - min(x, range - x) / CLIMB); SKY * k * k }
+    /** How far its nose is up while it climbs or comes down. */
+    fun pitch(t: Double) = if (along == 0.0 || kind != Kind.TRUCK) 0.0 else kotlin.math.atan((rise(t + 0.05) - rise(t - 0.05)) / 0.1 / abs(along)).let { if (abs(rise(t + 0.05) - rise(t - 0.05)) > 20) 0.0 else it * 0.7 * (if (along < 0) -1 else 1) }
+    /** When something driving along next starts over, after [t]. */
+    fun nextRound(t: Double) = t + (if (along > 0) from + range - sAt(t) else sAt(t) - from) / abs(along)
     /** Where it is across the road at race time [t]. The same on every player's machine. */
     fun dAt(t: Double) = if (swing != 0.0) d + swing * sin(t * rate + phase) else d
     /** How hard a geyser is blowing at race time [t], how far down a press is, or how far out a worm is, from 0 to 1. */
@@ -78,7 +82,16 @@ class Obstacle(val kind: Kind, s: Double, d: Double, @JvmField val r: Double, @J
     /** Only sometimes in the way. */
     val timed get() = kind == Kind.GEYSER || kind == Kind.PRESS || kind == Kind.WORM || kind == Kind.BOLT
     /** Whether it would hit you at [t]. */
-    fun solid(t: Double) = if (timed) erupting(t) >= 0.4 else along == 0.0 || size(t) > 0.5
+    fun solid(t: Double) = if (timed) erupting(t) >= 0.4 else rise(t) < CLEAR
+    /** Flies to bits, or off into the air, when a Tetherburn goes through it. The rest stays where it is. */
+    val breaks get() = kind == Kind.ROCK || kind == Kind.MOVER || kind == Kind.BOULDER || kind == Kind.TRUCK
+
+    companion object {
+        /** Metres of road it takes to come down or climb away, how high that is, and how high clears a pod. */
+        const val CLIMB = 80.0
+        private const val SKY = 90.0
+        private const val CLEAR = 4.0
+    }
 }
 
 /** A rock fin splitting the road from [from] to [to]. [c] is its middle, [w] half its width, [side] the tight lane's side. */
