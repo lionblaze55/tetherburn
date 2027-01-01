@@ -35,7 +35,7 @@ enum class Event {
     /** Drove into an item box. */ BOX, /** Used an item [which one, as a [Power]'s number], on the other if it was for them. */ USE,
     /** Off a repulsor, and out of a mass driver. */ BOUNCE, LAUNCH, /** Flew into something [a [Field]'s number]. */ FIELD, /** Picked up by a twister. */ TOSS, /** On lava. */ SIZZLE,
     /** Ran over the other's mine [1, or 0 if it did nothing]. */ MINED, /** Off the other's harpoon [1 if it was shaken off]. */ UNHOOKED,
-    /** Caught by the other's seeker [1, or 0 if it was thrown off]. */ STRUCK, /** Stalled by the other's ion pulse [for how many seconds]. */ STALLED,
+    /** Caught by the other's seeker [1, or 0 if it was thrown off]. */ STRUCK, /** Caught by the other's ion pulse [for how many seconds, or 0 if it was thrown off]. */ STALLED,
 }
 
 fun interface RaceListener { fun on(e: Event, r: Racer?, other: Racer?, item: Item?, value: Double) }
@@ -243,13 +243,13 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     private val hounds = racers.filter { it.ai }.sortedByDescending { it.skill }.take(HOUNDS).toSet()
     /** How hard a rival drives, as a share of what its pod can do. It is up to how good they are, easing off well ahead of the player and pushing behind. */
     private fun pace(r: Racer): Double {
-        val p = player; val sharp = r.skill >= 0.93; val own = lerp(0.72, 1.01, clamp((r.skill - 0.7) / 0.3, 0.0, 1.0))
+        val p = player; val sharp = r.skill >= 0.93; val own = lerp(0.72, 1.01, clamp((r.skill - 0.7) / 0.3, 0.0, 1.0)) + (if (rules.pack) max(0.0, r.skill - 1) * 0.5 else 0.0)
         if (!rules.rubberBand || p == null || p.finished || p.out) return own
         val lead = r.s - p.s; val low = if (sharp) 0.9 else 0.84
         if (!rules.pack || lead > 0) return own * clamp(1 - lead / (if (sharp) 2400 else 1500), low, 1.07)
-        // a lead you still have near the end is yours to keep
-        val left = clamp((rules.laps * track.length - p.s) / (HOME * track.length * rules.laps), 0.25, 1.0)
-        return own * (1 + left * if (r in hounds) min(-lead / 330, 0.2) else min(-lead / 800, 0.12))
+        // the better they are the less help they need, and a lead you still have near the end is yours to keep
+        val left = clamp((rules.laps * track.length - p.s) / (HOME * track.length * rules.laps), 0.0, 1.0)
+        return own * (1 + left * min(-lead / 400, clamp(0.2 - (r.skill - 0.8) * 0.5, 0.1, 0.2) * (if (r in hounds) 1.0 else 0.6)))
     }
 
     /** Whether a rival in a Tetherburn cuts it now: at the last moment if they are good, or sooner next to someone they are after. */
@@ -397,7 +397,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.drafting = racers.any { it !== r && it.respawn <= 0 && !it.gone && !it.out && it.s - r.s > 5 && it.s - r.s < reach && abs(it.d - r.d) < 4.5 }
         if (r.drafting) { top *= 1.05 + 0.05 * back; gain(r, 0.05 * dt) }
         top *= 1 + 0.012 * back
-        if (powers != null) { if (r.hook != null) top *= 1.2; if (powers.hookedBy(r) != null) top *= 0.88; if (r.stall > 0) { r.stall -= dt; if (r.tetherburn <= 0) top *= 0.68 } }
+        if (powers != null) { if (r.hook != null) top *= 1.3; if (powers.hookedBy(r) != null) top *= 0.88; if (r.stall > 0) { r.stall -= dt; if (r.tetherburn <= 0) top *= 0.68 } }
         if (r.field.choke > 0) top *= 1 - r.field.choke * (if (r.tetherburn > 0) 0.0 else if (r.boosting || r.pad > 0) 0.4 else 1.0)
         if (r.finished) top = st.top * speed * 0.7
         if (rules.finesse) slingshot(r, reach, dt)
@@ -651,6 +651,16 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     /** Whether [x] is a rival that only got in the way of [y], and never meant to ram them. */
     private fun stray(x: Racer, y: Racer) = rules.finesse && x.ai && y.human && x.prey !== y
 
+    /**
+     * How much of a knock [a] takes and not [b], which is [fair] by their weight. A rival who drifts into somebody holding
+     * their line bounces off and leaves them on it, unless it meant to ram them.
+     */
+    private fun give(a: Racer, b: Racer, side: Double, fair: Double): Double {
+        if (!rules.finesse || a.human == b.human) return fair
+        val p = if (a.human) a else b; val q = if (a.human) b else a; val way = if (a.human) side else -side
+        return if (q.prey === p || -p.slideV * way > q.slideV * way + 1) fair else if (a.human) 0.08 else 0.92
+    }
+
     private fun touch(a: Racer, b: Racer) {
         if (a.respawn > 0 || a.gone || a.out || b.respawn > 0 || b.gone || b.out) return
         val ds = a.s - b.s; if (abs(ds) > 7 || abs(a.y - b.y) > 5) return
@@ -658,7 +668,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (abs(dd) < reach) {
             // push them apart, the lighter one further
             val ma = a.stats.mass * (if (a.tetherburn > 0) 4 else 1); val mb = b.stats.mass * (if (b.tetherburn > 0) 4 else 1)
-            val shareA = mb / (ma + mb); val shareB = ma / (ma + mb); val overlap = reach - abs(dd); a.d += overlap * shareA * side; b.d -= overlap * shareB * side
+            val shareA = give(a, b, side, mb / (ma + mb)); val shareB = 1 - shareA; val overlap = reach - abs(dd); a.d += overlap * shareA * side; b.d -= overlap * shareB * side
             val closing = (b.slideV - a.slideV) * side; val rel = abs(a.v - b.v)
             val fights = rules.fights && go && !a.mate(b)
             if ((a.tetherburn > 0) != (b.tetherburn > 0) && fights) {
@@ -667,8 +677,10 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
                 return
             }
             a.drive += side * 0.035 * shareA * 2; b.drive -= side * 0.035 * shareB * 2
-            // nobody can push through the one in front, but brushing past someone costs no speed
-            if (!rules.finesse || abs(dd) < reach * 0.6) { if (ds > 0) b.v = min(b.v, a.v + 3) else a.v = min(a.v, b.v + 3) }
+            // nobody can push through the one in front, but brushing past someone costs no speed, and a rival who cuts in gets shoved along
+            val front = if (ds > 0) a else b; val back = if (ds > 0) b else a
+            if (rules.finesse && back.human && !front.human && (if (front === a) shareA else shareB) > 0.9) front.v = max(front.v, back.v)
+            else if (!rules.finesse || abs(dd) < reach * 0.6) back.v = min(back.v, front.v + 3)
             if (closing > RAM_SPEED && fights) {
                 val x = if (-a.slideV * side >= b.slideV * side) a else b; val y = if (x === a) b else a
                 if (rules.finesse && x.ai && x.prey !== y) bounce(a, b, side, closing, shareA) else if (x.ramT <= 0 && !spared(x, y)) { x.ramT = 0.4; ram(x, y, closing, if (x === a) -side else side) }
@@ -720,7 +732,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         private const val MEND = 30.0
         /** How many rivals hound the player, and in what last part of a race they can no longer make up as much. */
         private const val HOUNDS = 3
-        private const val HOME = 0.3
+        private const val HOME = 0.4
         /** Metres behind the leader that counts as all the way back, and how much more Burn that is worth. */
         private const val BEHIND = 480.0
         private const val BURN_BACK = 0.6

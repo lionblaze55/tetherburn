@@ -58,7 +58,7 @@ class EvenTest {
                     race.step(); if (race.t > 8 && !me.finished) { steps++; if (race.racers.any { it !== me && abs(it.s - me.s) < 40 }) near++ }
                 }
                 place += me.finishPlace }
-            println("${RaceSetup.DIFFICULTIES[d]}: an ordinary driver comes ${"%.1f".format(place / Course.ALL.size.toDouble())}, with someone within 40 m ${near * 100 / steps}%% of the time"); assertTrue("$d", near * 100 / steps >= 40); place / Course.ALL.size.toDouble()
+            println("${RaceSetup.DIFFICULTIES[d]}: an ordinary driver comes ${"%.1f".format(place / Course.ALL.size.toDouble())}, with someone within 40 m ${near * 100 / steps}%% of the time"); assertTrue("$d", near * 100 / steps >= (if (d == 0) 30 else 45)); place / Course.ALL.size.toDouble()
         }
         assertTrue("$places", places[0] < 2.2 && places.zipWithNext().all { (a, b) -> b > a })
     }

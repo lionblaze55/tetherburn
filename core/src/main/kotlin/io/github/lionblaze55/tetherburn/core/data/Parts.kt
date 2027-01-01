@@ -36,7 +36,7 @@ enum class Slot(val key: String, val label: String, val blurb: String, val parts
             Part("longbore", "Longbore", 900, 260.0, "Very long barrel, gentle pull, good top end.", mapOf(Stat.SPEED to 34.0, Stat.THRUST to 16.0, Stat.COOL to 4.0, Stat.ARMOR to 4.0)),
             Part("stack", "Twin Stack", 1400, 300.0, "Two small jets in one mount. Launches hard.", mapOf(Stat.SPEED to 28.0, Stat.THRUST to 32.0, Stat.ARMOR to 6.0)),
             Part("ramscoop", "Ramscoop", 2600, 280.0, "Swallows air and runs cool.", mapOf(Stat.SPEED to 40.0, Stat.THRUST to 24.0, Stat.COOL to 10.0, Stat.ARMOR to 6.0)),
-            Part("blade", "Razor Blade", 4200, 210.0, "Flat, featherweight, and fragile.", mapOf(Stat.SPEED to 44.0, Stat.THRUST to 26.0, Stat.TURN to 6.0, Stat.ARMOR to -4.0)),
+            Part("blade", "Razor Blade", 4200, 210.0, "Built around a blade. Featherweight and fragile.", mapOf(Stat.SPEED to 44.0, Stat.THRUST to 26.0, Stat.TURN to 6.0, Stat.ARMOR to -4.0)),
             Part("hammer", "Hammerhead", 5800, 380.0, "A wide, armored brick that shrugs off walls.", mapOf(Stat.SPEED to 40.0, Stat.THRUST to 40.0, Stat.TURN to -4.0, Stat.ARMOR to 14.0, Stat.RAM to 8.0)),
             Part("vanguard", "Vanguard Turbine", 8800, 300.0, "A properly engineered racing turbine.", mapOf(Stat.SPEED to 52.0, Stat.THRUST to 36.0, Stat.COOL to 6.0, Stat.ARMOR to 6.0)),
             Part("sunspear", "Sunspear", 14000, 290.0, "The fastest thing you can legally bolt on. It runs hot.", mapOf(Stat.SPEED to 62.0, Stat.THRUST to 44.0, Stat.COOL to -6.0, Stat.ARMOR to 0.0)),

@@ -72,8 +72,8 @@ Swerve hard into someone and it's a ram: they take damage, lose speed and get th
 much depends on how fast you close in sideways, how heavy the two pods are, and your ram parts. If they
 blow up within a few seconds of your last hit, that's a takedown.
 
-Touch more gently than that and you bounce off each other. It costs no hull, but it does push you off your line, and
-the lighter pod goes further.
+Touch more gently than that and you bounce off each other, the lighter pod further. It costs no hull. If a rival drifts into
+you while you hold your line, only they bounce.
 
 Some rivals will try to ram you, a few seconds at a time and never two at once. The rest steer round you. After
 a hit, rivals can't hurt you again for five seconds, or about half that for the villains in the story.
@@ -105,12 +105,13 @@ You never get the same item twice in a row, and patch kits are rare while your h
 | Patch kit | Mends 35% of the hull and shields you for two seconds | The front |
 | Mine | Drops behind you. Whoever hits it loses half their speed and up to a third of a hull. | The front |
 | Seeker | Flies up the road after whoever is leading, hangs over them for a moment, and strikes | The back |
-| Ion pulse | Stalls everyone in front of you for one or two seconds, the leader longest. They sink, slow down and can't boost. | The very back |
+| Ion pulse | Charges for a moment, then stalls everyone in front of you for one or two seconds, the leader longest. They sink, slow down and can't boost. | The very back |
 
-**Getting out of trouble:** swerve or drift to snap a harpoon. Mines blink red and can be steered round. A
-seeker beeps faster as its sights close in: let go of a drift, land a trick or slingshot just then, and the kick throws it
-off. A full Burn bar gets you out of an ion pulse. A Tetherburn or a patch kit's shield shrugs off all of it. After being hit, nobody can use an item on you for a
-couple of seconds. With wrecking off, mines only slow you down.
+**Getting out of trouble:** a kick throws off anything. Let go of a drift, land a trick or pull out of a slipstream just as
+it reaches you, and a mine, harpoon, seeker or ion pulse does nothing. A seeker and an ion pulse both beep faster as they
+get closer, so you can time it. A Tetherburn and a patch kit's shield work too. You can also swerve to snap a harpoon, steer
+round a mine, and use a full Burn bar to get out of an ion pulse that caught you. After being hit, nobody can use an item on
+you for a couple of seconds. With wrecking off, items only slow you down.
 
 ## Launches and pads
 

@@ -19,6 +19,6 @@ The pictures land in `desktop/out/`.
 | `lineup` | All ten kinds of pilot |
 | `podium` | The top three |
 
-Any shot also takes `size=1600x800`. Course and species ids are in `core/.../data/`.
+Races and pods take parts too, like `engine=blade` or `frame=quad`. Any shot also takes `size=1600x800`. Course and species ids are in `core/.../data/`.
 
 It uses Mesa's software renderer (`libegl1` and `libgl1-mesa-dri` on Debian and Ubuntu).

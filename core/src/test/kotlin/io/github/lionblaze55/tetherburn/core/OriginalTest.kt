@@ -7,6 +7,7 @@ package io.github.lionblaze55.tetherburn.core
 import io.github.lionblaze55.tetherburn.core.data.Biome
 import io.github.lionblaze55.tetherburn.core.data.Build
 import io.github.lionblaze55.tetherburn.core.data.Pilot
+import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Rivals
 import io.github.lionblaze55.tetherburn.core.data.Stats
 import io.github.lionblaze55.tetherburn.core.gfx.Mesh
@@ -94,7 +95,10 @@ class OriginalTest {
         sameMesh("wing", models["wing"], wingMesh()); sameMesh("flap", models["flap"], flapMesh())
         models["builds"].list.forEachIndexed { i, w ->
             val o = w.obj!!; val b = buildFrom(o["build"]); val c = cockpitMesh(b)
-            sameMesh("pod $i left", o["left"], engineMesh(b, -1.0)); sameMesh("pod $i right", o["right"], engineMesh(b, 1.0)); sameMesh("pod $i body", o["body"], c.body); sameMesh("pod $i glass", o["glass"], c.glass)
+            if (b[Slot.ENGINE] != "blade") { // which has been redrawn since
+                sameMesh("pod $i left", o["left"], engineMesh(b, -1.0)); sameMesh("pod $i right", o["right"], engineMesh(b, 1.0))
+            }
+            sameMesh("pod $i body", o["body"], c.body); sameMesh("pod $i glass", o["glass"], c.glass)
             assertEquals(o["seat"]!!.nums[0], c.seat.y, 1e-9)
         }
     }

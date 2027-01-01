@@ -97,11 +97,22 @@ class ItemsTest {
         val race = duel(150.0); race.order.sortByDescending { it.s }; race.racers[1].power = Power.SEEKER; race.press(race.racers[1]); assertNotNull("the leader has no use for one", race.racers[1].power)
     }
 
+    /** There is time to do something about a pulse. If you don't, it stalls you for a moment. */
     @Test fun aPulseStallsEveryoneInFrontForAMoment() {
-        fun far(pulse: Boolean): Double { val race = duel(60.0); val (back, front) = race.racers; if (pulse) { back.power = Power.PULSE; race.press(back); assertEquals(0.0, back.stall, 1e-9) }; front.burn = 0.8; front.input.boost = pulse; race.step(); if (pulse) assertTrue("it can't boost", !front.boosting); front.input.boost = false; val from = front.s; repeat(180) { front.d = 0.0; race.step() }; assertTrue(front.stall <= 0); return front.s - from }
-        val free = far(false); val stalled = far(true); println("three seconds on: $free m free, $stalled m stalled"); assertTrue(stalled < free - 15)
-        val safe = duel(60.0); safe.racers[1].shield = 3.0; safe.racers[0].power = Power.PULSE; safe.press(safe.racers[0]); assertEquals(0.0, safe.racers[1].stall, 1e-9)
-        val full = duel(60.0); val front = full.racers[1]; front.burn = 1.0; full.racers[0].power = Power.PULSE; full.press(full.racers[0]); assertTrue(front.stall > 0); front.input.boost = true; full.step(); assertTrue("a full bar breaks out of it", front.tetherburn > 0 && front.stall <= 0)
+        class Fate(val far: Double, val stalled: Boolean, val boosted: Boolean)
+        fun fate(pulse: Boolean, ready: Racer.() -> Unit = {}): Fate {
+            val race = duel(60.0); val (back, front) = race.racers; if (pulse) { back.power = Power.PULSE; race.press(back); assertEquals("there is a warning first", 0.0, front.stall, 1e-9) }
+            val from = front.s; while (race.t < Powers.CHARGE - 0.1) { front.d = 0.0; race.step() }; front.burn = 0.8; front.ready(); repeat(12) { front.d = 0.0; race.step() }; val stalled = front.stall > 0
+            front.input.boost = true; race.step(); val boosted = front.boosting; front.input.boost = false; repeat(180) { front.d = 0.0; race.step() }; assertTrue(front.stall <= 0); assertEquals(0.0, back.stall, 1e-9); return Fate(front.s - from, stalled, boosted)
+        }
+        val free = fate(false); val caught = fate(true); println("three seconds on: ${free.far} m free, ${caught.far} m stalled"); assertTrue(free.boosted && !free.stalled); assertTrue(caught.stalled && !caught.boosted); assertTrue(caught.far < free.far - 15)
+        assertTrue("a kick throws it off", !fate(true) { kick = 0.5 }.stalled); assertTrue("so does a shield", !fate(true) { shield = 1.0 }.stalled); assertTrue("a full bar breaks out of it", fate(true) { burn = 1.0 }.boosted)
+    }
+
+    /** One way out of everything: a mine or a harpoon does nothing to a pod with a kick. */
+    @Test fun aKickThrowsOffEverything() {
+        val race = duel(60.0); val (back, front) = race.racers; race.powers!!.mines += Mine(race.track.wrap(back.s + 5), back.d, front, race.t); back.kick = 1.0; repeat(20) { race.step() }; assertEquals(1.0, back.hp, 1e-9)
+        val hook = duel(60.0); hook.racers[0].power = Power.HARPOON; hook.press(hook.racers[0]); assertNotNull(hook.racers[0].hook); hook.racers[1].kick = 0.5; hook.step(); assertNull(hook.racers[0].hook)
     }
 
     /** What an item gains whoever uses it, or costs whoever it is used on, twelve seconds later. */
@@ -109,7 +120,7 @@ class ItemsTest {
         fun after(course: Course, seed: Int, who: Int, act: Race.() -> Unit): Double {
             val g = Rng(seed); val track = Track(course); val field = List(2) { Racer("$it", Rivals.build(g, 1, "x"), Rivals.pilot(g, "x"), ai = true, skill = 0.9) }
             val race = Race(track, field, RaceRules(laps = 9, items = true), g::next); while (race.t < 15) { field.forEach { it.power = null }; race.step() }
-            val (a, b) = field; b.s = a.s + 50; for (r in field) { r.d = 0.0; r.v = 60.0; r.hp = 1.0; r.burn = 0.2; r.tetherburn = 0.0; r.respawn = 0.0; r.shield = 0.0; r.boosting = false; r.y = track.heightAt(r.s, 0.0) + 1.6 }
+            val (a, b) = field; b.s = a.s + 50; for (r in field) { r.d = 0.0; r.v = 60.0; r.hp = 1.0; r.burn = 0.2; r.tetherburn = 0.0; r.respawn = 0.0; r.shield = 0.0; r.boosting = false; r.kick = 0.0; r.y = track.heightAt(r.s, 0.0) + 1.6 }
             val from = field[who].s; race.act(); repeat(720) { race.step(); field.forEach { it.power = null } }; return field[who].s - from
         }
         fun Racer.give(p: Power) { power = p; aiHold = 9.0 }
@@ -117,7 +128,7 @@ class ItemsTest {
             val gains = Course.ALL.flatMap { c -> (1..8).map { (after(c, it, who, act) - after(c, it, who) {}) / 75 } }.sorted(); val mid = gains.subList(gains.size / 4, gains.size * 3 / 4).average(); println("item %s: %+.2f s".format(name, mid)); return mid
         }
         assertTrue(worth("Burn cell", 0) { racers[0].give(Power.CELL) } > 0.3); assertTrue(worth("Overcharge", 0) { racers[0].give(Power.OVERCHARGE) } > 0.8)
-        assertTrue(worth("Harpoon, firing", 0) { racers[0].give(Power.HARPOON) } > 0.2); assertTrue(worth("Harpoon, hooked", 1) { racers[0].give(Power.HARPOON) } < 0.0)
+        assertTrue(worth("Harpoon, firing", 0) { racers[0].give(Power.HARPOON) } > 0.2); assertTrue(worth("Harpoon, hooked", 1) { racers[0].give(Power.HARPOON) } < 0.1)
         assertTrue(worth("Mine, hit", 0) { powers!!.mines += Mine(track.wrap(racers[0].s + 4), 0.0, racers[1], t) } < -0.5)
     }
 

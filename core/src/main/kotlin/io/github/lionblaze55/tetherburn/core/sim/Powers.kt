@@ -3,8 +3,9 @@
  * them. Race calls in here a few times a step and skips it all when items are off.
  *
  * Fair play: no item takes more than a third of a hull or stops anyone dead, nobody can be picked on
- * again for a moment after being hit, and a Tetherburn or a shield shrugs everything off. Whoever is
- * behind gets what helps them catch up, and everything that comes at you has a way out.
+ * again for a moment after being hit, and a Tetherburn or a shield shrugs everything off. So does a
+ * kick, from a drift, a trick or a slingshot, which makes good driving the way out of anything. Whoever
+ * is behind gets what helps them catch up.
  */
 package io.github.lionblaze55.tetherburn.core.sim
 
@@ -34,15 +35,20 @@ class Powers(private val race: Race, private val random: () -> Double) {
     val mines = ArrayList<Mine>()
     /** There is never more than one. */
     var seeker: Seeker? = null
+    /** Who is charging an ion pulse, and when it goes off. */
+    private var charging: Racer? = null
+    private var pulseAt = 0.0
 
     /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
     fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && !(r.ai && it.shaken > 0) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }
     /** Who a seeker let go by [r] would be after: whoever leads, if that isn't their own side, and nobody is being chased yet. */
     fun leader(r: Racer): Racer? = race.order.firstOrNull { playing(it) }?.takeIf { seeker == null && it !== r && !it.mate(r) && it.s > r.s }
-    private fun inFront(r: Racer) = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && it.s > r.s }
+    private fun inFront(r: Racer) = race.racers.filter { it !== r && !it.mate(r) && playing(it) && it.s > r.s }
     /** Whether [r] has any use for what it holds right now. */
-    fun ready(r: Racer) = when (r.power) { null -> false; Power.HARPOON -> target(r) != null; Power.SEEKER -> leader(r) != null; Power.PULSE -> inFront(r).isNotEmpty(); Power.CELL, Power.OVERCHARGE -> r.tetherburn <= 0; else -> true }
-    private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && r.shield <= 0 && r.tetherburn <= 0
+    fun ready(r: Racer) = when (r.power) { null -> false; Power.HARPOON -> target(r) != null; Power.SEEKER -> leader(r) != null; Power.PULSE -> charging == null && inFront(r).isNotEmpty(); Power.CELL, Power.OVERCHARGE -> r.tetherburn <= 0; else -> true }
+    private fun fairGame(r: Racer) = playing(r) && r.itemT <= 0 && !shrugs(r)
+    /** Whether items bounce off [r] just now. */
+    private fun shrugs(r: Racer) = r.kick > 0 || r.tetherburn > 0 || r.shield > 0
     private fun playing(r: Racer) = r.respawn <= 0 && !r.finished && !r.out && !r.gone
 
     /** [r] drove into [box]. With an item already in hand it is only worth a little Burn. */
@@ -75,7 +81,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
             Power.MINE -> { if (track.gapAt(r.s - BEHIND) != null) return; mines += Mine(track.wrap(r.s - BEHIND), r.d, r, race.t); if (mines.size > MOST_MINES) mines.removeAt(0) }
             Power.HARPOON -> { on = target(r); r.hook = on; r.hookT = HOOK_TIME; r.strain = 0.0 }
             Power.SEEKER -> { on = leader(r)!!; seeker = Seeker(r.s + 4, r.d, on, r) }
-            Power.PULSE -> for (o in inFront(r)) { val x = lerp(2.4, 1.3, (o.place - 1) / 7.0); stall(o, x); o.itemT = SAFE; race.tell(Event.STALLED, o, x, r) }
+            Power.PULSE -> { charging = r; pulseAt = race.t + CHARGE }
             Power.CELL, Power.OVERCHARGE, Power.PATCH -> {}
         }
         r.power = null; feel(r, p); race.tell(Event.USE, r, p.ordinal.toDouble(), on)
@@ -90,16 +96,17 @@ class Powers(private val race: Race, private val random: () -> Double) {
 
     /** [r] ran over [m]. */
     private fun hit(r: Racer, m: Mine) {
-        val hurt = r.tetherburn <= 0 && r.shield <= 0; race.tell(Event.MINED, r, if (hurt) 1.0 else 0.0, m.owner); if (!hurt) return
+        val hurt = !shrugs(r); race.tell(Event.MINED, r, if (hurt) 1.0 else 0.0, m.owner); if (!hurt) return
         jolt(r); r.itemT = SAFE; if (race.rules.fights) race.hurt(r, min(0.33, 0.25 * r.stats.armorMul), m.owner.takeIf { it !== r })
     }
 
-    /** One step for the seeker, if there is one. It hangs over its prey for a moment before it strikes, and a kick just then throws it off. */
+    /** One step for a pulse that is charging and for the seeker. The seeker hangs over its prey for a moment before it strikes, and a kick just then throws it off. */
     fun fly(dt: Double) {
+        charging?.let { r -> if (race.t >= pulseAt) { charging = null; if (playing(r)) for (o in inFront(r)) { val x = if (fairGame(o)) lerp(2.2, 1.2, (o.place - 1) / 7.0) else 0.0; if (x > 0) { stall(o, x); o.itemT = SAFE }; race.tell(Event.STALLED, o, x, r) } } }
         val k = seeker ?: return; val o = k.prey; if (!playing(o)) { seeker = null; return }
         if (k.over <= 0 && o.s - k.s > 6) { k.s += max(SEEK * race.rules.speed, o.v + 45) * dt; k.d += (o.d - k.d) * min(1.0, dt * 1.5); return }
         k.over += dt; k.s = o.s; k.d += (o.d - k.d) * min(1.0, dt * 14); if (k.over < HANG || race.rules.remote) return
-        seeker = null; val hurt = o.kick <= 0 && o.tetherburn <= 0 && o.shield <= 0; race.tell(Event.STRUCK, o, if (hurt) 1.0 else 0.0, k.owner); if (!hurt) return
+        seeker = null; val hurt = !shrugs(o); race.tell(Event.STRUCK, o, if (hurt) 1.0 else 0.0, k.owner); if (!hurt) return
         struck(o); o.itemT = SAFE; if (race.rules.fights) race.hurt(o, min(0.3, 0.2 * o.stats.armorMul), k.owner)
     }
     /** What a seeker does to how a pod drives, and what an ion pulse does for [seconds]. */
@@ -112,7 +119,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
     /** Keeps the line between [r] and [o] tight until time is up, [o] shakes it off, or [r] has caught up. */
     private fun reel(r: Racer, o: Racer, dt: Double) {
         r.hookT -= dt; if (o.drift != 0.0 || abs(o.slideV) > SWERVE) r.strain += dt
-        val caught = o.s - r.s < NEAR; val snapped = r.strain > STRAIN || o.shield > 0 || o.tetherburn > 0 || o.s - r.s > REACH * 1.4
+        val caught = o.s - r.s < NEAR; val snapped = r.strain > STRAIN || shrugs(o) || o.s - r.s > REACH * 1.4
         if (r.hookT > 0 && !caught && !snapped && playing(o)) return
         r.hook = null; o.itemT = SAFE; if (caught) r.kick = max(r.kick, 0.8); race.tell(Event.UNHOOKED, o, if (snapped) 1.0 else 0.0, r)
     }
@@ -159,6 +166,8 @@ class Powers(private val race: Race, private val random: () -> Double) {
         /** Metres a second a seeker does, and how many seconds it hangs over its prey. */
         private const val SEEK = 190.0
         const val HANG = 1.4
+        /** Seconds of warning before an ion pulse. */
+        const val CHARGE = 1.4
         const val MINE_SIZE = 1.5
         private const val MOST_MINES = 16
         /** A hull with more than this left has little to patch. */

@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.9.1
+
+- **Less luck.** Driving well decides more of a race:
+  - A rival who drifts into you while you hold your line bounces off and leaves you on it. One who cuts in front of you
+    gets shoved along, and you don't slow down.
+  - Rivals who fall behind can't make up nearly as much, least of all the good ones.
+  - **A kick throws off any item.** From a drift, a trick, a slingshot or a snapped Tetherburn: get one as it reaches you and
+    mines, harpoons, seekers and ion pulses do nothing.
+  - An ion pulse takes a moment to charge. You hear it coming, and have time to get that kick.
+- Harpoons pull harder.
+- The Razor Blade engine has a new look. It was so flat that there was hardly anything to see from behind.
+
 ## 5.9.0
 
 - **Even pods.** In quick races, cups and rooms, parts now decide what your pod is good at and no longer how quick it is.

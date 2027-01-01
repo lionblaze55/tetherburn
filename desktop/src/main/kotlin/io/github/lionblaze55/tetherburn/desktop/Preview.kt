@@ -44,6 +44,8 @@ private class Shot(text: String) {
     operator fun get(k: String) = options[k]
     operator fun contains(k: String) = k in options
     fun number(k: String, usual: Double) = options[k]?.toDouble() ?: usual
+    /** [b] with the parts named in the shot, like engine=blade. */
+    fun parts(b: Build) = Slot.entries.fold(b) { x, k -> options[k.key]?.let { x.with(k, it) } ?: x }
     val name = text.replace(Regex("[^A-Za-z0-9.]+"), "-")
 }
 
@@ -58,7 +60,7 @@ fun main(args: Array<String>) {
         when (shot.kind) {
             "race" -> race(shot, r, screen)
             "tour" -> tour(shot, r, screen, file)
-            "pod" -> { val rng = Rng(shot.number("seed", 3.0).toInt()); val b = if ("seed" in shot) Rivals.build(rng, 2, "x") else Build(); show(Exhibit.Pod(b, pilot(Species.of(shot["species"]), "cap"), "stand" in shot), shot.number("yaw", 1.1)) }
+            "pod" -> { val rng = Rng(shot.number("seed", 3.0).toInt()); val b = shot.parts(if ("seed" in shot) Rivals.build(rng, 2, "x") else Build()); show(Exhibit.Pod(b, pilot(Species.of(shot["species"]), "cap"), "stand" in shot), shot.number("yaw", 1.1)) }
             "pilot" -> show(Exhibit.Person(pilot(Species.of(shot.what), shot["gear"] ?: "none"), Mood.valueOf((shot["mood"] ?: "idle").uppercase())), shot.number("yaw", 0.4))
             "podium" -> show(Exhibit.Podium(listOf("human", "vaskari", "mireling").map { pilot(Species.of(it), "cap") }), 0.0)
             "lineup" -> {
@@ -77,7 +79,7 @@ fun main(args: Array<String>) {
 private fun race(shot: Shot, r: Renderer, screen: Headless) {
     val track = Track(Course.of(shot.what)!!, "reverse" in shot); r.loadWorld(track, 1); val rng = Rng(4)
     val rivals = List(7) { i -> Racer("AI$i", Rivals.build(rng, 2, "AI$i"), Rivals.pilot(rng, "x"), ai = true, skill = 0.86 + i * 0.015, aggro = if (i % 3 > 0) 0.0 else 0.5) }
-    val me = Racer("P", Build().with(Slot.ENGINE, "ramscoop").with(Slot.COCKPIT, "dart"), Pilot(), ai = false, local = true)
+    val me = Racer("P", shot.parts(Build().with(Slot.ENGINE, "ramscoop").with(Slot.COCKPIT, "dart")), Pilot(), ai = false, local = true)
     val race = Race(track, rivals + me, RaceRules(items = "items" in shot), Rng(9)::next); val view = RaceView(r, race, ViewOptions(quality = if ("low" in shot) 0 else 1, farCamera = "far" in shot)); race.listener = io.github.lionblaze55.tetherburn.core.sim.RaceListener(view::on)
     val stop = shot["feature"]?.let { f -> (if (f == "box") track.boxes[0].s else track.features.first { it.type == Feature.valueOf(f.uppercase()) }.s) + shot.number("at", -60.0) }
     while (race.t < 200 && if (stop != null) me.s !in stop..stop + 400 else race.t < shot.number("at", 10.0)) {

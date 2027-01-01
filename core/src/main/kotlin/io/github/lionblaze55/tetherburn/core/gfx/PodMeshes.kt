@@ -33,7 +33,7 @@ const val LONG = 1.2
 class EngineShape(
     vararg val outline: Pair<Double, Double>, val p: Double = 2.0, val xk: Double = 1.0, val yk: Double = 1.0, val bands: List<Double> = emptyList(),
     /** Two bodies side by side, this far from the middle. */
-    val twin: Double = 0.0, val hollow: Boolean = false, val spines: Boolean = false, val rusty: Boolean = false,
+    val twin: Double = 0.0, val hollow: Boolean = false, val spines: Boolean = false, /** An upright blade along the top and a shorter one below. */ val keel: Boolean = false, val rusty: Boolean = false,
 ) {
     val tail get() = outline.last()
 
@@ -43,7 +43,7 @@ class EngineShape(
             "longbore" to EngineShape(3.0 to 0.14, 2.7 to 0.34, 1.2 to 0.42, -1.2 to 0.42, -1.9 to 0.36, -2.4 to 0.42, bands = listOf(1.6, 0.5, -0.8)),
             "stack" to EngineShape(1.7 to 0.16, 1.45 to 0.34, 0.5 to 0.38, -1.2 to 0.38, -1.7 to 0.3, twin = 0.42, bands = listOf(0.2)),
             "ramscoop" to EngineShape(1.9 to 0.62, 1.5 to 0.5, 0.6 to 0.5, -1.0 to 0.56, -1.6 to 0.42, -2.0 to 0.42, hollow = true, bands = listOf(-0.3)),
-            "blade" to EngineShape(2.8 to 0.08, 1.8 to 0.3, 0.0 to 0.36, -1.8 to 0.3, -2.2 to 0.22, yk = 0.42, xk = 1.7),
+            "blade" to EngineShape(3.1 to 0.05, 2.3 to 0.25, 1.1 to 0.44, -0.5 to 0.5, -1.5 to 0.42, -2.1 to 0.4, xk = 1.08, bands = listOf(0.6), keel = true),
             "hammer" to EngineShape(1.7 to 0.5, 1.5 to 0.92, 0.6 to 0.98, -1.1 to 0.9, -1.8 to 0.62, p = 3.6, yk = 0.72, xk = 1.05, bands = listOf(0.3, -0.5)),
             "vanguard" to EngineShape(2.5 to 0.12, 2.2 to 0.46, 1.2 to 0.6, -0.5 to 0.6, -1.3 to 0.5, -2.2 to 0.34, -2.5 to 0.38, bands = listOf(1.0, 0.1, -0.9)),
             "sunspear" to EngineShape(3.5 to 0.04, 2.6 to 0.3, 1.0 to 0.5, -0.6 to 0.56, -1.7 to 0.44, -2.5 to 0.3, -2.8 to 0.34, bands = listOf(0.4, -1.1), spines = true),
@@ -64,6 +64,10 @@ fun engineMesh(b: Build, out: Double): FloatArray {
     if (e.hollow) { m.loft(listOf(Hoop(1.4, 0.46), Hoop(1.86, 0.58)), GLOW, 16); m.loft(listOf(Hoop(1.3, 0.3), Hoop(1.9, 0.03)), STEEL, 10) }
     if (e.spines) for (a in listOf(0.8, -0.8)) {
         m.plate(-1.0, 0.0, 1.8, 0.0, -0.4, 0.5, thick = 0.06, axis = V3(cos(a), -sin(a), 0.0), mat = TRIM) { u, v -> V3(sin(a) * (0.5 + v), cos(a) * (0.5 + v), u) }
+    }
+    if (e.keel) for ((up, k) in listOf(1.0 to 1.0, -1.0 to 0.5)) { // painted, with a steel edge in front
+        fun on(u: Double, v: Double) = V3(0.0, up * (ry * 0.8 + v * k), u)
+        m.plate(1.9, 0.0, -0.7, 0.66, -2.3, 0.82, -1.7, 0.0, thick = 0.11, axis = V3.X, mat = SECOND, place = ::on); m.plate(2.25, -0.03, 1.8, -0.05, -0.74, 0.59, -2.2, 0.74, -2.4, 0.94, -0.72, 0.77, thick = 0.07, axis = V3.X, mat = STEEL, place = ::on)
     }
     intake(m, b, e.outline[1].first - 0.1, r)
     m.box(0.0, ry * 0.98 + 0.08, -0.2, 0.14, 0.16, 1.1, STEEL); m.box(0.0, ry * 0.98 + 0.17, -0.75, 0.22, 0.06, 0.22, DARK)
