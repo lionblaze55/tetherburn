@@ -31,6 +31,7 @@ import kotlin.math.min
 class Cues(
     private val setup: RaceSetup, private val race: Race, private val view: RaceView, private val renderer: Renderer, sound: Sound, private val platform: Platform, private val vibrate: Boolean, seen: Set<String>, private val onSeen: (String) -> Unit,
 ) : RaceListener {
+    private val practice = setup.lesson?.practice == true
     private val synth = sound.synth; private val me = race.player!!; private val seen = seen.toMutableSet(); private val knockout = race.rules.kind == RaceKind.KNOCKOUT
     var message: Message? = null; private set
     var pops = emptyList<Pop>(); private set
@@ -40,6 +41,9 @@ class Cues(
 
     private fun buzz(ms: Int) { if (vibrate) platform.buzz(ms) }
     private fun say(text: String, seconds: Double, big: Boolean = false) { message = Message(++id, text, big); messageT = seconds }
+
+    /** Says something has been finished. */
+    fun cheer(text: String) { synth.play(Effect.FINISH); say(text, 3.0, true) }
 
     /** Puts [text] in the sky over your pod, off the road ahead, [dx] hundredths of the screen to the right, in place of any other there. */
     private fun pop(text: String, colour: Int = CREAM, dx: Double = 0.0, loud: Boolean = false) {
@@ -116,7 +120,7 @@ class Cues(
             Event.SPLASH -> { synth.play(Effect.SPLASH, 0.0, pan); buzz(20) }
             Event.SIZZLE -> { synth.play(Effect.SIZZLE, 0.0, pan); jolt(0.35, 0.5, 30); pop("Hot!", ORANGE) }
             Event.PERFECT -> { synth.play(Effect.KICK, 3.0); say("Perfect launch", 1.1); buzz(30) }
-            Event.LAP -> if (r.lap < race.rules.laps || knockout) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
+            Event.LAP -> if (!practice && (r.lap < race.rules.laps || knockout)) { synth.play(Effect.LAP); val last = r.lap == race.rules.laps - 1 && !knockout; if (last) synth.lift(); say((if (last) "Final lap  " else "Lap ${r.lap + 1}  ") + raceTime(r.lapTimes.lastOrNull() ?: 0.0), 1.8) }
             Event.FINISH -> { synth.play(Effect.FINISH); say(if (setup.mode == Mode.TRIAL) raceTime(r.finishTime) else if (r.finishPlace == 1) "You win!" else "${ordinal(r.finishPlace)} place", 3.0, true) }
             else -> {}
         }
@@ -132,7 +136,8 @@ class Cues(
 
     private fun hints() {
         val p = me; val t = race.t; val drift = if (platform.touch) "Drift" else "Drift (Shift)"; val boost = if (platform.touch) "Boost" else "Boost (Space)"
-        if (t in -1.3..-1.2) { say("Hit Boost right on Go", 1.1); return }
+        if (practice) return
+        if (t in -1.3..-1.2 && setup.lesson == null) { say("Hit Boost right on Go", 1.1); return }
         if (t < 3 || p.finished || p.respawn > 0) return
         if (p.drift == 0.0 && p.drifts == 0 && abs(race.track.bendAt(p.s + p.v * 0.7)) > 1.0 / 85) hint("drift3", "Bend ahead: steer in and hold $drift, then let go for a kick", 2.8)
         if (p.drifts in 3..20) hint("timed1", "Let go right as the sparks change colour for more", 3.2)

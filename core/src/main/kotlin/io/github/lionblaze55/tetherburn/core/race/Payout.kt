@@ -48,7 +48,7 @@ object Payout {
 
     /** Settles a race with [p]. [path] is what a time trial recorded. */
     fun settle(p: Profile, o: Outcome, path: IntArray) {
-        val me = o.me; val key = o.setup.record; if (!o.race.rules.items && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
+        val me = o.me; val key = o.setup.record; if (!o.race.rules.items && o.setup.lesson?.practice != true && me.bestLap.isFinite() && me.bestLap < (p.bestLaps[key] ?: Double.MAX_VALUE)) { p.bestLaps[key] = me.bestLap; o.bestLap = true }
         when (o.setup.mode) {
             Mode.TRIAL -> if (me.finished) { val k = o.setup.trialRecord; val old = p.ghosts[k]; o.oldBest = old?.time; if (old == null || me.finishTime < old.time) { p.ghosts[k] = Ghost(me.finishTime, path); o.bestRun = true } }
             Mode.QUICK, Mode.CUP -> {
@@ -57,6 +57,7 @@ object Payout {
             }
             Mode.STORY -> story(p, o)
             Mode.CAREER -> career(p, o)
+            Mode.SCHOOL -> { val l = o.setup.lesson!!; if (p.seen.add(l.key)) { o.lines += BillLine("Passed ${l.title}", l.reward); p.credits += l.reward } }
             Mode.ROOM -> p.credits += room(me.place, me.takedowns, me.team != null && me.team == winningTeam(o.race.order.map { it.team }))
         }
     }

@@ -15,6 +15,9 @@ import kotlin.math.min
 import kotlin.math.pow
 
 class Hands {
+    /** What the player last used, so lessons can name the right buttons. Null until something has been. */
+    enum class Using { TOUCH, KEYS, PAD }
+    @Volatile var using: Using? = null
     /** One device's buttons and steering, from -1 (left) to 1 (right). */
     class Device { @Volatile var steer = 0.0; @Volatile var boost = false; @Volatile var drift = false; fun letGo() { steer = 0.0; boost = false; drift = false } }
 

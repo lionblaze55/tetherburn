@@ -45,6 +45,8 @@ on that release or newer.
   the same races with items off and on to see that the best driver wins about as often. After changing an
   item, run it with `-Ptetherburn.races=960` and read the numbers it prints.
 - **SpeedTest** races every course at each speed and checks that everyone gets round.
+- **SchoolTest** puts a good pupil and a clumsy one through every lesson in flight school, and checks that each step can
+  be shown and that doing nothing is safe. Run it after changing a lesson or how the game drives.
 - **SoundTest** compares every effect with the original's, and drives the mixer hard to check it never clips.
 - **TeamTest** checks how team races are scored, that teammates can't hurt each other, and that each bot keeps
   its own skill.

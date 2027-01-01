@@ -33,7 +33,7 @@ fun main() {
     val sound = JavaSound(); val hands = Hands(); val engine = Engine(platform, sound, hands); val app = AppModel(platform, SaveStore(saveFolder()), engine, sound, hands)
     engine.start(LwjglGl()); app.begin(); sound.start()
     val ui = UiLayer(platform) { TetherburnUi(app) }; val racing = { app.phase == Phase.RACING && !app.paused }; val back = { if (!app.back()) app.quitting = true }
-    connectInput(win, app, racing, ui, back); val pad = Gamepad(hands.pad, racing, { key, down -> ui.key(key, down, 0) }, ui::scrollPanel, { if (app.phase == Phase.RACING) app.back() }, back, hands::useItem) { app.say(it, 3500) }; pad.watch()
+    connectInput(win, app, racing, ui, back); val pad = Gamepad(hands.pad, racing, { key, down -> ui.key(key, down, 0) }, ui::scrollPanel, { if (app.phase == Phase.RACING) app.back() }, back, hands::useItem, { hands.using = Hands.Using.PAD }) { app.say(it, 3500) }; pad.watch()
 
     val w = IntArray(1); val h = IntArray(1); var frames = 0
     while (!glfwWindowShouldClose(win)) {
@@ -88,7 +88,7 @@ private fun connectInput(win: Long, app: AppModel, racing: () -> Boolean, ui: Ui
             key == GLFW_KEY_F11 -> if (action == GLFW_PRESS) toggleFullscreen(win)
             key == GLFW_KEY_ESCAPE -> if (action == GLFW_PRESS) back()
             // a key let go always reaches the race, so none can stick when a menu opens
-            racing() || !down && key in held -> { if (down) held += key else held -= key; if (key == GLFW_KEY_E && action == GLFW_PRESS) app.hands.useItem(); drive() }
+            racing() || !down && key in held -> { app.hands.using = Hands.Using.KEYS; if (key == GLFW_KEY_H && action == GLFW_PRESS) app.showMe(); if (down) held += key else held -= key; if (key == GLFW_KEY_E && action == GLFW_PRESS) app.hands.useItem(); drive() }
             else -> ui.key(key, down, mods)
         }
     }

@@ -67,7 +67,7 @@ fun TitleScreen(app: AppModel) = BoxWithConstraints(Modifier.fillMaxSize().windo
         Go("Career", inner, Look.cream, Screen.Career, "${c.cleared.size} of ${LEAGUES.sumOf { it.races.size }} races cleared" + if (c.debt > 0) ". In debt" else "")
         Row(inner, Arrangement.spacedBy(9.dp)) { Go("Quick race", Modifier.weight(1f), Look.cream, Screen.Quick); Go("Multiplayer", Modifier.weight(1f), Look.cream, Screen.Rooms) }
         Row(inner, Arrangement.spacedBy(9.dp)) { Go("Workshop", Modifier.weight(1f), Look.teal, Screen.Workshop); Go("Pilot", Modifier.weight(1f), Look.teal, Screen.Create(edit = true)) }
-        Go("Settings", inner, Look.panel2, Screen.Settings, s = 17f)
+        Row(inner, Arrangement.spacedBy(9.dp)) { Go("Flight school", Modifier.weight(1f), Look.panel2, Screen.School, s = 17f); Go("Settings", Modifier.weight(1f), Look.panel2, Screen.Settings, s = 17f) }
     }
 }
 
@@ -112,7 +112,7 @@ fun BoxScope.CreateScreen(app: AppModel, s: Screen.Create) {
         val p = d.copy(name = d.name.trim())
         if (p.name == "") app.say("Give your pilot a name")
         else if (s.edit) { app.profile.pilot = p; app.changed(); app.play(Effect.OK); app.sendLook(); app.drop() }
-        else { app.data.profiles += Profile(p); app.data.current = app.data.profiles.size - 1; app.changed(); app.play(Effect.BUY); app.home(); if (s.first) app.say("Story mode is a good place to start") }
+        else { app.data.profiles += Profile(p); app.data.current = app.data.profiles.size - 1; app.changed(); app.play(Effect.BUY); if (s.first) app.home(Screen.Welcome) else app.home() }
     }
     @Composable fun colours(name: String, now: Int, choices: List<Int>, use: (Int) -> Pilot) { Say(name, Modifier.padding(bottom = 4.dp), bold = true); Swatches(choices.distinct().let { if (choices === Liveries.SWATCHES) it else it.take(10) }, now) { set(use(it)) } }
     Sheet(if (s.edit) "Your pilot" else if (s.first) "Create your pilot" else "New character", if (s.first) null else ({ app.back(); Unit }), footer = { HotBtn(if (s.edit) "Save pilot" else "Create pilot", Modifier.weight(1f), sound = null) { done() }; if (s.first) Btn("Load a backup") { app.loadBackup() } }) {

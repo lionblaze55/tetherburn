@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.7.0
+
+- **Flight school.** Seven short lessons that teach you to steer, drift, use Burn, do tricks, fight rivals and use items, and
+  then put you in your first real race. You learn by doing it: the clock stops when it's your turn to try something, the
+  control to use lights up, and the coach tells you what went wrong. Stuck? **Show me** flies it for you, with the controls
+  moving as it goes.
+- It's offered when you make your first pilot, and it's on the title screen for everyone else. Each lesson pays the first
+  time you pass it.
+- It works with every way of steering, and names the right buttons for touch, keyboard or controller.
+
 ## 5.6.2
 
 - **The podium no longer flickers.** The tops of the three steps had two surfaces in exactly the same place, so the

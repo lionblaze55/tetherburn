@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         val k = e.keyCode; val down = e.action == KeyEvent.ACTION_DOWN; if (k == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e)
         if (k == KeyEvent.KEYCODE_BUTTON_START || k == KeyEvent.KEYCODE_ESCAPE) { if (down && e.repeatCount == 0) app.back(); return true }
         if (!racing && k !in held) { Nav.byKeys = true; if (k == KeyEvent.KEYCODE_BUTTON_B) { if (down && e.repeatCount == 0) app.back(); return true }; return super.dispatchKeyEvent(e) }
+        hands.using = if (e.isFromSource(InputDevice.SOURCE_GAMEPAD)) Hands.Using.PAD else Hands.Using.KEYS
         if (k in ITEM) { if (down && e.repeatCount == 0) hands.useItem(); return true }
         if (k !in LEFT + RIGHT + BOOST + DRIFT) return super.dispatchKeyEvent(e)
         if (down) held += k else held -= k
@@ -79,12 +80,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /** A touch puts the highlight away again. */
-    override fun dispatchTouchEvent(e: MotionEvent): Boolean { Nav.byKeys = false; return super.dispatchTouchEvent(e) }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { Nav.byKeys = false; hands.using = Hands.Using.TOUCH; return super.dispatchTouchEvent(e) }
 
     /** A controller's stick, and its triggers, which come as one of two axes depending on the controller. In the menus Android turns the stick into D-pad presses. */
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
         if (!racing || !e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e)
-        fun axis(a: Int) = e.getAxisValue(a)
+        hands.using = Hands.Using.PAD; fun axis(a: Int) = e.getAxisValue(a)
         val hat = axis(MotionEvent.AXIS_HAT_X).toDouble()
         hands.pad.steer = if (hat != 0.0) hat else Hands.stick(axis(MotionEvent.AXIS_X).toDouble()); hands.pad.boost = max(axis(MotionEvent.AXIS_RTRIGGER), axis(MotionEvent.AXIS_GAS)) > 0.3f; hands.pad.drift = max(axis(MotionEvent.AXIS_LTRIGGER), axis(MotionEvent.AXIS_BRAKE)) > 0.3f; return true
     }

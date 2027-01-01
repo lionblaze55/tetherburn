@@ -5,8 +5,10 @@ package io.github.lionblaze55.tetherburn.game
 
 import io.github.lionblaze55.tetherburn.core.data.DIAL_SPEED
 import io.github.lionblaze55.tetherburn.core.data.Paint
+import io.github.lionblaze55.tetherburn.core.race.Control
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
+import io.github.lionblaze55.tetherburn.core.race.School
 import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
@@ -43,17 +45,31 @@ data class HudFrame(
     val items: Boolean = false, val item: Power? = null, val itemReady: Boolean = false,
     /** Team races: what each side has as things stand, your own first. */
     val teams: List<Pair<Team, Int>> = emptyList(),
+    /** Flight school: what the coach says, and which controls are on screen. */
+    val coach: Coach? = null, val controls: Set<Control> = Control.entries.toSet(),
 )
 
-fun hudOf(setup: RaceSetup, race: Race, map: TrackMap): HudFrame {
-    val p = race.player!!; val knockout = race.rules.kind == RaceKind.KNOCKOUT; val left = if (knockout) race.racers.count { !it.out } else race.racers.size; val wrecks = if (p.takedowns > 0) "Takedowns ${p.takedowns}" else ""
+/** Where a lesson is. [text] still has names like {boost} in it (ui/SchoolScreens.kt), and [hands] are what is being held, by you or to show you. */
+class Coach(
+    val title: String, val at: Int, val of: Int, val text: String, val tip: String, val good: Boolean, val progress: Float, val need: Int, val controls: Set<Control>,
+    val stopped: Boolean, val passed: Boolean, val showing: Boolean, val stuck: Boolean, val steer: Float, val drift: Boolean, val boost: Boolean, val item: Boolean,
+)
+
+private fun coachOf(s: School): Coach {
+    val p = s.step; val i = s.me.input; val text = (if (s.stopped) p.ask else p.text).replace("{side}", if (s.bend() < 0) "left" else "right").replace("{rival}", s.rival?.name.orEmpty())
+    return Coach(s.lesson.title, s.index + 1, s.lesson.steps.size, text, s.tip.replace("{rival}", s.rival?.name.orEmpty()), s.tipGood, s.progress.toFloat(), p.need.toInt(), p.controls, s.stopped, s.passed, s.showing, s.stuck, i.steer.toFloat(), i.drift, i.boost, i.item)
+}
+
+fun hudOf(setup: RaceSetup, race: Race, map: TrackMap, school: School? = null): HudFrame {
+    val p = race.player!!; val knockout = race.rules.kind == RaceKind.KNOCKOUT; val left = if (knockout) race.racers.count { !it.out } else race.racers.size; val wrecks = if (p.takedowns > 0) "Takedowns ${p.takedowns}" else ""; val practice = setup.lesson?.practice == true
     val clock = if (knockout && race.go && !race.over && left > 1) max(0, ceil(race.knockoutAt - race.t).toInt()) else null
     return HudFrame(
-        place = p.place.takeIf { setup.mode != Mode.TRIAL }, racers = left, lap = if (knockout) wrecks else "Lap ${min(race.rules.laps, max(0, p.lap) + 1)} of ${race.rules.laps}   $wrecks".trim(), time = raceTime(max(0.0, race.t)),
+        place = p.place.takeIf { setup.mode != Mode.TRIAL && !practice }, racers = left, lap = if (practice) "" else if (knockout) wrecks else "Lap ${min(race.rules.laps, max(0, p.lap) + 1)} of ${race.rules.laps}   $wrecks".trim(), time = if (practice) "" else raceTime(max(0.0, race.t)),
         hull = p.hp.toFloat().coerceAtLeast(0f), speed = roundInt(p.v * DIAL_SPEED), burn = p.burn.toFloat().coerceIn(0f, 1f), full = p.burn >= Race.FULL && p.tetherburn <= 0, tetherburn = p.tetherburn > 0, tier = if (p.drift != 0.0) p.tier else 0, trick = p.air > 0.05 && race.go && race.airLeft(p) > Race.TRICK * 0.8,
-        clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map,
-        dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.team?.colour ?: it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14,
+        clock = clock?.let { "Last place out in $it" }, clockHot = clock != null && p.place == left && clock <= 6, goal = setup.goal, map = map.takeIf { !practice },
+        dots = race.racers.filter { it !== p && !it.gone && !it.out }.map { Dot(map.at(it.s), it.team?.colour ?: it.build[Paint.MAIN], it.human) }, me = map.at(p.s), keys = race.t < 14 && school == null,
         items = race.powers != null && !p.finished, item = p.power, itemReady = when (p.power) { null -> false; Power.HARPOON -> race.powers?.target(p) != null; Power.CELL, Power.OVERCHARGE -> p.tetherburn <= 0; else -> true },
         teams = if (p.team == null) emptyList() else teamPoints(race.order.map { it.team }).toList().sortedByDescending { it.first == p.team },
+        coach = school?.takeIf { !it.done && (practice || it.index == 0) }?.let(::coachOf), controls = setup.lesson?.controls ?: Control.entries.toSet(),
     )
 }

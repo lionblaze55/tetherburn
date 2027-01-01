@@ -24,6 +24,7 @@ drift builds up. In the air it says Trick, and a tap does one. In races with ite
 | Space, W or up | Boost |
 | Shift, S or down | Drift, brake when you aren't steering, and do tricks in the air |
 | E | Use your item, in races with items |
+| H | Show how it's done, in flight school |
 | Esc | Pause, or go back in the menus |
 | Arrows and Enter | Move around the menus and press things |
 | F11 | Full screen (Linux) |

@@ -23,9 +23,10 @@ import kotlin.math.max
  * @param menuKey presses or lets go of a key (GLFW's number for it) in the menus.
  * @param scroll scrolls the menu on screen by that many notches of a mouse wheel (down is positive).
  * @param onStart the Start button was pressed. @param onBack B was pressed in a menu. @param onItem Y or the left bumper was pressed in a race.
+ * @param onUse a button is down, or the stick pushed over.
  */
 class Gamepad(
-    private val pad: Hands.Device, private val racing: () -> Boolean, private val menuKey: (key: Int, down: Boolean) -> Unit, private val scroll: (Float) -> Unit, private val onStart: () -> Unit, private val onBack: () -> Unit, private val onItem: () -> Unit, private val say: (String) -> Unit,
+    private val pad: Hands.Device, private val racing: () -> Boolean, private val menuKey: (key: Int, down: Boolean) -> Unit, private val scroll: (Float) -> Unit, private val onStart: () -> Unit, private val onBack: () -> Unit, private val onItem: () -> Unit, private val onUse: () -> Unit, private val say: (String) -> Unit,
 ) {
     private val state = GLFWGamepadState.create(); private val on = BooleanArray(GLFW_GAMEPAD_BUTTON_LAST + 1); private val was = BooleanArray(on.size); private val axes = FloatArray(GLFW_GAMEPAD_AXIS_LAST + 1)
     private var hadOne = false; private var last = 0.0
@@ -55,7 +56,7 @@ class Gamepad(
             for (b in on.indices) if (state.buttons(b).toInt() == GLFW_PRESS) on[b] = true
             for (a in axes.indices) { val v = state.axes(a); val trigger = a == GLFW_GAMEPAD_AXIS_LEFT_TRIGGER || a == GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER; if (if (trigger) v > axes[a] else abs(v) > abs(axes[a])) axes[a] = v }
         }
-        if (found || hadOne) feed(on, axes, clock()); hadOne = found   // once more after the last one is unplugged, so nothing it was holding sticks
+        if (on.any { it } || abs(axes[GLFW_GAMEPAD_AXIS_LEFT_X]) > 0.5f) onUse(); if (found || hadOne) feed(on, axes, clock()); hadOne = found   // once more after the last one is unplugged, so nothing it was holding sticks
     }
 
     /** What a controller's [buttons] and [axes] mean at time [now], in seconds (both numbered as GLFW numbers a gamepad's). */

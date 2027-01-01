@@ -4,12 +4,14 @@
  *
  *   wait <frames> | tap <x> <y> | scroll <x> <y> <notches> | key <GLFW number> | type <text> | back
  *   drive (the game drives your pod) | until racing | until menu | until ready (a room can start)
+ *   hold <steer, -1 to 1> <drift, 0 or 1> <boost, 0 or 1> (like holding keys) | lesson <number> (in flight school) | show (has it shown)
  *   room (prints the room's code) | shot <file.png> | quit
  *
  * Places are shares of the window, 0 to 1. See docs/Building-and-testing.md.
  */
 package io.github.lionblaze55.tetherburn.pc
 
+import io.github.lionblaze55.tetherburn.core.race.LESSONS
 import io.github.lionblaze55.tetherburn.ui.AppModel
 import io.github.lionblaze55.tetherburn.ui.Phase
 import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
@@ -34,6 +36,8 @@ class Script private constructor(steps: String) {
             "key" -> { ui.key(a[1].toInt(), true, 0); ui.key(a[1].toInt(), false, 0) }
             "type" -> s.drop(5).forEach { ui.typed(it.code) }
             "back" -> app.back()
+            "lesson" -> app.lesson(LESSONS[a[1].toInt() - 1]); "show" -> app.showMe()
+            "hold" -> app.hands.keys.let { it.steer = a[1].toDouble(); it.drift = a[2] == "1"; it.boost = a[3] == "1" }
             "drive" -> app.engine.driveItself = true
             "until" -> if (!when (a[1]) { "racing" -> app.phase == Phase.RACING; "menu" -> app.phase == Phase.MENU; else -> app.room.let { it != null && it.canStart && it.people.size > 1 } }) steps.addFirst(s)
             "room" -> { val code = app.room?.address; if (code == null) steps.addFirst(s) else println("room $code") }

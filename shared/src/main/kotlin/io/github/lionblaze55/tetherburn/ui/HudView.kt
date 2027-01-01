@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lionblaze55.tetherburn.core.input.Hands
+import io.github.lionblaze55.tetherburn.core.race.Control
 import io.github.lionblaze55.tetherburn.core.save.Steering
 import io.github.lionblaze55.tetherburn.core.sim.Power
 import io.github.lionblaze55.tetherburn.core.util.ordinalEnding
@@ -64,6 +65,7 @@ import io.github.lionblaze55.tetherburn.game.Pop
 import io.github.lionblaze55.tetherburn.platform.clock
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun BoxScope.RaceScreen(app: AppModel) {
@@ -72,12 +74,12 @@ fun BoxScope.RaceScreen(app: AppModel) {
     val h = hud; val flash = h.full && (clock() * 6).toInt() % 2 == 0; val touch = app.platform.touch
     BoxWithConstraints(Modifier.fillMaxSize()) { for (p in h.pops) key(p.id) { PopView(p, maxWidth, maxHeight) } }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (touch) TouchControls(app, h, flash)
+        h.coach?.let { CoachView(app, it) }; if (touch) TouchControls(app, h, flash)
         TopLeft(h); MapView(h, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 70.dp).size(if (touch) 104.dp else 126.dp)); Btn("II", Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp), Look.cream, size = 18, drop = 0.dp, sound = null) { app.pause(true) }
         if (h.clock != null) Say(h.clock, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), if (h.clockHot) 26 else 21, heavy = true, colour = if (h.clockHot) Look.coral else Look.cream, outline = 5.dp, lines = 1)
         else if (h.goal != "") Say(h.goal, Modifier.align(Alignment.TopCenter).padding(top = 10.dp).fillMaxWidth(0.36f).wrapped().inked(Look.cream).padding(horizontal = 14.dp, vertical = 6.dp), 16, bold = true, colour = Look.ink, line = 1.15, align = TextAlign.Center)
         Speed(h, flash); if (!touch && h.keys) KeyHelp(h.items); if (!touch && h.items) ItemSlot(h, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp))
-        h.message?.let { key(it.id) { MessageView(it) } }; if (h.count != "") key(h.count) { Slam(Modifier.align(BiasAlignment(0f, -0.36f))) { Say(h.count, size = 120, loud = true, colour = Look.yellow, outline = 20.dp, line = 1.0) } }
+        h.message?.let { key(it.id) { MessageView(it, if (h.coach != null) -0.2f else -0.56f) } }; if (h.count != "") key(h.count) { Slam(Modifier.align(BiasAlignment(0f, if (h.coach != null) -0.05f else -0.36f))) { Say(h.count, size = 120, loud = true, colour = Look.yellow, outline = 20.dp, line = 1.0) } }
     }
 }
 
@@ -91,7 +93,7 @@ private fun BoxScope.TopLeft(h: HudFrame) = Column(Modifier.align(Alignment.TopS
     if (h.place != null) Row(Modifier.graphicsLayer { rotationZ = -4f; scaleX = bump.value; scaleY = bump.value; transformOrigin = TransformOrigin(0f, 0.5f) }) {
         Say("${h.place}", Modifier.alignByBaseline(), 54, loud = true, colour = Look.yellow, outline = 10.dp, line = 1.0, lines = 1); Say(ordinalEnding(h.place), Modifier.alignByBaseline(), 24, loud = true, colour = Look.yellow, outline = 8.dp, lines = 1); Say("of ${h.racers}", Modifier.alignByBaseline().padding(start = 6.dp), 19, heavy = true, outline = 5.dp, lines = 1)
     }
-    if (h.lap != "") Say(h.lap, Modifier.padding(top = 2.dp), 20, heavy = true, outline = 5.dp, lines = 1); Say(h.time, size = 18, bold = true, outline = 5.dp, lines = 1)
+    if (h.lap != "") Say(h.lap, Modifier.padding(top = 2.dp), 20, heavy = true, outline = 5.dp, lines = 1); if (h.time != "") Say(h.time, size = 18, bold = true, outline = 5.dp, lines = 1)
     if (h.teams.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { h.teams.forEachIndexed { i, (t, n) -> Say("${t.label} $n", Modifier.alignByBaseline(), if (i == 0) 21 else 17, heavy = true, colour = rgb(t.colour), outline = 5.dp, lines = 1) } }
     val low = h.hull < 0.35f
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
@@ -121,7 +123,7 @@ private fun BoxScope.Speed(h: HudFrame, flash: Boolean) = Column(Modifier.align(
             val w = 4.dp.toPx(); drawRoundRect(Look.ink, cornerRadius = CornerRadius(9.dp.toPx())); val full = Size((size.width - 2 * w) * h.burn, size.height - 2 * w); val (top, under) = if (h.tetherburn) Color.White to Look.yellow else if (flash) Color(0xFFFFF0B0) to Color(0xFFFFC68A) else Look.yellow to Look.orange
             drawRect(under, Offset(w, w), full); drawRect(top, Offset(w, w), full.copy(height = full.height * 0.55f))
         } }
-        Say(if (h.tetherburn) "Tetherburn!" else if (h.full) "Full. Boost for a Tetherburn" else "Burn", size = 16, heavy = true, colour = if (h.full) Look.yellow else Look.cream, outline = 5.dp, lines = 1)
+        Say(if (h.tetherburn) "Tetherburn!" else if (h.full && Control.BOOST in h.controls) "Full. Boost for a Tetherburn" else "Burn", size = 16, heavy = true, colour = if (h.full) Look.yellow else Look.cream, outline = 5.dp, lines = 1)
     }
 }
 
@@ -160,8 +162,8 @@ private val overshoot = CubicBezierEasing(0.2f, 1.6f, 0.4f, 1f)
 private fun Slam(modifier: Modifier, content: @Composable () -> Unit) { val t = remember { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, tween(320, easing = overshoot)) }; Box(modifier.graphicsLayer { val k = t.value; scaleX = 2.1f - 1.1f * k; scaleY = scaleX; rotationZ = -6f * (1 - k); alpha = k.coerceIn(0f, 1f) }) { content() } }
 
 @Composable
-private fun BoxScope.MessageView(m: Message) {
-    val at = Modifier.align(BiasAlignment(0f, -0.56f))
+private fun BoxScope.MessageView(m: Message, high: Float) {
+    val at = Modifier.align(BiasAlignment(0f, high))
     if (m.big) Slam(at) { Say(m.text, size = 54, loud = true, colour = Look.yellow, outline = 14.dp, line = 1.0, align = TextAlign.Center) } else Box(at.share(0.76f, 620.dp), Alignment.Center) { Say(m.text, size = 27, heavy = true, outline = 7.dp, line = 1.1, align = TextAlign.Center) }
 }
 
@@ -181,17 +183,19 @@ private fun PopView(p: Pop, w: Dp, h: Dp) {
 @Composable
 private fun BoxScope.TouchControls(app: AppModel, h: HudFrame, flash: Boolean) {
     val s = app.settings; val hands = app.hands.touch; val left = !s.leftHanded; val steerSide = if (left) Alignment.BottomStart else Alignment.BottomEnd; val pressSide = if (left) Alignment.BottomEnd else Alignment.BottomStart
+    val coach = h.coach; fun lit(c: Control) = coach != null && coach.stopped && c in coach.controls
+    fun ghost(c: Control) = if (lit(c) || coach?.showing == true) true else null
     when (s.steering) {
-        Steering.STICK -> SteerPad(hands, Modifier.align(steerSide).padding(top = 120.dp).fillMaxWidth(0.48f).fillMaxHeight(), left)
-        Steering.SIDES -> Row(Modifier.align(steerSide).padding(14.dp), Arrangement.spacedBy(14.dp)) { var l by remember { mutableStateOf(false) }; var r by remember { mutableStateOf(false) }; fun set() { hands.steer = (if (r) 1.0 else 0.0) - (if (l) 1.0 else 0.0) }; Hold(app, "‹", 104.dp, SIDE, 52) { l = it; set() }; Hold(app, "›", 104.dp, SIDE, 52) { r = it; set() } }
+        Steering.STICK -> SteerPad(hands, ghost(Control.STEER)?.let { if (coach!!.showing) coach.steer else sin(clock() * 3).toFloat() * 0.9f }, Modifier.align(steerSide).padding(top = 120.dp).fillMaxWidth(0.48f).fillMaxHeight(), left)
+        Steering.SIDES -> Row(Modifier.align(steerSide).padding(14.dp), Arrangement.spacedBy(14.dp)) { var l by remember { mutableStateOf(false) }; var r by remember { mutableStateOf(false) }; fun set() { hands.steer = (if (r) 1.0 else 0.0) - (if (l) 1.0 else 0.0) }; Hold(app, "‹", 104.dp, SIDE, 52, lit = lit(Control.STEER), down = coach?.showing == true && coach.steer < -0.3f) { l = it; set() }; Hold(app, "›", 104.dp, SIDE, 52, lit = lit(Control.STEER), down = coach?.showing == true && coach.steer > 0.3f) { r = it; set() } }
         Steering.TILT -> {}
     }
     Box(Modifier.align(pressSide).padding(horizontal = 16.dp, vertical = 14.dp)) {
-        val boost = @Composable { Hold(app, if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY) { hands.boost = it } }
-        val drift = @Composable { Hold(app, if (h.trick) "Trick" else "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22) { hands.drift = it } }
+        val boost = @Composable { Hold(app, if (h.full) "Tetherburn" else "Boost", 128.dp, Color(0x9E25173F), if (h.full) 18 else 22, ring = h.burn, middle = if (flash) Color(0xFFFFF0B0) else if (h.full) Look.yellow else CREAMY, lit = lit(Control.BOOST), down = coach?.showing == true && coach.boost) { hands.boost = it } }
+        val drift = @Composable { Hold(app, if (h.trick) "Trick" else "Drift", 98.dp, listOf(Color(0xDB2FD6C8), Look.teal, Look.orange, Look.pink)[h.tier], 22, lit = lit(Control.DRIFT), down = coach?.showing == true && coach.drift) { hands.drift = it } }
         Column(horizontalAlignment = if (left) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (h.items) ItemSlot(h, Modifier.pointerInput(Unit) { follow({ app.hands.useItem(); if (app.settings.vibration) app.platform.buzz(8) }) {} })
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) { if (left) { drift(); boost() } else { boost(); drift() } }
+            if (h.items) ItemSlot(h, Modifier.halo(lit(Control.ITEM)).pointerInput(Unit) { follow({ app.hands.useItem(); if (app.settings.vibration) app.platform.buzz(8) }) {} })
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) { val both = Control.BOOST in h.controls; if (left) { drift(); if (both) boost() } else { if (both) boost(); drift() } }
         }
     }
 }
@@ -204,19 +208,22 @@ private suspend fun PointerInputScope.follow(onDown: (Offset) -> Unit, onMove: (
     try { while (true) { val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break; if (!c.pressed) break; c.consume(); onMove(c.position) } } finally { onUp() }
 }
 
-/** A round button to hold down. [ring] fills its rim, 0 to 1, round a disc of [middle]. */
+/** Rings spreading out from something round, to say: press this now. */
+private fun Modifier.halo(on: Boolean) = if (!on) this else drawBehind { val t = (clock() * 1.1 % 1).toFloat(); val r = size.minDimension / 2; for (k in listOf(t, (t + 0.5f) % 1)) drawCircle(Look.yellow.copy(alpha = 1 - k), r + k * 30.dp.toPx(), style = Stroke(7.dp.toPx())) }
+
+/** A round button to hold down. [ring] fills its rim, 0 to 1, round a disc of [middle]. [lit] asks for it to be pressed, and [down] shows it held by someone else. */
 @Composable
-private fun Hold(app: AppModel, text: String, across: Dp, fill: Color, size: Int, ring: Float? = null, middle: Color = CREAMY, onHold: (Boolean) -> Unit) {
-    var held by remember { mutableStateOf(false) }; val k = if (held) 0.9f else 1f
-    Box(Modifier.size(across).pointerInput(Unit) { follow({ held = true; onHold(true); if (app.settings.vibration) app.platform.buzz(8) }) { held = false; onHold(false) } }.graphicsLayer { scaleX = k; scaleY = k }.drawBehind {
-        val w = 4.dp.toPx(); val r = this.size.minDimension / 2; drawCircle(Look.ink, r - w / 2, style = Stroke(w)); drawCircle(fill, r - w); if (ring == null) return@drawBehind
+private fun Hold(app: AppModel, text: String, across: Dp, fill: Color, size: Int, ring: Float? = null, middle: Color = CREAMY, lit: Boolean = false, down: Boolean = false, onHold: (Boolean) -> Unit) {
+    var held by remember { mutableStateOf(false) }; val k = if (held || down) 0.88f else 1f
+    Box(Modifier.size(across).pointerInput(Unit) { follow({ held = true; onHold(true); if (app.settings.vibration) app.platform.buzz(8) }) { held = false; onHold(false) } }.graphicsLayer { scaleX = k; scaleY = k }.halo(lit).drawBehind {
+        val w = 4.dp.toPx(); val r = this.size.minDimension / 2; drawCircle(if (down) Look.yellow else Look.ink, r - w / 2, style = Stroke(if (down) 2 * w else w)); drawCircle(fill, r - w); if (ring == null) return@drawBehind
         drawArc(Look.yellow, -90f, ring * 360, true, Offset(w, w), Size(2 * (r - w), 2 * (r - w))); val i = r - 13.dp.toPx(); drawCircle(Look.ink, i); drawCircle(middle, i - w)
     }, Alignment.Center) { Say(text, Modifier.padding(bottom = if (size > 40) 12.dp else 0.dp), size, heavy = true, colour = Look.ink, line = 1.0) }
 }
 
-/** Drag anywhere to steer: where the thumb lands is the middle, and it follows a thumb that goes too far. */
+/** Drag anywhere to steer: where the thumb lands is the middle, and it follows a thumb that goes too far. [ghost] shows a thumb doing it, that far over. */
 @Composable
-private fun SteerPad(hands: Hands.Device, modifier: Modifier, left: Boolean) {
+private fun SteerPad(hands: Hands.Device, ghost: Float?, modifier: Modifier, left: Boolean) {
     var base by remember { mutableStateOf<Offset?>(null) }; var knob by remember { mutableStateOf(0f) }; var used by remember { mutableStateOf(false) }
     Box(modifier.pointerInput(Unit) {
         val reach = 58.dp.toPx()
@@ -224,10 +231,11 @@ private fun SteerPad(hands: Hands.Device, modifier: Modifier, left: Boolean) {
             val b = base ?: p; var dx = p.x - b.x; if (abs(dx) > reach) { val over = dx - (if (dx > 0) reach else -reach); base = b.copy(x = b.x + over); dx -= over }; knob = dx; val v = (dx / reach).toDouble(); hands.steer = if (abs(v) < 0.05) 0.0 else v
         }) { base = null; hands.steer = 0.0 }
     }) {
-        base?.let { b -> Canvas(Modifier.fillMaxSize()) {
+        val spot = base; if (spot != null || ghost != null) Canvas(Modifier.fillMaxSize()) {
+            val b = spot ?: Offset(size.width * (if (left) 0.36f else 0.64f), size.height * 0.56f); val knob = if (spot != null) knob else ghost!! * 58.dp.toPx()
             val w = 4.dp.toPx(); val s = Size(150.dp.toPx(), 62.dp.toPx()); val at = Offset(b.x - s.width / 2, b.y - s.height / 2); drawRoundRect(Color(0x6BFFF3DC), at, s, CornerRadius(s.height / 2)); drawRoundRect(Look.ink, at, s, CornerRadius(s.height / 2), style = Stroke(w))
-            val c = Offset(b.x + knob * 0.72f, b.y); drawCircle(Look.ink, 26.dp.toPx(), c); drawCircle(Look.cream, 22.dp.toPx(), c)
-        } }
-        if (!used) Say("Drag here to steer", Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(horizontal = 26.dp, vertical = 52.dp).inked(Look.cream).padding(horizontal = 15.dp, vertical = 6.dp), 18, heavy = true, colour = Look.ink)
+            val c = Offset(b.x + knob * 0.72f, b.y); drawCircle(Look.ink, 26.dp.toPx(), c); drawCircle(if (spot == null) Look.yellow else Look.cream, 22.dp.toPx(), c)
+        }
+        if (!used && ghost == null) Say("Drag here to steer", Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(horizontal = 26.dp, vertical = 52.dp).inked(Look.cream).padding(horizontal = 15.dp, vertical = 6.dp), 18, heavy = true, colour = Look.ink)
     }
 }

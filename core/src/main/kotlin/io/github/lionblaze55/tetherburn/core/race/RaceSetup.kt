@@ -13,6 +13,7 @@ import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Story
 import io.github.lionblaze55.tetherburn.core.data.Upkeep
 import io.github.lionblaze55.tetherburn.core.sim.RaceKind
+import io.github.lionblaze55.tetherburn.core.sim.RaceRules
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.util.Rng
@@ -24,7 +25,7 @@ enum class Speed(val label: String, val of: Double) { SLOW("Slow", 0.65), MEDIUM
 /** What best laps on a course are kept under, with a list of their own for each speed. Time trials add the number of laps. */
 fun recordKey(course: Course, reverse: Boolean, speed: Speed) = course.id + (if (course.layout > 1) "." + course.layout else "") + (if (reverse) "-r" else "") + (if (speed == Speed.FAST) "" else "-" + speed.name.lowercase())
 
-enum class Mode { QUICK, TRIAL, /** One race of a cup. */ CUP, STORY, CAREER, ROOM }
+enum class Mode { QUICK, TRIAL, /** One race of a cup. */ CUP, STORY, CAREER, ROOM, /** A lesson in flight school. */ SCHOOL }
 
 /** A bet on finishing ahead of [rival] (a place in the grid): credits, or [mine] against [theirs]. */
 sealed class Wager(val rival: Int) {
@@ -49,10 +50,15 @@ class RaceSetup(
     val goal: String = "",
     /** Cups: the same rivals in every race. */
     val cast: List<Entry>? = null,
+    /** Flight school: which lesson. */
+    val lesson: Lesson? = null,
     /** Rooms: everyone, already chosen by the host. */
     val entries: List<Entry>? = null,
 ) {
     val record get() = recordKey(course, reverse, speed); val trialRecord get() = "$record:$laps"
+
+    /** The rules it is raced by, with [assist] from the player's settings. Rooms differ in who decides things and when it ends. */
+    fun rules(assist: Double, remote: Boolean = false) = (mode == Mode.ROOM).let { room -> RaceRules(laps, kind, assist, fights, remote, untilAllFinish = room, rubberBand = !room, comebacks = mode != Mode.TRIAL && lesson?.practice != true, items = items, speed = speed.of) }
 
     /** Everyone but the player. The same setup always gives the same grid. */
     fun grid(): List<Entry> {

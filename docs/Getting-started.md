@@ -25,7 +25,8 @@ Money, parts, pods, story, career, records and ghosts all come across. Then you 
 
 ## Your first race
 
-Make a pilot, then tap **Story** for the first chapter or **Quick race** to pick a course yourself.
+Make a pilot, and the game offers you **Flight school**: short lessons that teach you everything below while you fly. It's on the
+title screen too. Or go straight to **Story** for the first chapter or **Quick race** to pick a course yourself.
 
 - Drag left and right with your left thumb to steer.
 - Hold **Boost** to go faster. It spends Burn, the bar at the bottom.

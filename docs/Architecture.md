@@ -26,6 +26,7 @@ If something could go in `core/`, it goes there. If it needs Compose or the netw
 | `sim/Pieces.kt` | The set pieces that give a course its character: loops, mass drivers, belts, tides, traffic |
 | `sim/Team.kt` | Team races: the two sides and how they're scored |
 | `race` | What surrounds a race: who's on the grid (`RaceSetup`), goals, points in a cup (`Standings`), and what it pays (`Payout`) |
+| `race/School.kt` | Flight school: watches what you do, stops the clock, shows steps. The lessons are in `Lessons.kt`. |
 | `gfx` | `Renderer`, meshes for pods and pilots, `RaceView` (camera, particles) and `Paddock` (behind the menus) |
 | `gfx/world` | Each course's scenery |
 | `audio` | Everything you hear is synthesised. `Effect` has the recipes, `Synth` mixes. |

@@ -12,6 +12,7 @@ engines, around 24 courses full of loops, mass drivers, lava, traffic and other 
 
 ## Features
 
+- **Flight school:** seven short lessons that teach you to steer, drift, boost and fight while you fly.
 - **Fill your Burn** by drifting, jumping and shaving past rocks, then spend it a little at a time or all
   at once in a Tetherburn that goes straight through things.
 - **Wreck your rivals.** Swerve into them hard enough and they come apart. They'll try the same.

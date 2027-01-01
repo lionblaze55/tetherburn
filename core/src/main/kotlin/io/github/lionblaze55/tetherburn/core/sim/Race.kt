@@ -78,11 +78,14 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     private var finishers = 0
     private var firstHumanT = -1.0
 
-    init {
-        val n = racers.size
+    init { racers.forEachIndexed { i, r -> r.id = i }; lineUp() }
+
+    /** Puts everyone on the grid, last one first, with the countdown about to start. */
+    internal fun lineUp() {
+        val n = racers.size; t = -3.6; go = false
         racers.forEachIndexed { i, r ->
-            val g = n - 1 - i
-            r.id = i; r.s = -12.0 - g / 2 * 13; r.d = (if (g % 2 == 1) 1 else -1) * track.half[0] * 0.34
+            val g = n - 1 - i; r.v = 0.0; r.vy = 0.0; r.yaw = 0.0; r.drive = 0.0; r.air = 0.0; r.kick = 0.0; r.boosting = false; r.launchReady = true
+            r.s = -12.0 - g / 2 * 13; r.d = (if (g % 2 == 1) 1 else -1) * track.half[0] * 0.34
             r.y = track.heightAt(r.s, r.d) + 1.6; r.place = i + 1
             r.aiOffset = (i % 3 - 1) * 3.0; r.aiLane = if (i % 2 == 1) 1 else -1
             r.touched = IntArray(track.items.size) { Int.MIN_VALUE }
@@ -152,7 +155,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
     private fun assist(r: Racer) = if (r.ai || r.finished) 0.6 else rules.assist
 
     /** The steering that takes [r] to [target] metres right of the middle. */
-    private fun steerTo(r: Racer, target: Double): Double {
+    internal fun steerTo(r: Racer, target: Double): Double {
         val want = clamp((target - r.d) * 2.1, -30.0, 30.0) + push(r, track.bendAt(r.s + r.v * 0.12)) - r.shove; val v = r.stats.sideSpeed
         return if (r.drift != 0.0) clamp((want * r.drift / (v * 1.5) - 0.3) / 0.7, -0.45, 1.0) * r.drift else clamp(want / v, -1.0, 1.0)
     }

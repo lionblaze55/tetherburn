@@ -5,6 +5,7 @@
 package io.github.lionblaze55.tetherburn.core
 
 import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.race.LESSONS
 import io.github.lionblaze55.tetherburn.core.data.Feature
 import io.github.lionblaze55.tetherburn.core.gfx.world.WorldMesh
 import io.github.lionblaze55.tetherburn.core.gfx.world.buildWorld
@@ -17,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 class ClearRoadTest {
-    private val ways = Course.ALL.flatMap { listOf(Track(it), Track(it, true)) }
+    private val ways = Course.ALL.flatMap { listOf(Track(it), Track(it, true)) } + LESSONS.filter { it.practice }.map { Track(it.course) }
     private fun check(wrong: List<String>) = assertTrue(wrong.joinToString("\n", "\n"), wrong.isEmpty())
 
     /** Whether something is meant to be over or on the road around [s]: fins, tunnels, mass drivers, repulsors and portals. */

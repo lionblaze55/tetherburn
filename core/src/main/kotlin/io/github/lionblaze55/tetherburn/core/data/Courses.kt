@@ -6,6 +6,7 @@
 package io.github.lionblaze55.tetherburn.core.data
 
 import io.github.lionblaze55.tetherburn.core.data.Feature.*
+import io.github.lionblaze55.tetherburn.core.sim.Track
 
 /** A stretch of road with something to do on it. [length] is in metres. */
 enum class Feature(val length: Double) {
@@ -79,6 +80,8 @@ class Course(
     val open: Boolean = false,
     /** Goes up when the road changes, so that best laps on the old one don't count. */
     val layout: Int = 1,
+    /** Puts things on the road by hand, instead of scattering them between the set pieces. */
+    val lay: (Track.() -> Unit)? = null,
 ) {
     companion object {
         fun of(id: String?) = ALL.firstOrNull { it.id == id }

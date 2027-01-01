@@ -72,6 +72,8 @@ private fun androidx.compose.foundation.layout.BoxScope.Show(app: AppModel, s: S
     Screen.Career -> CareerScreen(app)
     is Screen.Fixture -> FixtureScreen(app, s)
     Screen.Quick -> QuickScreen(app)
+    Screen.School -> SchoolScreen(app)
+    Screen.Welcome -> WelcomeScreen(app)
     Screen.Rooms -> RoomsScreen(app)
     Screen.Lobby -> LobbyScreen(app)
     Screen.Workshop -> WorkshopScreen(app)
@@ -87,6 +89,9 @@ private fun Loading(course: String) = Box(Modifier.fillMaxSize().background(Look
 @Composable
 private fun PauseMenu(app: AppModel) {
     val room = app.room != null; val career = app.racing?.mode == Mode.CAREER; val wide = Modifier.fillMaxWidth()
+    if (app.racing?.mode == Mode.SCHOOL) return Dialog("Paused") {
+        HotBtn("Keep going", wide, sound = null) { app.pause(false) }; Btn("Show me this step", wide, Look.cream) { app.showMe(); app.pause(false) }; Btn("Skip this step", wide, Look.cream) { app.skipStep(); app.pause(false) }; Btn("Leave the lesson", wide) { app.quitRace() }
+    }
     Dialog(if (room) "Race menu" else "Paused") {
         val note = if (room) "The race keeps going while this menu is open." else if (career) "Quitting loses your entry fee" + (if (app.racing?.wager != null) " and your bet." else ".") else null; if (note != null) Say(note, wide, colour = Look.muted, line = 1.3, align = TextAlign.Center)
         HotBtn("Keep racing", wide, sound = null) { app.pause(false) }; if (!room && !career) Btn("Restart race", wide, Look.cream) { app.again() }; Btn(if (room) "Leave the race" else "Quit to menu", wide) { app.quitRace() }

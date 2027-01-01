@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 class GamepadTest {
     private val hands = Hands.Device(); private var racing = true; private val log = ArrayList<String>(); private var now = 0.0
-    private val pad = Gamepad(hands, { racing }, { k, d -> log += "$k ${if (d) "down" else "up"}" }, { log += "scroll" }, { log += "start" }, { log += "back" }, { log += "item" }) {}
+    private val pad = Gamepad(hands, { racing }, { k, d -> log += "$k ${if (d) "down" else "up"}" }, { log += "scroll" }, { log += "start" }, { log += "back" }, { log += "item" }, {}) {}
     private fun feed(vararg down: Int, x: Float = 0f, y: Float = 0f, lt: Float = -1f, rt: Float = -1f, after: Double = 0.016) { now += after; pad.feed(BooleanArray(GLFW_GAMEPAD_BUTTON_LAST + 1) { it in down }, FloatArray(GLFW_GAMEPAD_AXIS_LAST + 1).also { it[GLFW_GAMEPAD_AXIS_LEFT_X] = x; it[GLFW_GAMEPAD_AXIS_LEFT_Y] = y; it[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = lt; it[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = rt }, now) }
 
     @Test fun driving() {

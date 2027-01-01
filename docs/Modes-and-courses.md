@@ -1,5 +1,18 @@
 # Modes and courses
 
+## Flight school
+
+Seven short lessons: steering, drifting, Burn, tricks, rivals, items, and a first real race. Each one has a
+practice course of its own, and you learn by flying it. When it's your turn to try something new the clock stops, the
+control to use lights up, and nothing moves until you've had a go. The coach says what went wrong, like letting
+go of a drift too late.
+
+- **Show me** makes the game fly the step, with the controls moving as it does. Then it's your turn again. On a
+  keyboard it's also H.
+- **Skip this step** is in the pause menu.
+- Your hull can't run out in practice, and lessons can be done in any order and as often as you like.
+- Each lesson pays 150 credits the first time, and the last one 400.
+
 ## Quick race
 
 - **Race:** first across the line wins. One to seven laps, one to seven rivals.

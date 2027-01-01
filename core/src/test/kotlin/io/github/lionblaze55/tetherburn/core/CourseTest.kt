@@ -11,6 +11,7 @@ import io.github.lionblaze55.tetherburn.core.data.Cup
 import io.github.lionblaze55.tetherburn.core.data.Feature
 import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.data.Rivals
+import io.github.lionblaze55.tetherburn.core.race.LESSONS
 import io.github.lionblaze55.tetherburn.core.race.Payout
 import io.github.lionblaze55.tetherburn.core.race.Standings
 import io.github.lionblaze55.tetherburn.core.save.Profile
@@ -30,7 +31,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 class CourseTest {
-    private val ways = Course.ALL.flatMap { listOf(Track(it), Track(it, true)) }
+    private val ways = Course.ALL.flatMap { listOf(Track(it), Track(it, true)) } + LESSONS.filter { it.practice }.map { Track(it.course) }.distinctBy { it.name }
 
     @Test fun everyCourseCanBeRaced() {
         for (track in ways) {

@@ -7,6 +7,7 @@
  */
 package io.github.lionblaze55.tetherburn.game
 
+import io.github.lionblaze55.tetherburn.core.audio.Effect
 import io.github.lionblaze55.tetherburn.core.gfx.Exhibit
 import io.github.lionblaze55.tetherburn.core.gfx.Gl
 import io.github.lionblaze55.tetherburn.core.gfx.Paddock
@@ -20,13 +21,13 @@ import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.RaceSetup
 import io.github.lionblaze55.tetherburn.core.race.Recorder
+import io.github.lionblaze55.tetherburn.core.race.School
 import io.github.lionblaze55.tetherburn.core.save.Ghost
 import io.github.lionblaze55.tetherburn.core.save.Settings
 import io.github.lionblaze55.tetherburn.core.save.Steering
 import io.github.lionblaze55.tetherburn.core.sim.Input
 import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.RaceListener
-import io.github.lionblaze55.tetherburn.core.sim.RaceRules
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.STEP
 import io.github.lionblaze55.tetherburn.core.sim.Track
@@ -86,6 +87,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
         val ghost = start.ghost?.let { Racer("Ghost", me.build, me.pilot, ai = true).apply { id = 99 } }
         lateinit var view: RaceView; lateinit var cues: Cues
         val mirror = if (race.rules.remote) Mirror(race) { e, r, other, item, value -> cues.on(e, r, other, item, value) } else null
+        val school = setup.lesson?.let { School(it, race) }; private var praised = false; private var asked = false; private var cheered = false
         /** What has happened since the last snapshot. */
         val news = ArrayList<JsonElement>()
         var behind = 0.0; var steps = 0; var sentAt = 0.0; var overT = 0.0; var hudT = 0.0
@@ -93,8 +95,13 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
         fun show(r: Renderer) {
             val s = settings; view = RaceView(r, race, ViewOptions(s.quality, s.farCamera, s.shake, s.streaks)); ghost?.let { view.addGhost(it) }
             cues = Cues(setup, race, view, r, sound, platform, s.vibration, start.seen) { onSeen(it) }
-            if (mirror == null) race.listener = RaceListener { e, r2, other, item, value -> if (start.room != null) Mirror.event(e, r2, other, item, value)?.let { news.add(it) }; cues.on(e, r2, other, item, value) }
+            if (mirror == null) race.listener = RaceListener { e, r2, other, item, value -> if (start.room != null) Mirror.event(e, r2, other, item, value)?.let { news.add(it) }; cues.on(e, r2, other, item, value); school?.on(e, r2, other, value) }
             view.update(0.016)
+        }
+        /** Marks each step done, and each time it's your turn. */
+        fun listen(s: School) {
+            if (s.passed && !praised) { sound.synth.play(Effect.KICK, 2.0); sound.synth.play(Effect.PING) }; praised = s.passed
+            if (s.stopped && !asked) sound.synth.play(Effect.BEEP); asked = s.stopped; if (s.done && !cheered && s.lesson.practice) { cheered = true; cues.cheer("Lesson done!") }
         }
     }
     @Volatile private var running: Running? = null
@@ -111,7 +118,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
     private fun begin(s: Start, r: Renderer) {
         val setup = s.setup; val track = Track(setup.course, setup.reverse); r.loadWorld(track, settings.quality)
         val racers = setup.entries?.map { it.racer(it.netId == s.room?.myId) } ?: (setup.grid().map { it.racer() } + s.me!!.racer(local = true))
-        val rules = RaceRules(setup.laps, setup.kind, listOf(0.15, 0.5, 0.8)[settings.assist], setup.fights, remote = s.room?.hosting == false, untilAllFinish = s.room != null, rubberBand = s.room == null, comebacks = setup.mode != Mode.TRIAL, items = setup.items, speed = setup.speed.of)
+        val rules = setup.rules(listOf(0.15, 0.5, 0.8)[settings.assist], remote = s.room?.hosting == false)
         val run = Running(s, Race(track, racers, rules)); running = run; run.show(r)
         paused = false; sharpness = settings.sharpness; frames = 0; framesT = 0.0; hud = hudOf(setup, run.race, run.map); hands.letGo()
         sound.synth.startEngine(run.me.build); sound.synth.play(track); s.room?.loaded(); platform.post { onReady() }
@@ -136,21 +143,29 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
     }
 
     private val read = Input()
+    private fun take(me: Racer) { if (!me.finished) { me.input.steer = read.steer; me.input.boost = read.boost; me.input.drift = read.drift; me.input.item = read.item } }
+
+    /** Flight school: shows how the step is done or stops, and goes on to the next step. */
+    fun showMe() { running?.school?.let { it.show(!it.showing) } }
+    fun skipStep() { running?.school?.skip() }
 
     private fun play(run: Running, dt: Double, now: Double) {
         val race = run.race; val me = run.me; val room = run.start.room
-        hands.read(dt, settings, read); if (!me.finished) { me.input.steer = read.steer; me.input.boost = read.boost; me.input.drift = read.drift; me.input.item = read.item }
+        hands.read(dt, settings, read); take(me); val school = run.school
         if (run.mirror != null) follow(run, run.mirror, room!!, dt, now) else {
-            run.behind += dt; var n = 0
-            while (run.behind >= STEP && n < 6) { if (room != null) host(run, room); if (driveItself) autopilot(race, me); race.step(); run.behind -= STEP; n++; if (room != null && ++run.steps % 3 == 0) { room.broadcast(snapshot(race, run.news)); run.news.clear() } }
+            run.behind += dt * (school?.pace() ?: 1.0); var n = 0
+            while (run.behind >= STEP && n < 6) {
+                run.behind -= STEP; n++; if (school != null) { if (driveItself) school.auto(read); val goes = school.drive(read); take(me); if (!goes) continue } else if (driveItself) autopilot(race, me)
+                if (room != null) host(run, room); race.step(); school?.tick(); if (room != null && ++run.steps % 3 == 0) { room.broadcast(snapshot(race, run.news)); run.news.clear() }
+            }
             if (n == 6) run.behind = 0.0
         }
         run.recorder?.watch(race, me); run.ghost?.let { Recorder.replay(run.start.ghost!!, it, race.t, race.track) }
-        run.view.update(dt); run.cues.update(dt); listen(race, me)
+        school?.let(run::listen); run.view.update(if (school?.stopped == true) 1e-4 else dt * (school?.pace() ?: 1.0)); run.cues.update(dt); listen(race, me)
         run.hudT -= dt; val c = run.cues; val h = hud
-        if (run.hudT <= 0 || c.message !== h.message || c.pops !== h.pops || c.count != h.count) { run.hudT = 0.07; hud = hudOf(run.setup, race, run.map).copy(message = c.message, pops = c.pops, count = c.count) }
+        if (run.hudT <= 0 || c.message !== h.message || c.pops !== h.pops || c.count != h.count) { run.hudT = if (school != null) 0.03 else 0.07; hud = hudOf(run.setup, race, run.map, school).copy(message = c.message, pops = c.pops, count = c.count) }
         if (settings.steering == Steering.TILT && race.t in 2.0..2.5 && now - hands.leanAt / 1e9 > 2.5) platform.post { onNoTilt() }
-        if (race.over) { run.overT += dt; if (run.overT > 3.2) { val path = run.recorder?.path() ?: IntArray(0); stop(); platform.post { onFinish(race, path) } } }
+        if (race.over) { run.overT += dt; if (run.overT > if (school != null) 2.0 else 3.2) { val path = run.recorder?.path() ?: IntArray(0); stop(); platform.post { onFinish(race, path) } } }
     }
 
     private fun autopilot(race: Race, me: Racer) { val item = me.input.item; me.ai = true; me.skill = 0.97; race.think(me); if (item) me.input.item = true; me.skill = 1.0; me.ai = false }

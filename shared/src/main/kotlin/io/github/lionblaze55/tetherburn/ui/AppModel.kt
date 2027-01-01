@@ -22,6 +22,7 @@ import io.github.lionblaze55.tetherburn.core.net.Member
 import io.github.lionblaze55.tetherburn.core.net.Result
 import io.github.lionblaze55.tetherburn.core.race.Entry
 import io.github.lionblaze55.tetherburn.core.race.Goals
+import io.github.lionblaze55.tetherburn.core.race.Lesson
 import io.github.lionblaze55.tetherburn.core.race.Mode
 import io.github.lionblaze55.tetherburn.core.race.Outcome
 import io.github.lionblaze55.tetherburn.core.race.Payout
@@ -65,6 +66,9 @@ sealed class Screen {
     data object Career : Screen()
     class Fixture(val league: Int, val race: Int) : Screen()
     data object Quick : Screen()
+    data object School : Screen()
+    /** Offers flight school to someone new. */
+    data object Welcome : Screen()
     data object Rooms : Screen()
     data object Lobby : Screen()
     data object Workshop : Screen()
@@ -155,7 +159,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
             screen == Screen.Lobby -> { leaveRoom(); drop() }
             (screen as? Screen.Done)?.let { moveOn(it.outcome) } == true -> {}
             stack.size <= 1 -> return false
-            else -> { if (screen == Screen.Workshop) preview = null; if (screen == Screen.Rooms) roomError = null; drop(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
+            else -> { if (screen == Screen.Workshop) preview = null; if (screen == Screen.Rooms) roomError = null; if (screen == Screen.School) passed = null; drop(); play(Effect.TICK); if (screen == Screen.Title) engine.drift(0.9) }
         }
         return true
     }
@@ -201,6 +205,13 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     /** All four races are done: hands out the prizes. */
     fun endCup() { val c = cup ?: return; val place = c.standings.ranked(c.order.map { it.cupId }).indexOf("me") + 1; c.prize = Payout.cup(data.profile, c.cup, c.choice.difficulty, place); changed(); flush(); home(Screen.Quick, Screen.CupDone); play(Effect.FINISH) }
 
+    /** The lesson that has just been passed, and what it paid. */
+    var passed by mutableStateOf<Lesson?>(null); private set
+    var earned = 0; private set
+    fun lesson(l: Lesson) { passed = null; race(l.setup(), Screen.School) }
+    fun showMe() = engine.post { showMe() }
+    fun skipStep() = engine.post { skipStep() }
+
     fun again() { racing?.let { race(it, *stack.drop(1).filter { s -> s !is Screen.Done }.toTypedArray()) } }
 
     fun pause(on: Boolean) {
@@ -218,6 +229,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
         if (phase != Phase.RACING) return   // quit in the same moment
         phase = Phase.MENU; paused = false; val o = Outcome(racing!!, race, race.player!!); Payout.settle(data.profile, o, path); changed(); flush()
         if (o.setup.mode == Mode.ROOM) { room?.finish(race); return }
+        o.setup.lesson?.let { l -> passed = l; earned = o.lines.sumOf { it.amount }; home(Screen.School); play(Effect.FINISH); return }
         cup?.takeIf { o.setup.mode == Mode.CUP }?.let { it.order = race.order.toList(); it.standings = it.standings.after(race.order.map { r -> r.cupId }) }
         open(Screen.Done(o)); play(Effect.FINISH); val c = o.setup.chapter?.let { Story.CHAPTERS[it] }; if (c != null && !o.passed) c.lost.firstOrNull()?.let { l -> say("${l.who?.let { Story.character(it).name } ?: data.profile.pilot.name}: ${l.text}", 4200) }
     }

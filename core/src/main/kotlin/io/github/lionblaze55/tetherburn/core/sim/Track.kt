@@ -223,8 +223,8 @@ class Track(val course: Course, val reverse: Boolean = false, private val tidy: 
         for (f in features) fill(f, rng, ::at)
         fun busy(s: Double) = s < 200 || s > length - 110 || features.any { abs(s - it.s) < it.length / 2 + 28 }
         line = smooth(smooth(FloatArray(m) { (clamp(bend[(it + 12) % m].toDouble() * 70, -1.0, 1.0) * (half[it].toDouble() - 4.5) * 0.72).toFloat() }, 12), 12)
-        var s = 210.0
-        while (s < length - 120) {
+        course.lay?.invoke(this); var s = 210.0
+        while (course.lay == null && s < length - 120) {
             if (busy(s) || busy(s + 70)) { s += 16; continue }
             val roll = rng.next(); val hw = half[at(s + 30)].toDouble(); val b = bendAround(s + 30, 40.0); val on = line[at(s + 30)].toDouble()
             if (roll < 0.36) { cellRun(s, 5, 13.0) { _, q -> line[at(q)].toDouble() }; s += 80 }
