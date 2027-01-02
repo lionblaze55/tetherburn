@@ -54,8 +54,9 @@ class CareerTest {
 
     @Test fun careerRacesSettleTheSame() {
         val track = Track(Course.ALL[0])
-        original["settles"].list.forEachIndexed { n, e ->
+        val all = original["settles"].list; var priced = 0; all.forEachIndexed { n, e ->
             val o = e.obj!!; val p = profile(o["before"]); val m = o["me"].obj!!; val w = o["wager"].obj; val build = p.build
+            if (w?.get("slot").text == "engine" || o["before"].obj!!["owned"].obj!!["engine"].list.size > 1) { priced++; return@forEachIndexed } // engines cost something else now
             val wager = when (w?.get("kind").text) { "cr" -> Wager.Credits(0, w!!["amount"].int!!); "slip" -> Wager.Slip(0, Slot.of(w!!["slot"].text!!)!!, w["mine"].text!!, w["theirs"].text!!); else -> null }
             val me = Racer("me", build, p.pilot, ai = false, local = true); val rival = Racer("Rival", build, p.pilot, ai = true); val race = Race(track, listOf(rival, me), RaceRules()); fun k(s: String) = m[s].int!!
             me.place = k("place"); me.takedowns = k("takedowns"); me.blowups = k("blowups"); me.tetherburns = k("tbs"); me.nears = k("nears"); me.drifts = k("drifts"); me.damageTaken = m["dmgTaken"].num!!; rival.place = o["rival"].int!!
@@ -63,6 +64,7 @@ class CareerTest {
             // the names in the list of what was won and lost, and every amount
             assertEquals("bill $n", o["lines"].list.map { "${it.list[0].text!!.removeSuffix(" this season")} ${it.list[1].int}" }, out.lines.map { "${it.text} ${it.amount}" }); assertEquals("character $n", state(profile(o["after"])), state(p))
         }
+        assertTrue("${all.size - priced} checked", all.size - priced >= 40)
     }
 
     @Test fun leavingEarlyLosesTheBet() {
@@ -76,7 +78,7 @@ class CareerTest {
             val s = if (c != null) RaceSetup(Mode.STORY, Course.of(c.course)!!, tier = tier, skill = RaceSetup.STORY_SKILL[tier], spread = 0.08, seed = i * 31 + 7, chapter = i, feud = o["choice"].text == "refuse")
                 else RaceSetup(Mode.QUICK, Course.of(o["course"].text)!!, rivals = o["rivals"].int!!, tier = tier, skill = RaceSetup.QUICK_SKILL[tier], fights = o["wreck"].flag!!, seed = o["seed"].int!!)
             val grid = s.grid(); assertEquals(o["l"].list.size, grid.size)
-            o["l"].list.zip(grid).forEach { (x, g) -> val r = x.obj!!; assertEquals(r["name"].text, g.name); assertEquals(r["skill"].num!!, g.skill, 1e-9); assertEquals(r["aggro"].num!!, g.aggro, 1e-9); assertEquals(buildFrom(r["build"]), buildFrom(g.build.toJson())); assertEquals(pilotFrom(r["pilot"]), g.pilot) }
+            o["l"].list.zip(grid).forEach { (x, g) -> val r = x.obj!!; assertEquals(r["name"].text, g.name); assertEquals(r["skill"].num!!, g.skill, 1e-9); assertEquals(r["aggro"].num!!, g.aggro, 1e-9); assertEquals(buildFrom(r["build"]).with(Slot.ENGINE, g.build[Slot.ENGINE]), buildFrom(g.build.toJson())); assertEquals(pilotFrom(r["pilot"]), g.pilot) }
         }
     }
 

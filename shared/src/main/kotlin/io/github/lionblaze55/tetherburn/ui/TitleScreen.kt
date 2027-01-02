@@ -119,12 +119,12 @@ fun BoxScope.CreateScreen(app: AppModel, s: Screen.Create) {
         Field(d.name, "Pilot name", Modifier.padding(bottom = 8.dp), 16) { set(d.copy(name = it)) }
         Fold(folds, "Species", sp.name) {
             Pick(d.species, Species.ALL.map { it.id to it.name }) { id -> val n = Species.of(id); set(d.copy(species = id, skin = n.skins[0], eyes = n.eyes[0], hair = n.hair[0])) }
-            Blurb(sp.blurb); Blurb(sp.perk, Look.teal, bold = true)
+            Blurb(sp.blurb); Blurb("${sp.perk}. Doesn't count with even pods.", Look.teal, bold = true)
         }
         Fold(folds, "Face", colours = listOf(d.skin, d.eyes, d.hair)) { colours("Skin", d.skin, sp.skins + Liveries.SWATCHES.take(10)) { d.copy(skin = it) }; colours("Eyes", d.eyes, sp.eyes + EYES) { d.copy(eyes = it) }; colours(sp.hairName, d.hair, sp.hair + HAIR) { d.copy(hair = it) }; Dial(sp.featureName, d.feature, 0.0, 1.0) { set(d.copy(feature = it)) } }
         Fold(folds, "Suit", colours = listOf(d.suit, d.trim)) { colours("Suit", d.suit, Liveries.SWATCHES) { d.copy(suit = it) }; colours("Trim", d.trim, Liveries.SWATCHES) { d.copy(trim = it) } }
         FoldPick(folds, "Headgear", d.headgear, Pilot.HEADGEAR) { set(d.copy(headgear = it)) }
-        val build = if (d.build < 0.35) "Slight" else if (d.build > 0.65) "Heavy" else "Medium"; Fold(folds, "Build", build) { Dial("Weight", d.build, 0.0, 1.0, note = "Heavier pilots add weight to the pod") { set(d.copy(build = it)) } }
+        val build = if (d.build < 0.35) "Slight" else if (d.build > 0.65) "Heavy" else "Medium"; Fold(folds, "Build", build) { Dial("Weight", d.build, 0.0, 1.0) { set(d.copy(build = it)) } }
     }
 }
 

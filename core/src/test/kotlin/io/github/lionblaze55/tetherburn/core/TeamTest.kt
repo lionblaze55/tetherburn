@@ -54,7 +54,7 @@ class TeamTest {
     @Test fun teammatesCantHurtEachOther() {
         for ((other, safe) in listOf(BLUE to true, ORANGE to false, null to false)) {
             val burn = pair(BLUE, other, 2.0, 0.0); burn.racers[0].tetherburn = 2.0; repeat(10) { burn.step() }; assertEquals("Tetherburn into $other", safe, burn.racers[1].hp == 1.0)
-            val slam = pair(BLUE, other, 8.0, 0.0); slam.racers[0].drive = 0.6; repeat(12) { slam.step() }; assertEquals("ram into $other", safe, slam.racers[1].hp == 1.0)
+            val slam = pair(BLUE, other, 7.6, 0.0); slam.racers[0].drive = 0.6; repeat(12) { slam.step() }; assertEquals("ram into $other", safe, slam.racers[1].hp == 1.0)
             val mined = pair(BLUE, other, 0.0, 40.0); mined.powers!!.mines += Mine(mined.track.wrap(mined.racers[1].s + 10), 0.0, mined.racers[0], 0.0); repeat(20) { mined.step() }; assertEquals("mine under $other", safe, mined.racers[1].hp == 1.0)
             val hook = pair(BLUE, other, 0.0, 60.0); hook.racers[0].power = Power.HARPOON; hook.racers[0].input.item = true; hook.step(); assertEquals("harpoon at $other", safe, hook.racers[0].hook == null)
         }

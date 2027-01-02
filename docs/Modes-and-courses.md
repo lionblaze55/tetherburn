@@ -35,8 +35,8 @@ still towards the end of a race.
 
 Under **Rules**:
 
-- **Even pods** makes every pod as quick as the next. Your parts, shape and tuning still decide what it's good at,
-  but upgrades and wear don't count. Turn it off to race what's in your garage.
+- With **Even pods** on, only your [play style](Workshop.md#play-styles) counts, and no pod is better than another. Turn it
+  off to race with the parts and upgrades in your garage.
 - With **Wrecking** off, nobody can damage anybody.
 - **Items** puts boxes on the course; see [Driving](Driving.md#items). They're for races, cups and knockouts, never
   time trials, the story or the career. Lap records don't count in races with items.

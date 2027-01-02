@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.12.0
+
+- **Four play styles.** Your engines now decide how your pod plays, and there is a free engine for each style:
+  - **All-round** has no weak spot and gets back up to speed quickly.
+  - **Fast** is the quickest on straights and with boost, and hates bends and bumps.
+  - **Heavy** wins every bump and shrugs off hits, but is slow to turn.
+  - **Nimble** turns on a coin and builds drift sparks faster, but is easily pushed about.
+- **No style is better than another.** Between equal drivers each wins about a quarter of the races, where the best engine
+  used to win more than a third. Each has courses it likes.
+- **Pick a style where you race:** in quick races and room lobbies, as well as in the workshop. Lobbies show what everyone else has.
+- **Simpler pods.** Only your style counts with even pods. Parts, upgrades and your pilot's edge count in the story, the
+  career and races without even pods. Tuning and weight are gone, and shape and add-ons only change how a pod looks.
+- The four engines you can buy are equally strong now and cost the same. You keep the ones you have.
+- Guests in a room see the place they finished in, instead of 0th.
+
 ## 5.11.0
 
 - **Rooms are fair to guests.** Until now the host had a real advantage, even on fast Wi-Fi:

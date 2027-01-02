@@ -7,6 +7,7 @@
  */
 package io.github.lionblaze55.tetherburn.core.net
 
+import io.github.lionblaze55.tetherburn.core.data.HALF_WIDTH
 import io.github.lionblaze55.tetherburn.core.save.int
 import io.github.lionblaze55.tetherburn.core.save.list
 import io.github.lionblaze55.tetherburn.core.save.num
@@ -68,6 +69,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         if (clock.isNaN() || abs(told - clock) > 0.25) clock = told else { shaky += (min(abs(told - clock), 0.05) - shaky) * 0.05; clock += (told - clock) * 0.1 }
         val first = last == null; before = last; last = shot
         if (!first) race.racers.forEachIndexed { n, r -> if (r !== me) { val sl = slips[n]; val s = r.s; val d = r.d; val y = r.y; val yaw = r.yaw; sl.s = 0.0; sl.d = 0.0; sl.y = 0.0; sl.yaw = 0.0; follow(r, n); if (abs(s - r.s) < 25 && r.respawn <= 0) { sl.s = s - r.s; sl.d = d - r.d; sl.y = y - r.y; sl.yaw = yaw - r.yaw } } }
+        race.racers.forEachIndexed { n, r -> keepUp(r, rows[n]) } // first, so that whoever hears about a finish can already ask for the place
         val v = me.v; val burn = me.burn; o["e"].list.forEach { replay(it, shot.t) }; been.forEach { it.v += me.v - v; it.burn += me.burn - burn } // the host's numbers have this in them already
         check(shot.t, rows[me.id])
         race.powers?.mines?.let { l -> l.clear(); o["m"].list.forEach { m -> l += Mine(m.list.getOrNull(0).num ?: 0.0, m.list.getOrNull(1).num ?: 0.0, null, race.t) } }
@@ -116,7 +118,7 @@ class Mirror(private val race: Race, private val listener: RaceListener) {
         val now = last!!.rows[n]; val then = before?.rows?.get(n) ?: now; val f = now[10].toInt(); val track = race.track; val slip = slips[n]
         r.respawn = now[14]; val on = if (r.respawn > 0 || race.t < 0) 0.0 else clamp(race.t - last!!.t, 0.0, 0.4); val gone = last!!.t - (before?.t ?: 0.0); val steady = before != null && then[14] <= 0 && gone in 0.01..0.3
         val v = now[4]; val gain = if (steady) clamp((v - then[4]) / gone, -60.0, 60.0) else 0.0; r.drive = now[3]; r.v = v + gain * on
-        val s = now[0] + (v + gain * on / 2) * cos(r.drive) / max(0.4, 1 - track.bendAt(now[0]) * now[1]) * on; val room = track.halfAt(s) - r.stats.halfWidth; val d = clamp(now[1] + v * sin(r.drive) * on, min(now[1], -room), max(now[1], room))
+        val s = now[0] + (v + gain * on / 2) * cos(r.drive) / max(0.4, 1 - track.bendAt(now[0]) * now[1]) * on; val room = track.halfAt(s) - HALF_WIDTH; val d = clamp(now[1] + v * sin(r.drive) * on, min(now[1], -room), max(now[1], room))
         val road = track.heightAt(s, d); val y = if (now[18] > 0.05 && steady) { val rise = (now[5] - then[5]) / gone - Race.GRAVITY * gone / 2; val to = now[5] + rise * on - Race.GRAVITY * on * on / 2; if (track.gapAt(s) != null) to else max(to, road + 0.8) } else road + now[5] - track.heightAt(now[0], now[1])
         r.s = s + slip.s; r.d = d + slip.d; r.y = y + slip.y; r.yaw = now[2] + slip.yaw; r.slideV = v * sin(r.drive); r.steer = now[6]; r.drift = sgn(now[8]); r.tier = max(0, abs(now[8]).toInt() - 1); r.burn = now[9]; r.air = now[18]
         r.boosting = Flag.BOOSTING on f; r.tetherburn = if (Flag.TETHERBURN on f) 1.0 else 0.0; r.kick = if (Flag.KICK on f) 0.1 else 0.0; r.pad = if (Flag.PAD on f) 0.1 else 0.0; r.shield = if (Flag.SHIELD on f) 0.1 else 0.0

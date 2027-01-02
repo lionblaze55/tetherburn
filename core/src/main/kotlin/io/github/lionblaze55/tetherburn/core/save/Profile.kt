@@ -7,6 +7,7 @@ package io.github.lionblaze55.tetherburn.core.save
 import io.github.lionblaze55.tetherburn.core.data.Build
 import io.github.lionblaze55.tetherburn.core.data.Part
 import io.github.lionblaze55.tetherburn.core.data.Pilot
+import io.github.lionblaze55.tetherburn.core.data.PlayStyle
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Upkeep
 import io.github.lionblaze55.tetherburn.core.data.partKey
@@ -47,12 +48,12 @@ class Career {
 /** How far the story is. [choice] is what you told Kade ("accept" or "refuse"), [order] what you did about the Cup ("defy" or "obey"). */
 class StoryProgress { var chapter = 0; val done = LinkedHashSet<Int>(); var choice: String? = null; var order: String? = null; var ending: String? = null }
 
-/** One character. The first part of every slot is always owned. */
+/** One character. Free parts are always owned. */
 class Profile(var pilot: Pilot) {
     var id = "p" + java.lang.Long.toString(System.currentTimeMillis(), 36) + (Math.random() * 1e4).toInt()
     var created = System.currentTimeMillis()
     var credits = 1800
-    val owned = Slot.entries.associateWith { linkedSetOf(it.starter.id) }
+    val owned = Slot.entries.associateWith { it.free.mapTo(LinkedHashSet()) { p -> p.id } }
     /** Upgrades and wear, by [partKey]. */
     private val levels = HashMap<String, Int>()
     private val wear = HashMap<String, Double>()
@@ -78,14 +79,17 @@ class Profile(var pilot: Pilot) {
     /** What upgrades, and in the career wear, do to this character's parts. */
     fun upkeep(career: Boolean = false) = Upkeep(levels.toMap(), if (career) wear.toMap() else emptyMap())
 
+    /** The best engine they own that plays like [s]. */
+    fun engine(s: PlayStyle) = Slot.ENGINE.parts.last { it.style == s && it.id in owned.getValue(Slot.ENGINE) }
+
     fun buy(s: Slot, p: Part) { credits -= p.price; owned.getValue(s) += p.id; setCondition(s, p.id, 100.0); build = build.with(s, p.id) }
     fun upgrade(s: Slot, p: Part) { val to = level(s, p.id) + 1; credits -= upgradeCost(p, to); setLevel(s, p.id, to) }
     fun serviceCost(s: Slot, id: String): Int { val c = condition(s, id); return max(if (c < 100) 15 else 0, round((100 - c) / 100 * max(300, s.part(id).price) * 0.28).toInt()) }
     fun service(s: Slot, id: String) { credits -= serviceCost(s, id); setCondition(s, id, 100.0) }
 
-    /** Takes a part away. The free one can't go, so it is wrecked instead. True if it is gone. */
+    /** Takes a part away. A free one can't go, so it is wrecked instead. True if it is gone. */
     fun lose(s: Slot, id: String): Boolean {
-        if (id == s.starter.id) { setCondition(s, id, 35.0); return false }
+        if (s.part(id).price == 0) { setCondition(s, id, 35.0); return false }
         owned.getValue(s) -= id; wear -= partKey(s, id); levels -= partKey(s, id); for (i in builds.indices) if (builds[i][s] == id) builds[i] = builds[i].with(s, s.starter.id); return true
     }
 

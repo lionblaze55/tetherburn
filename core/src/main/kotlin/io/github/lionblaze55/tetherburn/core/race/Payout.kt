@@ -119,7 +119,7 @@ object Payout {
     /** Takes parts until the debt is paid: ones not in use first, dearest first. */
     private fun repossess(p: Profile, lines: MutableList<BillLine>) {
         val c = p.career; class Taken(val slot: Slot, val id: String, val worth: Int, val fitted: Boolean)
-        val all = p.owned.flatMap { (s, ids) -> ids.filter { it != s.starter.id }.map { id -> val part = s.part(id); Taken(s, id, part.price + (1..p.level(s, id)).sumOf { Profile.upgradeCost(part, it) }, p.build[s] == id) } }.sortedWith(compareBy({ it.fitted }, { -it.worth }))
+        val all = p.owned.flatMap { (s, ids) -> ids.filter { s.part(it).price > 0 }.map { id -> val part = s.part(id); Taken(s, id, part.price + (1..p.level(s, id)).sumOf { Profile.upgradeCost(part, it) }, p.build[s] == id) } }.sortedWith(compareBy({ it.fitted }, { -it.worth }))
         for (t in all) { if (c.debt <= 0) break; p.lose(t.slot, t.id); c.debt = max(0, c.debt - money(t.worth * 0.6)); lines += BillLine("Repossessed: ${t.slot.part(t.id).name}") }
         if (c.debt > 0) { lines += BillLine("Nothing left to take. The loan office wrote off ${grouped(c.debt)} cr and blacklisted you from the Crown League"); c.debt = 0; c.blacklisted = true }
         c.debtRaces = 0

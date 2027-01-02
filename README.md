@@ -24,7 +24,8 @@ engines, around 24 courses full of loops, mass drivers, lava, traffic and other 
 - **A story** in twelve chapters, with a choice that changes how it ends.
 - **A career you can lose:** entry fees, repairs, worn parts, bets, pink slips and a loan office that takes
   your engines.
-- **A deep workshop:** 70 parts, tuning, shape, twenty patterns, decals, flames, trails and engine sounds.
+- **Four play styles:** All-round, Fast, Heavy and Nimble, all free to try.
+- **A deep workshop:** 70 parts, shape, twenty patterns, decals, flames, trails and engine sounds.
 - **Ten kinds of pilot** to be, from humans to stone-skinned Golvar.
 - **Multiplayer** for up to six, with room codes over the internet or on the same Wi-Fi with no internet at
   all. Phones and computers can play together. Add bots, or race in teams.

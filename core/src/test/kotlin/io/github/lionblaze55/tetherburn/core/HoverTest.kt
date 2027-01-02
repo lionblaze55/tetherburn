@@ -3,6 +3,7 @@ package io.github.lionblaze55.tetherburn.core
 
 import io.github.lionblaze55.tetherburn.core.data.Build
 import io.github.lionblaze55.tetherburn.core.data.Course
+import io.github.lionblaze55.tetherburn.core.data.HALF_WIDTH
 import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.sim.Event
 import io.github.lionblaze55.tetherburn.core.sim.Field
@@ -60,7 +61,7 @@ class HoverTest {
     }
 
     @Test fun podsBounce() {
-        val a = racer("A"); val b = racer("B"); var bounced = 0; val race = race("salt", a, b) { e, _, _, _, _ -> if (e == Event.BUMP) bounced++ }; val wide = a.stats.halfWidth + b.stats.halfWidth
+        val a = racer("A"); val b = racer("B"); var bounced = 0; val race = race("salt", a, b) { e, _, _, _, _ -> if (e == Event.BUMP) bounced++ }; val wide = HALF_WIDTH + HALF_WIDTH
         repeat(40) { race.step() }; a.at(600.0, -wide * 0.47, race); b.at(600.0, wide * 0.47, race); a.drive = 0.04; b.drive = -0.04; repeat(30) { race.step() }
         assertEquals(1, bounced); assertTrue("${b.d - a.d} $wide", b.d - a.d > wide + 1.2); assertEquals(1.0, minOf(a.hp, b.hp), 1e-9)
     }

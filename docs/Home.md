@@ -12,7 +12,7 @@ can change almost everything about your pod.
 - [Driving](Driving.md): Burn, Tetherburns, drifting, damage and wrecking.
 - [Modes and courses](Modes-and-courses.md): races, knockouts, time trials and every course.
 - [Story and career](Story-and-career.md)
-- [Workshop and pilots](Workshop.md): parts, tuning, paint and the ten kinds of pilot.
+- [Workshop and pilots](Workshop.md): play styles, parts, paint and the ten kinds of pilot.
 - [Multiplayer](Multiplayer.md): room codes and playing on the same Wi-Fi.
 - [Settings and backups](Settings.md)
 - [Linux](Linux.md): installing, keys and files on a computer.

@@ -20,7 +20,7 @@ enum class Paint(val key: String, val label: String, val usual: Int) {
     DECAL("decalC", "Decal", 0xF3EEDF), UNDERGLOW("underC", "Underglow", 0x21C7FF),
 }
 
-/** Choices that change the way a pod looks and sounds. A few add a little to its stats (Stats.kt). */
+/** Choices that change the way a pod looks and sounds. */
 enum class Look(val key: String, val label: String, val usual: String, vararg val options: Pair<String, String>) {
     NOSE(
         "nose", "Engine nose", "none",
@@ -81,8 +81,6 @@ enum class Look(val key: String, val label: String, val usual: String, vararg va
 enum class Dial(val key: String, val lo: Double, val hi: Double, val usual: Double) {
     ENGINE_SIZE("engScale", 0.75, 1.35, 1.0), ENGINE_LENGTH("engLen", 0.75, 1.4, 1.0), SPACING("spacing", 0.7, 1.5, 1.0), TETHER("tether", 0.6, 1.5, 1.0),
     COCKPIT_SIZE("cockScale", 0.75, 1.35, 1.0), RIDE("ride", 0.6, 1.6, 1.0), FINS("finSize", 0.6, 1.6, 1.0),
-    MIX("tMix", -1.0, 1.0, 0.0), GEARING("tGear", -1.0, 1.0, 0.0), STEERING("tSteer", -1.0, 1.0, 0.0), PRESSURE("tBoost", -1.0, 1.0, 0.0),
-    STIFFNESS("tRide", -1.0, 1.0, 0.0), BIAS("tBias", -1.0, 1.0, 0.0),
     PATTERN_SIZE("patScale", 0.4, 2.5, 1.0), PATTERN_ANGLE("patAngle", -90.0, 90.0, 0.0), WEAR("wear", 0.0, 1.0, 0.25), GRIME("grime", 0.0, 1.0, 0.15),
     DECAL_PLACE("decalPos", -2.0, 2.0, 0.0), DECAL_SIZE("decalSize", 0.6, 1.6, 1.0), FLAME_LENGTH("flameLen", 0.5, 1.8, 1.0), PITCH("pitch", 0.6, 1.6, 1.0),
 }
@@ -102,6 +100,8 @@ data class Build(
     operator fun get(p: Paint): Int = paints[p] ?: p.usual
     operator fun get(d: Dial): Double = dials[d] ?: d.usual
     fun part(s: Slot): Part = s.part(get(s))
+    /** Its engine decides how it plays. */
+    val style get() = part(Slot.ENGINE).style
 
     fun with(s: Slot, id: String) = copy(parts = parts + (s to id))
     fun with(l: Look, id: String) = copy(looks = looks + (l to id))

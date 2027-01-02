@@ -1,16 +1,30 @@
 # Workshop and pilots
 
+## Play styles
+
+Your engines decide how your pod plays. There are four styles, and everyone has an engine for each from the start,
+so try them all. You can switch in the workshop, or under **Play style** when you set up a quick race or wait in a room.
+
+| Style | Good at | Bad at | Engines |
+|---|---|---|---|
+| All-round | Getting back up to speed. No weak spot | Nothing it's best at | Scrapjet 40, Vanguard Turbine |
+| Fast | Straights and boosting | Bends, bumps, starting from slow | Longbore, Sunspear |
+| Heavy | Winning bumps, ramming, taking hits | Turning, getting back up to speed | Twin Stack, Hammerhead |
+| Nimble | Turning, holding a line, building drift sparks | Top speed, being pushed about | Ramscoop, Razor Blade |
+
+None of them is better than the others. Between equally good drivers each wins about a quarter of the races, but they
+like different courses: twisty ones suit Nimble, long straights suit Fast.
+
 ## Parts
 
 There are thirteen slots: frame, engines, cockpit, intakes, injectors, nozzles, stabilizers, repulsors,
 binder, air brakes, repair unit, plating and rams. Tap a part you don't own to see what it would change
 before you buy it. Green numbers are better, red ones worse.
 
-The **frame** decides how many engines you have and where they sit, from a single huge one to four. It
-changes how wide you are, which matters in a slot canyon.
+Each part can be upgraded twice, for 12% more of what it's good at each time.
 
-Each part can be upgraded twice, for 12% more of what it's good at each time. In races with even pods, upgrades don't count
-and better parts only change what the pod is good at.
+Parts, upgrades and your pilot's edge count in the story, the career, and races without even pods. With even pods, only
+the play style does. However wide a pod looks, it takes up the same room on the road as any other.
 
 ## What the numbers mean
 
@@ -26,12 +40,9 @@ and better parts only change what the pod is good at.
 | Mending | How fast the hull repairs itself |
 | Ramming | How much your rams hurt |
 
-Weight counts too. Heavy pods hit harder and turn slower.
+## Body and paint
 
-## Tune, shape, body and paint
-
-**Tune** and **Shape** are free, and every slider is a trade: longer engines are faster and turn worse,
-a short tether turns quicker and swings less. **Body** has noses, add-ons, spoilers, numbers and decals.
+All of this is free and only changes how a pod looks. **Body** has sliders for its shape, noses, add-ons, spoilers, numbers and decals.
 Each row shows what you have now; tap it to change it, and the pod changes as you watch. **Paint** and **Effects** cover colours, twenty patterns, finishes, wear, flames, trails, underglow and
 how the engine sounds.
 
@@ -40,7 +51,7 @@ copies how a pod looks but not its parts.
 
 ## Pilots
 
-There are ten kinds, each with a small edge:
+There are ten kinds, each with a small edge in races without even pods:
 
 | Kind | Edge |
 |---|---|
@@ -48,11 +59,9 @@ There are ten kinds, each with a small edge:
 | Vaskari | Mends much faster |
 | Ollo | Turns better |
 | Krinn | More thrust, slightly less armor |
-| Thrask | Tough and hits hard, but heavy and slower to turn |
-| Mireling | Very light, slightly less armor |
+| Thrask | Tough and hits hard, but slower to turn |
+| Mireling | A lot more hold and a little thrust, slightly less armor |
 | Sereth | Much better Burn |
 | Quill | Higher top speed, slightly less hold |
-| Golvar | Armor and hold, but heavy with a weaker boost |
+| Golvar | Armor and hold, but a weaker boost |
 | Nyx | A stronger boost |
-
-Heavier builds of the same kind add a bit more weight.

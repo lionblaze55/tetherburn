@@ -9,6 +9,7 @@
  */
 package io.github.lionblaze55.tetherburn.core.sim
 
+import io.github.lionblaze55.tetherburn.core.data.HALF_WIDTH
 import io.github.lionblaze55.tetherburn.core.util.lerp
 import kotlin.math.abs
 import kotlin.math.max
@@ -72,7 +73,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
         if (!playing(r)) { r.hook = null; if (r.finished) r.power = null; return }
         if (pressed) use(r); r.hook?.let { reel(r, it, dt) }
         val w = track.wrap(r.s); val low = r.y - track.heightAt(r.s, r.d) < 4
-        if (low) mines.firstOrNull { abs(track.ahead(it.s, w)) < 2.6 && abs(it.d - r.d) < r.stats.halfWidth * 0.7 + MINE_SIZE && r.itemT <= 0 && (if (it.owner === r) race.t - it.since > 2 else it.owner?.mate(r) != true) }?.let { mines -= it; hit(r, it) }
+        if (low) mines.firstOrNull { abs(track.ahead(it.s, w)) < 2.6 && abs(it.d - r.d) < HALF_WIDTH * 0.7 + MINE_SIZE && r.itemT <= 0 && (if (it.owner === r) race.t - it.since > 2 else it.owner?.mate(r) != true) }?.let { mines -= it; hit(r, it) }
     }
 
     private fun use(r: Racer) {

@@ -126,8 +126,9 @@ fun BoxScope.FixtureScreen(app: AppModel, s: Screen.Fixture) {
     fun setup(w: Wager?, goal: String = "") = RaceSetup(Mode.CAREER, course, r.reverse, if (ko) RaceSetup.ENDLESS else listOf(2, 3, 3, 4)[s.league], if (ko) RaceKind.KNOCKOUT else RaceKind.RACE, 7, league.tier, RaceSetup.CAREER_SKILL[s.league], 0.09, true, s.league * 100 + s.race * 7 + p.career.races, league = s.league, fixture = s.race, wager = w, goal = goal)
     val grid = remember { setup(null).grid() }; val rival = grid.last().name
     // a pink slip needs a part worth staking and a better one to win
-    fun place(q: Slot) = q.parts.indexOfFirst { it.id == b[q] }
-    val slots = Slot.entries.filter { place(it) in 1 until it.parts.size - 1 }; val slot = staked?.takeIf { it in slots } ?: slots.firstOrNull(); fun theirs(q: Slot) = q.parts.let { l -> val i = place(q); l[(i + if (i < l.size - 2) 2 else 1).coerceAtMost(l.size - 1)] }
+    fun better(q: Slot) = q.parts.filter { it.price > b.part(q).price }
+    fun theirs(q: Slot) = better(q).let { it.getOrElse(1) { _ -> it[0] } }
+    val slots = Slot.entries.filter { b.part(it).price > 0 && better(it).isNotEmpty() }; val slot = staked?.takeIf { it in slots } ?: slots.firstOrNull()
     val worn = Slot.entries.filter { p.condition(it, b[it]) < 45 }.map { b.part(it).name }
     fun go() {
         val w = if (bet == Bet.CREDITS && amount in 1..spare) Wager.Credits(grid.size - 1, amount) else if (bet == Bet.SLIP && slot != null) Wager.Slip(grid.size - 1, slot, b[slot], theirs(slot).id) else null; val ready = setup(w, if (w != null) "Beat $rival to win your bet" else "")
@@ -174,6 +175,7 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
             if (!whole) Say(q.course.note, Modifier.padding(top = 3.dp), 16, line = 1.25); trophy(p, q.cup)?.let { Say("Your best here: $it", Modifier.padding(top = 5.dp), 16, bold = true, colour = Look.yellow) }
         }
         Column(Modifier.weight(1f)) {
+            StyleFold(app, folds)
             Fold(folds, "Event", q.event.label) { Pick(q.event, QuickEvent.entries.map { it to it.label }) { set(q.copy(event = it)) }; Blurb(q.event.blurb) }
             FoldPick(folds, "Speed", q.speed, Speed.entries.map { it to it.label }) { set(q.copy(speed = it)) }
             val laps = q.event == QuickEvent.RACE || q.event == QuickEvent.TRIAL; val way = if (q.reverse) "Reverse" else "Normal"
@@ -185,7 +187,7 @@ fun BoxScope.QuickScreen(app: AppModel) = Sheet("Quick race", { app.back() }, cr
             val rules = (if (q.event == QuickEvent.TRIAL) emptyList() else listOf("Items" to q.items, "Wrecking" to q.fights)) + ("Even pods" to q.even); val on = rules.filter { it.second }
             Fold(folds, "Rules", if (on.size == rules.size) (if (on.size == 1) on[0].first else "All on") else if (on.isEmpty()) "All off" else on.joinToString { it.first }) {
                 if (q.event != QuickEvent.TRIAL) { Switch("Items", q.items) { set(q.copy(items = it)) }; Switch("Wrecking", q.fights) { set(q.copy(fights = it)) } }
-                Switch("Even pods", q.even) { set(q.copy(even = it)) }; Blurb("With even pods, parts decide what yours is good at, not how quick it is. Upgrades don't count.")
+                Switch("Even pods", q.even) { set(q.copy(even = it)) }; Blurb("With even pods only play styles count, and no pod is better than another. Off, your parts and upgrades count too.")
             }
         }
     }

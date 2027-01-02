@@ -30,7 +30,8 @@ object Rivals {
         for (s in Slot.entries) {
             val last = s.parts.size - 1
             val lo = floor(last * max(0.0, tier * 0.34 - 0.1)).toInt(); val hi = ceil(last * min(1.0, 0.14 + tier * 0.32)).toInt()
-            parts[s] = s.parts[rng.int(lo, hi)].id
+            // any style, with one of the free engines at the bottom and a bought one at the top
+            parts[s] = s.parts[if (s == Slot.ENGINE) rng.int(if (tier < 2) 0 else 4, if (tier < 1) 3 else 7) else rng.int(lo, hi)].id
         }
         if (rng.chance(0.55)) parts[Slot.FRAME] = "twin"
         val looks = LinkedHashMap<Look, String>()

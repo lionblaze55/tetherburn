@@ -78,4 +78,15 @@ class MirrorTest {
         assertTrue(total / n < 4); assertTrue(worst < 40); assertEquals(1, heard.count { it == Event.GO }); assertTrue(heard.count { it == Event.BLOWUP } >= host.racers.sumOf { it.blowups } - 1)
         assertEquals(host.racers.map { it.place }, guest.racers.map { it.place }); assertEquals(host.racers.map { it.lap }, guest.racers.map { it.lap })
     }
+
+    /** Whoever is told about a finish on a guest's machine can already say which place it was. */
+    @Test fun aGuestKnowsItsPlaceAsItFinishes() {
+        val people = listOf("host", "p1").map { Member(it, Pilot(it), Build(), host = it == "host") }; val grid = RoomRules().grid(people + Rivals.NAMES.take(4).mapIndexed { i, n -> Member.bot("b$i", n, 1, Team.BLUE) }, 7)
+        val track = Track(Course.of("bantam")!!); val rules = { far: Boolean -> RaceRules(laps = 1, untilAllFinish = true, remote = far) }; val news = ArrayList<JsonElement>(); val places = HashMap<Int, Int>()
+        val host = Race(track, grid.map { it.racer(it.netId == "host") }, rules(false), Rng(5)::next, RaceListener { e, r, o, i, v -> Mirror.event(e, r, o, i, v)?.let { news.add(it) } })
+        val guest = Race(track, grid.map { it.racer(it.netId == "p1") }, rules(true), Rng(6)::next); val mirror = Mirror(guest, RaceListener { e, r, _, _, _ -> if (e == Event.FINISH) places[r!!.id] = r.finishPlace })
+        var step = 0; while (!host.over && host.t < 200) { for (r in host.racers) if (r.human) { r.ai = true; host.think(r); r.ai = false }; host.step(); if (++step % 3 == 0) { mirror.hear(Json.parseToJsonElement(snapshot(host, news).toString()).obj!!, step * STEP, 0.0); news.clear() } }
+        mirror.hear(Json.parseToJsonElement(snapshot(host, news).toString()).obj!!, step * STEP, 0.0)
+        val theirs = host.racers.filter { it.finished }.associate { it.id to it.finishPlace }; assertTrue(theirs.size >= 2 && guest.player!!.id in theirs); assertEquals(theirs, places)
+    }
 }

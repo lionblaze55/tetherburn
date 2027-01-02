@@ -5,15 +5,14 @@ package io.github.lionblaze55.tetherburn.core.save
 
 import io.github.lionblaze55.tetherburn.core.data.Build
 import io.github.lionblaze55.tetherburn.core.data.Slot
-import io.github.lionblaze55.tetherburn.core.data.TUNING
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.util.Base64
 
 object ShareCode {
     private const val MARK = "TB2"
-    /** Left out: the name, the parts, and how it is tuned. */
-    private val PRIVATE = Slot.entries.map { it.key }.toSet() + TUNING.map { it.dial.key } + "name"
+    /** Left out: the name and the parts. */
+    private val PRIVATE = Slot.entries.map { it.key }.toSet() + "name"
 
     fun of(b: Build) = MARK + Base64.getEncoder().encodeToString(JsonObject(b.toJson().filterKeys { it !in PRIVATE }).toString().toByteArray())
 

@@ -27,10 +27,11 @@ on that release or newer.
 
 `./gradlew test` runs every test. They need no phone. `./gradlew :core:test` runs only the game's own:
 
-- **OriginalTest** checks the game still is the one it was ported from. Version 4 was written in
-  JavaScript, and `core/src/test/resources/original/` holds what it made: random numbers, courses, pods,
-  loose rocks and crates, and twelve whole races, step by step. The courses have been rebuilt since, so it
-  uses the old layouts, kept in `OriginalCourses.kt`.
+- **OriginalTest** checks that what came over from version 4 still is what it was. That one was written in JavaScript, and
+  `core/src/test/resources/original/` holds what it made: random numbers, courses, pods, loose rocks and crates. The
+  courses have been rebuilt since, so it uses the old layouts, kept in `OriginalCourses.kt`.
+- **StyleTest** races the four play styles against each other, with simulated people of different skill. Each has to win its
+  share and have courses it likes. Run it after changing `data/PlayStyle.kt` or anything about how pods drive.
 - **CourseTest** races every course both ways and checks that rivals get round without falling much, that roads
   don't run into each other, and that mass drivers and repulsors reach the other side at any speed.
 - **ClearRoadTest** checks that no scenery sticks into any road, and that nothing on the road is on top of

@@ -77,6 +77,7 @@ fun BoxScope.LobbyScreen(app: AppModel) {
         }
         val people = room.people.size; val bots = room.members.size - people; val waiting = room.members.count { !it.ready }
         Fold(folds, "Racers", "$people player${if (people == 1) "" else "s"}, $bots bot${if (bots == 1) "" else "s"}" + if (waiting > 0) ", $waiting not ready" else "") { Racers(room) }
+        StyleFold(app, folds)
         Fold(folds, "Match settings", "${if (r.cup) "${Cup.of(Course.of(r.course)!!).label}, race ${room.standings.round % Standings.RACES + 1} of ${Standings.RACES}" else Course.of(r.course)!!.name}, ${r.speed.label}") { RulesView(room) }
         Fold(folds, "Chat", room.chat.lastOrNull()?.let { (if (it.who == null) "" else "${it.who}: ") + it.text }.orEmpty()) { Chat(room) }
     }
@@ -103,7 +104,7 @@ private fun RacerRow(room: Room, folds: Folds, m: Member) {
     Item(if (change) ({ folds.flip(m.id) }) else null, mine) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             TwoTone(m.build[Paint.MAIN], m.pilot.skin)
-            Column(Modifier.weight(1f)) { Say(m.name + if (m.host) " (host)" else "", size = 18, heavy = true, lines = 1); Say((if (m.skill != null) "Bot, ${skill[m.skill!!].lowercase()}" else if (m.ready) "Ready" else "Not ready") + (if (points != null && room.standings.round > 0) ". $points points" else ""), size = 14.5, colour = if (!m.bot && m.ready) Look.good else Look.muted, lines = 1) }
+            Column(Modifier.weight(1f)) { Say(m.name + if (m.host) " (host)" else "", size = 18, heavy = true, lines = 1); Say((if (m.skill != null) "Bot, ${skill[m.skill!!].lowercase()}" else if (m.ready) "Ready" else "Not ready") + ". ${m.build.style.label}" + (if (points != null && room.standings.round > 0) ". $points points" else ""), size = 14.5, colour = if (!m.bot && m.ready) Look.good else Look.muted, lines = 1) }
             val other = Team.entries.first { it != m.team }; if (room.rules.teams && (room.hosting || mine)) Btn("To ${other.label}", fill = rgb(other.colour), size = 14, drop = 0.dp) { room.setTeam(m.id, other) }
             if (change) Chevron(open)
         }

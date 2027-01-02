@@ -1,5 +1,5 @@
 /*
- * The workshop: buying and fitting parts, tuning, shaping and painting a pod.
+ * The workshop: buying and fitting parts, shaping and painting a pod.
  */
 package io.github.lionblaze55.tetherburn.ui
 
@@ -42,10 +42,10 @@ import io.github.lionblaze55.tetherburn.core.data.DIAL_SPEED
 import io.github.lionblaze55.tetherburn.core.data.Liveries
 import io.github.lionblaze55.tetherburn.core.data.Look as Style
 import io.github.lionblaze55.tetherburn.core.data.Paint
+import io.github.lionblaze55.tetherburn.core.data.PlayStyle
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Stat
 import io.github.lionblaze55.tetherburn.core.data.Stats
-import io.github.lionblaze55.tetherburn.core.data.TUNING
 import io.github.lionblaze55.tetherburn.core.race.grouped
 import io.github.lionblaze55.tetherburn.core.save.Profile
 import io.github.lionblaze55.tetherburn.core.save.ShareCode
@@ -58,12 +58,12 @@ import kotlin.math.max
 import kotlin.math.min
 import io.github.lionblaze55.tetherburn.core.data.Dial as Setting
 
-private enum class Tab(val label: String) { PARTS("Parts"), TUNE("Tune"), BODY("Body"), SHAPE("Shape"), PAINT("Paint"), EFFECTS("Effects"), BUILDS("Builds") }
+private enum class Tab(val label: String) { PARTS("Parts"), BODY("Body"), PAINT("Paint"), EFFECTS("Effects"), BUILDS("Builds") }
 
-/** The sliders that shape the pod, and what each one trades. */
+/** The sliders that shape the pod. */
 private val SHAPE = listOf(
-    Triple(Setting.ENGINE_SIZE, "Engine size", "Bigger pulls and rams harder, but adds weight"), Triple(Setting.ENGINE_LENGTH, "Engine length", "Longer gains top speed and loses turning"), Triple(Setting.SPACING, "Engine stance", "Wider grips better and turns slower"),
-    Triple(Setting.TETHER, "Tether length", "Shorter turns faster. Longer swings wide and holds bends better"), Triple(Setting.COCKPIT_SIZE, "Cockpit size", "Bigger adds armor and weight"), Triple(Setting.RIDE, "Ride height", "Higher is slightly faster but loses grip"), Triple(Setting.FINS, "Fin size", "Bigger grips better but drags"),
+    Setting.ENGINE_SIZE to "Engine size", Setting.ENGINE_LENGTH to "Engine length", Setting.SPACING to "Engine stance", Setting.TETHER to "Tether length",
+    Setting.COCKPIT_SIZE to "Cockpit size", Setting.RIDE to "Ride height", Setting.FINS to "Fin size",
 )
 
 private fun percent(v: Double) = "${roundInt(v * 100)}%"
@@ -74,7 +74,7 @@ fun BoxScope.WorkshopScreen(app: AppModel) {
     val p = app.profile; val b = p.build; var tab by remember { mutableStateOf(Tab.PARTS) }; var slot by remember { mutableStateOf(Slot.ENGINE) }
     Ratings(p, app.preview)
     Sheet("Workshop", { app.back() }, credits(p.credits), tabs = { Tabs(tab) { tab = it; app.preview = null } }, footer = if (tab == Tab.PARTS && (app.preview != null || p.level(slot, b[slot]) < 2)) ({ PartAction(app, p, slot, Modifier.weight(1f)) }) else null) {
-        when (tab) { Tab.PARTS -> Parts(app, p, slot) { slot = it; app.preview = null }; Tab.TUNE -> Tune(app, b); Tab.BODY -> Body(app, b); Tab.SHAPE -> Shape(app, b); Tab.PAINT -> Paints(app, b); Tab.EFFECTS -> Effects(app, b); Tab.BUILDS -> Builds(app, p) }
+        when (tab) { Tab.PARTS -> Parts(app, p, slot) { slot = it; app.preview = null }; Tab.BODY -> Body(app, b); Tab.PAINT -> Paints(app, b); Tab.EFFECTS -> Effects(app, b); Tab.BUILDS -> Builds(app, p) }
     }
 }
 
@@ -88,7 +88,7 @@ private fun Tabs(now: Tab, onPick: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().
 @Composable
 private fun BoxScope.Ratings(p: Profile, preview: Pair<Slot, String>?) = Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(0.46f).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp), Arrangement.SpaceBetween) {
     val b = p.build; val now = Stats.of(b, p.pilot, p.upkeep()); val next = preview?.let { Stats.of(b.with(it.first, it.second), p.pilot, p.upkeep()) } ?: now
-    Column { Say(b.name, size = 24, loud = true, outline = 6.dp, lines = 1); Say("${b.part(Slot.FRAME).name}. ${next.kg} kg. Top speed ${roundInt(next.top * DIAL_SPEED)} km/h", size = 16, bold = true, outline = 4.dp, lines = 1) }
+    Column { Say(b.name, size = 24, loud = true, outline = 6.dp, lines = 1); Say("${next.style.label}. Top speed ${roundInt(next.top * DIAL_SPEED)} km/h", size = 16, bold = true, outline = 4.dp, lines = 1) }
     var drag by remember { mutableStateOf(true) }; LaunchedEffect(Unit) { delay(3500); drag = false }
     if (drag) Say("Drag to spin", Modifier.align(Alignment.CenterHorizontally).inked(Look.cream, 8.dp, 2.5.dp).padding(horizontal = 12.dp, vertical = 5.dp), 15, bold = true, colour = Look.ink)
     Box(Modifier.fillMaxWidth().inked(Look.panel, 12.dp).padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 5.dp)) { Grid(3, Stat.entries, 13.dp) { k ->
@@ -132,14 +132,23 @@ private fun Parts(app: AppModel, p: Profile, slot: Slot, onSlot: (Slot) -> Unit)
         val own = part.id in p.owned.getValue(slot); val on = b[slot] == part.id; val level = p.level(slot, part.id); val condition = p.condition(slot, part.id)
         Item({ if (own) { app.preview = null; app.build(b.with(slot, part.id)) } else app.preview = if (trying === part) null else slot to part.id }, on, border = if (trying === part) Look.teal else null) {
             Row { Say(part.name + if (level > 0) " ${Profile.LEVELS[level]}" else "", Modifier.weight(1f), 18, heavy = true); Say(if (own) (if (on) "Fitted" else "Owned") + (if (condition < 100) ", ${roundInt(condition)}%" else "") else credits(part.price), size = 16, heavy = !own, colour = if (own) Look.muted else Look.yellow) }
+            if (slot == Slot.ENGINE) Say("${part.style.label}: ${part.style.about.replaceFirstChar(Char::lowercase)}", size = 15, bold = true, colour = Look.teal, line = 1.25)
             if (on || trying === part) Say(part.about, size = 15, colour = Look.muted, line = 1.25)
             if (own && condition < 100) { Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).drawBehind { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Look.ink, cornerRadius = r); drawRoundRect(if (condition < 35) Look.coral else if (condition < 65) Look.yellow else Look.teal, size = Size(size.width * (condition / 100).toFloat(), size.height), cornerRadius = r) }) }
-            if (!on) { val s = Stats.of(b.with(slot, part.id), p.pilot, p.upkeep()); val kg = s.kg - now.kg; FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (k in Stat.entries) { val d = roundInt(s[k]) - roundInt(now[k]); if (d != 0) Say("${signed(d)} ${k.short}", size = 15, bold = true, colour = if (d > 0) Look.good else Look.bad) }; if (kg != 0) Say("${signed(kg)} kg", size = 15, bold = true, colour = Look.muted)
+            // another style changes so much that the line above says it better
+            if (!on && (slot != Slot.ENGINE || part.style == b.style || trying === part)) { val s = Stats.of(b.with(slot, part.id), p.pilot, p.upkeep()); FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (k in Stat.entries) { val d = roundInt(s[k]) - roundInt(now[k]); if (d != 0) Say("${signed(d)} ${k.short}", size = 15, bold = true, colour = if (d > 0) Look.good else Look.bad) }
             } }
         }
     }
     Blurb(slot.blurb)
+}
+
+/** Picks how the pod plays, by fitting the best engine they have for it. */
+@Composable
+internal fun StyleFold(app: AppModel, folds: Folds) {
+    val p = app.profile; val now = p.build.style
+    Fold(folds, "Play style", now.label) { Pick(now, PlayStyle.entries.map { it to it.label }) { app.build(p.build.with(Slot.ENGINE, p.engine(it).id)) }; Blurb(now.about) }
 }
 
 // --- the free tabs ---
@@ -154,25 +163,16 @@ private fun chosen(b: Build, l: Style) = l.options.toList().first { it.first == 
 private fun OptionsFold(app: AppModel, b: Build, folds: Folds, l: Style, more: @Composable () -> Unit = {}) = Fold(folds, l.label, chosen(b, l)) { Options(app, b, l); more() }
 
 @Composable
-private fun Tune(app: AppModel, b: Build) {
-    var about by remember { mutableStateOf("Every slider trades one strength for another. The middle is neutral.") }; Blurb(about)
-    for (t in TUNING) Slide(app, b, t.dial, t.label, 0.05, { roundInt(it * 100).let { n -> if (n == 0) "Neutral" else signed(n) } }) { about = t.about }
-    Buttons { Btn("Reset tuning") { app.build(TUNING.fold(b) { x, t -> x.with(t.dial, 0.0) }) } }
-}
-
-@Composable
-private fun Shape(app: AppModel, b: Build) {
-    var about by remember { mutableStateOf("Every slider changes how the pod looks and drives.") }; Blurb(about)
-    for ((d, name, note) in SHAPE) Slide(app, b, d, name) { about = note }
-    Buttons { Btn("Reset shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, 1.0) }) }; Btn("Random shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, d.lo + Math.random() * (d.hi - d.lo)) }) } }
-}
-
-@Composable
 private fun Body(app: AppModel, b: Build) {
-    val folds = rememberFolds(); for (l in listOf(Style.NOSE, Style.GREEBLE, Style.SPOILER)) OptionsFold(app, b, folds, l)
+    val folds = rememberFolds()
+    Fold(folds, "Shape") {
+        for ((d, name) in SHAPE) Slide(app, b, d, name)
+        Buttons { Btn("Reset shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, 1.0) }) }; Btn("Random shape") { app.build(SHAPE.fold(b) { x, (d) -> x.with(d, d.lo + Math.random() * (d.hi - d.lo)) }) } }
+    }
+    for (l in listOf(Style.NOSE, Style.GREEBLE, Style.SPOILER)) OptionsFold(app, b, folds, l)
     Fold(folds, "Race number", "${b.number}") { Dial("Number", b.number.toDouble(), 0.0, 99.0, "${b.number}", step = 1.0) { app.build(app.profile.build.copy(number = roundInt(it))) }; Options(app, b, Style.FONT) }
     OptionsFold(app, b, folds, Style.DECAL) { Slide(app, b, Setting.DECAL_PLACE, "Position", 0.05, { "%.1f".format(java.util.Locale.US, it) }); Slide(app, b, Setting.DECAL_SIZE, "Size") }
-    Blurb("All free. Most have a tiny effect on your stats.")
+    Blurb("All free, and only for looks.")
 }
 
 /** Picks which of [paints] to change, and its colour. */

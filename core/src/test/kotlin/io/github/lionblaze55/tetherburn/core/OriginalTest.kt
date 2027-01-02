@@ -6,10 +6,8 @@ package io.github.lionblaze55.tetherburn.core
 
 import io.github.lionblaze55.tetherburn.core.data.Biome
 import io.github.lionblaze55.tetherburn.core.data.Build
-import io.github.lionblaze55.tetherburn.core.data.Pilot
 import io.github.lionblaze55.tetherburn.core.data.Slot
 import io.github.lionblaze55.tetherburn.core.data.Rivals
-import io.github.lionblaze55.tetherburn.core.data.Stats
 import io.github.lionblaze55.tetherburn.core.gfx.Mesh
 import io.github.lionblaze55.tetherburn.core.gfx.cockpitMesh
 import io.github.lionblaze55.tetherburn.core.gfx.engineMesh
@@ -28,19 +26,13 @@ import io.github.lionblaze55.tetherburn.core.save.pilotFrom
 import io.github.lionblaze55.tetherburn.core.save.text
 import io.github.lionblaze55.tetherburn.core.save.toJson
 import io.github.lionblaze55.tetherburn.core.sim.Obstacle
-import io.github.lionblaze55.tetherburn.core.sim.Race
-import io.github.lionblaze55.tetherburn.core.sim.RaceKind
-import io.github.lionblaze55.tetherburn.core.sim.RaceRules
-import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.Track
 import io.github.lionblaze55.tetherburn.core.util.Rng
-import io.github.lionblaze55.tetherburn.core.util.clamp
 import io.github.lionblaze55.tetherburn.core.util.fractalNoise
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import kotlin.math.abs
 
 class OriginalTest {
     private fun read(name: String) = Json.parseToJsonElement(javaClass.getResource("/original/$name")!!.readText())
@@ -68,15 +60,12 @@ class OriginalTest {
         }
     }
 
-    @Test fun rivalsAndStatsMatch() {
+    /** Engines are picked another way now, and tuning is gone. Everything else about a rival is as it was. */
+    @Test fun rivalsMatch() {
         for (w in world["builds"].list) {
-            val o = w.obj!!; val seed = o["seed"].int!!; val g = Rng(seed); val theirs = o["build"].obj!!
-            val b = Rivals.build(g, o["tier"].int!!, theirs["name"].text!!); val p = Rivals.pilot(g, "x")
-            val mine = b.toJson(); for ((k, v) in theirs) if (v.num == null) assertEquals("$seed $k", v, mine[k]) else assertEquals("$seed $k", v.num!!, mine[k].num!!, 1e-9)
-            assertEquals(b.toJson(), buildFrom(theirs).toJson()); assertEquals(p, pilotFrom(o["pilot"]))
-            val s = Stats.of(b, p)
-            val all = s.rating.toList() + listOf(s.kg.toDouble(), s.top, s.accel, s.sideSpeed, s.hold, s.brake, s.burnRate, s.burnGain, s.boostGain, s.armorMul, s.repairRate, s.slamPower, s.halfWidth)
-            o["stats"]!!.nums.forEachIndexed { i, v -> assertEquals("$seed stat $i", v, all[i], 2e-6) }
+            val o = w.obj!!; val seed = o["seed"].int!!; val g = Rng(seed); val theirs = buildFrom(o["build"])
+            val b = Rivals.build(g, o["tier"].int!!, theirs.name); val p = Rivals.pilot(g, "x")
+            assertEquals("$seed", theirs.with(Slot.ENGINE, b[Slot.ENGINE]).toJson(), b.toJson()); assertEquals(p, pilotFrom(o["pilot"]))
         }
     }
 
@@ -118,29 +107,5 @@ class OriginalTest {
         val o = read("scenery.json").obj!!
         val names = mapOf("rock0" to Thing.ROCK_0, "rock1" to Thing.ROCK_1, "rock2" to Thing.ROCK_2, "pillar" to Thing.PILLAR, "mover" to Thing.MOVER, "crate" to Thing.CRATE, "cell" to Thing.CELL, "vent" to Thing.VENT)
         for ((b, l) in o["things"].obj!!) { val mine = things(Scenery.of(Biome.valueOf(b.uppercase()))); for ((k, v) in names) same("$b $k", l.obj!![k]!!.nums, fingerprint(mine.getValue(v)), 0.3) }
-    }
-
-
-    /** Runs the same twelve races with the same random numbers and follows them from start to finish. */
-    @Test fun racesMatch() {
-        for (w in read("races.json").list) {
-            val o = w.obj!!; val track = Track(OriginalCourses.of(o["track"].text), o["rev"].toString() == "true", tidy = false); val g = Rng(o["seed"].int!!); val tier = o["tier"].int!!
-            val racers = (0 until 7).map { i -> val b = Rivals.build(g, tier, "r$i"); Racer("r$i", b, Rivals.pilot(g, "r$i"), ai = true, skill = 0.78 + i * 0.03, aggro = if (i % 3 == 2) 0.6 else 0.0) }
-            val me = Racer("me", Build(), Pilot(), ai = false, local = true); val all = racers + me
-            val race = Race(track, all, RaceRules(finesse = false, laps = 1, kind = if (o["mode"].text == "knockout") RaceKind.KNOCKOUT else RaceKind.RACE), g::next)
-            val trace = o["trace"].list; var n = 0; var worst = 0.0; var apart = -1
-            while (!race.over && n < 60 * 150) {
-                val k = track.bendAt(me.s + me.v * 0.2)
-                me.input.steer = clamp((track.lineAt(me.s + me.v * 0.4) - me.d) * 0.12 + k * 70, -1.0, 1.0); me.input.drift = abs(k) * me.v > 0.6
-                me.input.boost = race.t > -0.2 && if (me.boosting) me.burn > 0.05 else me.burn > 0.5
-                race.step(); n++
-                if (n % 30 == 0 && apart < 0) trace.getOrNull(n / 30 - 1)?.list?.forEachIndexed { i, a ->
-                    val v = a.nums; val r = all[i]; val off = maxOf(abs(v[0] - r.s), abs(v[1] - r.d), abs(v[2] - r.v), abs(v[4] - r.burn) * 10); worst = maxOf(worst, if (off < 0.5) off else 0.0); if (off >= 0.5 && apart < 0) apart = n
-                }
-            }
-            println("%-10s %5d steps (%5d before), furthest apart %.5f%s".format(o["track"].text, n, o["steps"].int, worst, if (apart < 0) "" else ", parted at step $apart"))
-            assertEquals("${o["track"].text} parted at step $apart", -1, apart); assertEquals(o["steps"].int, n)
-            assertEquals(o["places"]!!.nums.map { it.toInt() }, all.map { it.place })
-        }
     }
 }
