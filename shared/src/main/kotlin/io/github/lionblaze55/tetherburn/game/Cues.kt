@@ -71,7 +71,7 @@ class Cues(
             e == Event.RAM && other === me -> { synth.play(Effect.RAM); jolt(1.0, 0.8, 80); pop("Oof!", CORAL, loud = true) }
             e == Event.BUMP && (mine || other === me) -> { synth.play(Effect.BUMP, value, (if ((if (mine) other!! else r).d > me.d) 1 else -1) * 0.5); jolt(0.2 + 0.25 * value, 0.0, 15 + (value * 25).toInt()) }
             e == Event.USE && other === me -> { synth.play(Effect.HOOK); buzz(70); if (Power.entries[value.toInt()] == Power.SEEKER) say("Seeker on its way! Get a kick as it strikes", 2.4) else say("Harpooned by ${r.name}. Swerve or get a kick!", 1.8) }
-            e == Event.USE && !mine && Power.entries[value.toInt()] == Power.PULSE && me.s > r.s && !me.mate(r) && !me.finished -> { pulseT = Powers.CHARGE; synth.play(Effect.HOOK); buzz(70); say("Ion pulse! Get a kick as it goes off", 1.8) }
+            e == Event.USE && !mine && Power.entries[value.toInt()] == Power.PULSE && me.s > r.s && !me.mate(r) && !me.finished -> { pulseT = race.powers!!.pulseAt - race.t; synth.play(Effect.HOOK); buzz(70); say("Ion pulse! Get a kick as it goes off", 1.8) }
             e == Event.STRUCK && other === me && !mine -> { synth.play(Effect.PING); if (value > 0) pop("Got ${r.name}!", YELLOW, loud = true) else pop("${r.name} threw it off") }
             e == Event.UNHOOKED && other === me && value > 0 -> { synth.play(Effect.BUMP); pop("They shook it off") }
             e == Event.MINED && other === me && !mine && value > 0 -> { synth.play(Effect.PING); pop("Mine hit ${r.name}", YELLOW) }

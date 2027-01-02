@@ -23,6 +23,8 @@ data class Settings(
     /** The PeerJS server that room codes go through. */
     val server: String = PUBLIC_SERVER,
 ) {
+    /** [assist] as a share, for [io.github.lionblaze55.tetherburn.core.sim.RaceRules.assist]. */
+    val help get() = listOf(0.15, 0.5, 0.8)[assist]
     companion object { const val PUBLIC_SERVER = "wss://0.peerjs.com/peerjs" }
 }
 

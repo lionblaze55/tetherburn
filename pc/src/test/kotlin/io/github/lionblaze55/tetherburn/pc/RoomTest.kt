@@ -82,8 +82,15 @@ class RoomTest {
         onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.set(h.rules.copy(laps = 1)) }; wait("a new race to need a new yes") { !h.canStart && g.me?.ready == false && g.rules.laps == 1 }
         onUi { g.setReady(true) }; wait("ready again") { h.canStart }; onUi { h.start() }; wait("the start") { guestApp.setup != null }
         val a = hostApp.setup!!.entries!!; val b = guestApp.setup!!.entries!!; assertEquals(4, b.size); assertEquals(a.map { it.name }, b.map { it.name }); assertTrue(h.waiting()); g.loaded(); wait("everyone to load") { !h.waiting() }
-        g.sendHands(Input().apply { steer = -0.5; boost = true; item = true }); wait("the guest's hands") { h.hands(g.myId)?.let { it.steer == -0.5 && it.boost && it.item && !it.drift } == true }
+        val hands = Input(); g.sendHands(Input().apply { steer = -0.5; boost = true; item = true }, 2.0, 1); wait("the guest's hands") { h.reins(g.myId)?.take(2.0, hands); hands.steer == -0.5 && hands.boost && hands.item && !hands.drift && hands.tier == 1 }
         val race = Race(Track(hostApp.setup!!.course), a.map { it.racer(it.netId == "host") }, RaceRules()); onUi { h.finish(race) }; wait("the results") { guestApp.results?.size == 4 }; assertNotNull(guestApp.results!!.firstOrNull { it.netId == g.myId }); assertFalse(onUi { h.racing || g.racing || h.canStart })
+    }
+
+    /** Everyone keeps the steering help they have chosen, on both sides, and can change it in the room. */
+    @Test fun steeringHelpIsYourOwn() {
+        val (h, g) = join("5.0.0", "5.0.0"); onUi { h.look(member("Hana").copy(help = 0.15)); g.look(member("Gus").copy(help = 0.8)) }; wait("the help") { g.people.map { it.help } == listOf(0.15, 0.8) }
+        onUi { g.setReady(true) }; wait("ready") { h.canStart }; onUi { h.start() }; wait("the start") { guestApp.setup != null }
+        for (a in listOf(hostApp, guestApp)) assertEquals(listOf(0.15, 0.8), a.setup!!.entries!!.filter { it.netId != null }.map { it.racer().help })
     }
 
     @Test fun theHostSetsUpTheBots() {

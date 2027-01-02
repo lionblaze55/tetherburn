@@ -37,7 +37,7 @@ class Powers(private val race: Race, private val random: () -> Double) {
     var seeker: Seeker? = null
     /** Who is charging an ion pulse, and when it goes off. */
     private var charging: Racer? = null
-    private var pulseAt = 0.0
+    var pulseAt = 0.0
 
     /** Who a harpoon fired by [r] would hook: the nearest racer in front, if anyone is close enough. */
     fun target(r: Racer): Racer? = race.racers.filter { it !== r && !it.mate(r) && fairGame(it) && !(r.ai && it.shaken > 0) && it.s - r.s > NEAR && it.s - r.s < REACH }.minByOrNull { it.s }

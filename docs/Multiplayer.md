@@ -52,8 +52,13 @@ the team's colour, so you can tell who's who. Everyone on the winning team gets 
 
 ## During a race
 
-The host's device runs the race, so the host should be whoever has the best connection. Pausing isn't
-possible; the pause button opens a menu to leave. If someone drops out, the game drives their pod to the end.
+The host's device runs the race, so the host should be whoever has the best connection. The game makes up for
+the time messages take, so a guest sees pods where they really are, and perfectly timed kicks and snaps count just
+as they do for the host. On a very slow connection (more than about 200 ms) others can still seem to slide a little.
+
+Everyone drives with the steering help from their own settings, whatever the host has.
+
+Pausing isn't possible; the pause button opens a menu to leave. If someone drops out, the game drives their pod to the end.
 If the host leaves, the room closes.
 
 Prize money counts, at a lower rate than quick races.

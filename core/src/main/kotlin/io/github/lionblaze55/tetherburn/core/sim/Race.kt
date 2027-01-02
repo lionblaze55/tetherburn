@@ -155,7 +155,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         return if (r.drift != 0.0) r.drift * v * 1.5 * (0.3 + 0.7 * clamp(steer * r.drift, -0.45, 1.0)) else steer * v
     }
     private fun push(r: Racer, bend: Double) = bend * r.v * (1 - assist(r)) * (if (r.drift != 0.0) 17 else 24) / r.stats.hold
-    private fun assist(r: Racer) = if (r.ai || r.finished) 0.6 else rules.assist
+    private fun assist(r: Racer) = if (r.ai || r.finished) 0.6 else r.help ?: rules.assist
 
     /** The steering that takes [r] to [target] metres right of the middle. */
     internal fun steerTo(r: Racer, target: Double): Double {
@@ -409,6 +409,7 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         r.steer += (clamp(hands.steer, -1.2, 1.2) - r.steer) * min(1.0, dt * 13)
         val ds = r.v * cos(r.drive) / max(0.4, 1 - bend * r.d); val grounded = r.air < 0.12
         if (r.drift == 0.0 && hands.drift && grounded && abs(hands.steer) > 0.22 && r.v > 34 * speed && !r.finished) { r.drift = sgn(hands.steer); r.charge = 0.0; r.tier = 0; tell(Event.DRIFT, r) }
+        if (r.drift != 0.0 && !hands.drift && hands.tier > r.tier && r.charge > DRIFT_AT[r.tier] * 0.9) { r.tier++; r.tierT = 0.0 } // a guest saw the next colour a moment before it came up here
         if (r.drift != 0.0 && (!hands.drift || r.v < 26 * speed || r.finished)) endDrift(r, true)
         if (hands.drift && r.drift == 0.0 && !r.finished && r.v > 28 * speed) r.v -= st.brake * dt * 0.8 // without steering it is just the brake
         if (rules.finesse) trick(r, dt)
@@ -660,6 +661,12 @@ class Race(val track: Track, val racers: List<Racer>, val rules: RaceRules, priv
         if (!rules.finesse || a.human == b.human) return fair
         val p = if (a.human) a else b; val q = if (a.human) b else a; val way = if (a.human) side else -side
         return if (q.prey === p || -p.slideV * way > q.slideV * way + 1) fair else if (a.human) 0.08 else 0.92
+    }
+
+    /** One step of [r] and whoever it runs into, for a guest's own pod. The host does the same, and has the last word. */
+    fun stepGuest(r: Racer) {
+        stepRacer(r); if (r.respawn > 0) return
+        for (o in racers) if (o !== r) { o.ramT = max(0.0, o.ramT - STEP); if (o.id < r.id) touch(o, r) else touch(r, o) }
     }
 
     private fun touch(a: Racer, b: Racer) {

@@ -16,6 +16,8 @@ class Input {
     @JvmField var boost = false
     /** Using the item in hand. */
     @JvmField var item = false
+    /** For a guest's pod at the host: the colour of its sparks on the guest's screen, 0 for none. */
+    @JvmField var tier = 0
 }
 
 /**
@@ -33,6 +35,8 @@ class Racer(
     @JvmField val ride = build[Dial.RIDE]
     @JvmField val input = Input()
     @JvmField var id = 0
+    /** How much steering help its driver has chosen, where that isn't the same for everyone ([RaceRules.assist]). */
+    @JvmField var help: Double? = null
     /** A person drives it, here or on another machine. */
     @JvmField var human = !ai
 

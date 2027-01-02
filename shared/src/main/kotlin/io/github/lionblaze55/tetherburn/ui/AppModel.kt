@@ -102,7 +102,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     fun changed() { revision++; if (writing) return; writing = true; platform.post(400, ::flush) }
     /** Writes the save now, if it has changed. */
     fun flush() { if (writing) { writing = false; store.write() } }
-    fun set(s: Settings) { data.settings = s; apply(); changed() }
+    fun set(s: Settings) { val helped = data.settings.help; data.settings = s; apply(); changed(); if (s.help != helped && room != null) lookAt() }
     private fun apply() { val s = data.settings; engine.settings = s; Online.server = s.server; sound.synth.volumes(s.sound, s.music) }
     /** Changes the pod being used, and shows the room. */
     fun build(b: Build) { profile.build = b; changed(); if (room?.racing == false) lookAt() }
@@ -254,7 +254,7 @@ class AppModel(val platform: Platform, private val store: SaveStore, val engine:
     var room by mutableStateOf<Room?>(null); private set
     /** Why the last room ended, for the multiplayer screen. */
     var roomError by mutableStateOf<String?>(null)
-    private fun member() = data.profile.let { Member("", it.pilot, it.build, it.upkeep().levels) }
+    private fun member() = data.profile.let { Member("", it.pilot, it.build, it.upkeep().levels, help = data.settings.help) }
 
     /** Opens a room, with a code or on the local network. */
     fun host(online: Boolean) {

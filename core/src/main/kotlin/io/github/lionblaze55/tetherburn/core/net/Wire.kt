@@ -1,7 +1,7 @@
 /*
  * What is said in a room, as JSON. Each message has a kind, "k":
  *
- *   guest: hello, ready, look (a changed pod), team, chat, loaded, i (steering), ping
+ *   guest: hello, ready, look (a changed pod), team, chat, loaded, i (steering, and the moment it is for), ping
  *   host:  welcome, deny, lobby, start, s (where everyone is, 20 times a second), end, pong
  */
 package io.github.lionblaze55.tetherburn.core.net
@@ -30,6 +30,7 @@ import io.github.lionblaze55.tetherburn.core.sim.Race
 import io.github.lionblaze55.tetherburn.core.sim.Racer
 import io.github.lionblaze55.tetherburn.core.sim.Team
 import io.github.lionblaze55.tetherburn.core.util.Rng
+import io.github.lionblaze55.tetherburn.core.util.clamp
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -45,13 +46,13 @@ fun message(k: String, fill: JsonObjectBuilder.() -> Unit = {}): JsonObject = bu
 const val MOST_PEOPLE = 6
 const val MOST_PODS = 8
 
-/** Someone in a room: a person, or a bot with a [skill], one of [RaceSetup.DIFFICULTIES]. [levels] are their parts' upgrades. [team] only counts in team races. */
-data class Member(val id: String, val pilot: Pilot, val build: Build, val levels: Map<String, Int> = emptyMap(), val ready: Boolean = false, val host: Boolean = false, val team: Team = Team.BLUE, val skill: Int? = null) {
+/** Someone in a room: a person, or a bot with a [skill], one of [RaceSetup.DIFFICULTIES]. [levels] are their parts' upgrades, and [help] is how much steering help they have chosen. [team] only counts in team races. */
+data class Member(val id: String, val pilot: Pilot, val build: Build, val levels: Map<String, Int> = emptyMap(), val ready: Boolean = false, val host: Boolean = false, val team: Team = Team.BLUE, val skill: Int? = null, val help: Double = 0.5) {
     val name get() = pilot.name
     val bot get() = skill != null
-    fun toJson() = buildJsonObject { put("id", id); put("pilot", pilot.toJson()); put("build", build.toJson()); put("levels", levels.toJson()); put("ready", ready); put("host", host); put("team", team.name); skill?.let { put("skill", it) } }
+    fun toJson() = buildJsonObject { put("id", id); put("pilot", pilot.toJson()); put("build", build.toJson()); put("levels", levels.toJson()); put("ready", ready); put("host", host); put("team", team.name); put("help", help); skill?.let { put("skill", it) } }
     companion object {
-        fun from(o: JsonObject) = Member(o["id"].text ?: "", pilotFrom(o["pilot"]), buildFrom(o["build"]), levelsFrom(o["levels"]), o["ready"].flag ?: false, o["host"].flag ?: false, teamFrom(o["team"]) ?: Team.BLUE, o["skill"].int?.coerceIn(RaceSetup.DIFFICULTIES.indices))
+        fun from(o: JsonObject) = Member(o["id"].text ?: "", pilotFrom(o["pilot"]), buildFrom(o["build"]), levelsFrom(o["levels"]), o["ready"].flag ?: false, o["host"].flag ?: false, teamFrom(o["team"]) ?: Team.BLUE, o["skill"].int?.coerceIn(RaceSetup.DIFFICULTIES.indices), clamp(o["help"].num ?: 0.5, 0.0, 1.0))
         /** The bot called [name]. It is the same pilot and paint at every [skill], with better parts the higher that is. */
         fun bot(id: String, name: String, skill: Int, team: Team): Member { val seed = name.hashCode(); return Member(id, Rivals.pilot(Rng(seed + 1), name), Rivals.build(Rng(seed), skill, name), ready = true, team = team, skill = skill) }
     }
@@ -68,7 +69,7 @@ data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean
             var pod = m.build; if (teams) pod = pod.copy(underglow = true).with(Paint.UNDERGLOW, m.team.colour).with(Paint.TETHER, m.team.colour).with(Paint.GLOW, m.team.colour)
             val team = m.team.takeIf { teams }
             if (m.skill != null) Entry(m.name, pod, m.pilot, true, RaceSetup.QUICK_SKILL[m.skill] + rng.range(-0.03, 0.05), if (fights && rng.chance(0.3)) rng.range(0.3, 0.7) else 0.0, upkeep = Upkeep.EVEN.takeIf { even }, team = team)
-            else Entry(m.name, pod, m.pilot, ai = false, netId = m.id, upkeep = if (even) Upkeep.EVEN else Upkeep(m.levels), team = team)
+            else Entry(m.name, pod, m.pilot, ai = false, netId = m.id, upkeep = if (even) Upkeep.EVEN else Upkeep(m.levels), team = team, help = m.help)
         }
     }
 
@@ -80,8 +81,8 @@ data class RoomRules(val course: String = Course.ALL[0].id, val reverse: Boolean
     }
 }
 
-fun Entry.toJson() = buildJsonObject { put("name", name); put("build", build.toJson()); put("pilot", pilot.toJson()); put("ai", ai); put("skill", skill); put("aggro", aggro); netId?.let { put("net", it) }; upkeep?.let { put("levels", it.levels.toJson()); put("even", it.even) }; team?.let { put("team", it.name) } }
-fun entryFrom(o: JsonObject) = Entry(o["name"].text ?: "Racer", buildFrom(o["build"]), pilotFrom(o["pilot"]), o["ai"].flag ?: true, o["skill"].num ?: 1.0, o["aggro"].num ?: 0.0, netId = o["net"].text, upkeep = Upkeep(levelsFrom(o["levels"]), even = o["even"].flag ?: false), team = teamFrom(o["team"]))
+fun Entry.toJson() = buildJsonObject { put("name", name); put("build", build.toJson()); put("pilot", pilot.toJson()); put("ai", ai); put("skill", skill); put("aggro", aggro); netId?.let { put("net", it) }; upkeep?.let { put("levels", it.levels.toJson()); put("even", it.even) }; team?.let { put("team", it.name) }; help?.let { put("help", it) } }
+fun entryFrom(o: JsonObject) = Entry(o["name"].text ?: "Racer", buildFrom(o["build"]), pilotFrom(o["pilot"]), o["ai"].flag ?: true, o["skill"].num ?: 1.0, o["aggro"].num ?: 0.0, netId = o["net"].text, upkeep = Upkeep(levelsFrom(o["levels"]), even = o["even"].flag ?: false), team = teamFrom(o["team"]), help = o["help"].num)
 private fun teamFrom(e: JsonElement?) = Team.entries.firstOrNull { it.name == e.text }
 
 private fun Map<String, Int>.toJson() = buildJsonObject { for ((k, v) in this@toJson) put(k, v) }

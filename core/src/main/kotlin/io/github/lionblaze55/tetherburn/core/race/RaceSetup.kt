@@ -34,8 +34,8 @@ sealed class Wager(val rival: Int) {
 }
 
 /** Someone on the grid. [skill] and [aggro] are for the ones the game drives; [netId] is who drives it in a room. */
-class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolean = true, val skill: Double = 1.0, val aggro: Double = 0.0, val castId: String? = null, val netId: String? = null, val upkeep: Upkeep? = null, val team: Team? = null) {
-    fun racer(local: Boolean = false, even: Boolean = false) = Racer(name, build, pilot, ai, skill, aggro, local, castId, netId, if (even) Upkeep.EVEN else upkeep, team)
+class Entry(val name: String, val build: Build, val pilot: Pilot, val ai: Boolean = true, val skill: Double = 1.0, val aggro: Double = 0.0, val castId: String? = null, val netId: String? = null, val upkeep: Upkeep? = null, val team: Team? = null, /** In a room: how much steering help they have chosen. */ val help: Double? = null) {
+    fun racer(local: Boolean = false, even: Boolean = false) = Racer(name, build, pilot, ai, skill, aggro, local, castId, netId, if (even) Upkeep.EVEN else upkeep, team).also { it.help = help }
 }
 
 /** [skill] is the slowest rival's, and [spread] how much better the best one is. [seed] settles who turns up. */

@@ -158,7 +158,7 @@ class RaceView(private val r: Renderer, private val race: Race, private val opti
                 Power.PATCH -> { spawn(p, going(1.0), 0.45, 2.0, V3(0.4, 1.0, 0.65), Shape.RING, grow = 12.0); burst(p, 8, 14.0, 0.6, 0.5, listOf(V3(0.4, 1.0, 0.65)), Shape.STAR, going(0.95).up(5.0)) }
                 Power.MINE -> burst(p.mad(d.forward, -8.0), 4, 12.0, 0.4, 0.7, dusty, drift = going(0.1), grow = 3.0); Power.HARPOON -> { other?.let { drawn[it.id].hullT = 2.2 }; spawn(p.mad(d.forward, d.shape.nose), going(1.0), 0.2, 1.6, V3(1.0, 0.85, 0.25), Shape.STAR, grow = 8.0) }
                 Power.SEEKER -> { spawn(p.mad(d.up, 2.0), going(1.2), 0.3, 1.6, V3(1.0, 0.3, 0.3), Shape.RING, grow = 14.0); burst(p.mad(d.up, 2.0), 6, 14.0, 0.5, 0.6, dusty, drift = going(0.8), grow = 2.5) }
-                Power.PULSE -> d.chargeT = Powers.CHARGE
+                Power.PULSE -> d.chargeT = race.powers!!.pulseAt - race.t
             }
             Event.STRUCK -> if (value > 0) { spawn(p, going(0.5), 0.35, 4.0, V3(1.0, 0.35, 0.3), Shape.STAR, grow = 18.0); burst(p, 9, 28.0, 0.7, 1.4, FLAMES, drift = going(0.4).up(4.0), grow = 4.0, inked = true); burst(p, 14, 60.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.6), fall = 25.0, long = 2.0); d.rockV += if (chance(0.5)) 7.0 else -7.0 } else { spawn(p.mad(d.up, 3.0), going(0.3), 0.3, 2.0, WHITE, Shape.RING, grow = 20.0); burst(p.mad(d.up, 3.0), 8, 40.0, 0.5, 0.15, SPARKS, Shape.SOLID, going(0.2), fall = 25.0, long = 1.6) }
             Event.STALLED -> if (value > 0) { d.zapT = value; spawn(p, going(0.9), 0.35, 2.0, ION, Shape.STAR, grow = 9.0) }

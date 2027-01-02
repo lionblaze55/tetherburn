@@ -90,7 +90,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
         val school = setup.lesson?.let { School(it, race) }; private var praised = false; private var asked = false; private var cheered = false
         /** What has happened since the last snapshot. */
         val news = ArrayList<JsonElement>()
-        var behind = 0.0; var steps = 0; var sentAt = 0.0; var overT = 0.0; var hudT = 0.0
+        var behind = 0.0; var steps = 0; var sentAt = 0.0; var sent = emptyList<Boolean>(); var overT = 0.0; var hudT = 0.0
 
         fun show(r: Renderer) {
             val s = settings; view = RaceView(r, race, ViewOptions(s.quality, s.farCamera, s.shake, s.streaks)); ghost?.let { view.addGhost(it) }
@@ -118,7 +118,7 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
     private fun begin(s: Start, r: Renderer) {
         val setup = s.setup; val track = Track(setup.course, setup.reverse); r.loadWorld(track, settings.quality)
         val racers = setup.entries?.map { it.racer(it.netId == s.room?.myId) } ?: (setup.grid().map { it.racer(even = setup.even) } + s.me!!.racer(local = true, even = setup.even))
-        val rules = setup.rules(listOf(0.15, 0.5, 0.8)[settings.assist], remote = s.room?.hosting == false)
+        val rules = setup.rules(settings.help, remote = s.room?.hosting == false)
         val run = Running(s, Race(track, racers, rules)); running = run; run.show(r)
         paused = false; sharpness = settings.sharpness; frames = 0; framesT = 0.0; hud = hudOf(setup, run.race, run.map); hands.letGo()
         sound.synth.startEngine(run.me.build); sound.synth.play(track); s.room?.loaded(); platform.post { onReady() }
@@ -173,12 +173,14 @@ class Engine(private val platform: Platform, private val sound: Sound, private v
     /** Before a step on the host: wait for everyone to load, and drive the guests' pods with what they sent. */
     private fun host(run: Running, room: Room) {
         if (room.waiting()) run.race.t = -3.6
-        for (r in run.race.racers) if (!r.ai) room.hands(r.netId ?: continue)?.let { r.input.steer = it.steer; r.input.boost = it.boost; r.input.drift = it.drift; r.input.item = it.item }
+        for (r in run.race.racers) if (!r.ai) room.reins(r.netId ?: continue)?.take(run.race.t, r.input)
     }
 
     private fun follow(run: Running, m: Mirror, room: Room, dt: Double, now: Double) {
-        while (true) { val (o, at) = room.snapshots.poll() ?: break; m.hear(o, at) }
-        if (now - run.sentAt > 1 / 30.0) { run.sentAt = now; room.sendHands(run.me.input) }; m.frame(dt, now, room.trip)
+        while (true) { val (o, at) = room.snapshots.poll() ?: break; m.hear(o, at, room.trip) }
+        if (driveItself) autopilot(run.race, run.me)
+        // 30 times a second, and a button at once
+        val i = run.me.input; val buttons = listOf(i.boost, i.drift, i.item); if (now - run.sentAt > 1 / 30.0 || buttons != run.sent) { run.sentAt = now; run.sent = buttons; room.sendHands(i, m.due, run.me.tier) }; m.frame(dt, now)
     }
 
     /** Keeps the engine and the music in step with the race. */

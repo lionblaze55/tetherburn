@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.11.0
+
+- **Rooms are fair to guests.** Until now the host had a real advantage, even on fast Wi-Fi:
+  - Everyone else is shown where they really are. They used to be drawn about 20 metres further back, which made passing,
+    slipstreams and bumps guesswork.
+  - Your timing counts. Quick taps, like snapping a Tetherburn or a short drift, could get lost on the way to the host. Now
+    the host does exactly what you did, when you did it.
+  - A bump moves you at once. It used to come a moment later.
+  - If your sparks were pink when you let go, you get the pink kick.
+- **Your own steering help in rooms.** Everyone used to get whatever the host had set, and a guest's pod was pulled away from
+  where they steered it.
+
 ## 5.10.1
 
 - Joining a room on the same network could, once in a long while, get stuck without an answer from the host. It always answers now.

@@ -31,7 +31,7 @@ If something could go in `core/`, it goes there. If it needs Compose or the netw
 | `gfx/world` | Each course's scenery |
 | `audio` | Everything you hear is synthesised. `Effect` has the recipes, `Synth` mixes. |
 | `save` | Characters and settings, and the JSON they're saved as |
-| `net` | The messages in a room (`Wire`), and a guest's view of the race (`Mirror`) |
+| `net` | The messages in a room (`Wire`), and a guest's side of the race (`Mirror`, `Reins`) |
 | `input` | `Hands` turns thumbs, keys, tilt and controllers into steering |
 
 Numbers that decide how driving feels are in `sim/Race.kt` and `data/Stats.kt`. Parts and prices are in
@@ -92,13 +92,17 @@ After changing a road that's already out, raise its `layout`, so best laps on th
 
 ## Rooms
 
-The host runs the whole race and sends everyone's position 20 times a second. A guest's `Mirror` shows the
-others a tenth of a second in the past, moving smoothly between two of those, and drives the guest's own
-pod locally so steering is immediate, easing it towards where the host has it. Laps, damage, wrecks
-and items are only ever decided by the host.
+The host runs the whole race and sends everyone's position 20 times a second. By the time that arrives it is
+old, and whatever a guest does takes as long again to get back. So a guest's race (`Mirror`) runs ahead by both:
+it drives its own pod straight away, moves everyone else on to where they will be, and eases both towards what
+the host says. Each move a guest sends says which moment of the race it is for, and the host plays it back at
+that moment (`Reins`), so a well-timed tap counts the same for everyone. Laps, damage, wrecks and items are only
+ever decided by the host. `GuestTest` checks that a guest wins about as often as someone just as good at the
+host.
 
-`Room.kt` is the lobby. Bots are members like everyone else, except that they have a `skill`. The room doesn't know how messages travel: `Online.kt` (WebRTC, introduced by PeerJS)
-and `Lan.kt` (TCP, found by UDP broadcast) both implement `Transport.kt`.
+`Room.kt` is the lobby. Bots are members like everyone else, except that they have a `skill`. The room doesn't
+know how messages travel: `Online.kt` (WebRTC, introduced by PeerJS) and `Lan.kt` (TCP, found by UDP broadcast)
+both implement `Transport.kt`.
 
 If a change makes two versions disagree about driving or messages, nothing extra is needed: rooms only
 accept the same version.
