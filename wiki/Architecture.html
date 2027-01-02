@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Tetherburn wiki</title>
+<meta name="description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta name="theme-color" content="#ffd23f">
+<!-- The site is dark already. These stop browsers and dark mode add-ons from recolouring it -->
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<meta property="og:title" content="Architecture · Tetherburn wiki">
+<meta property="og:description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta property="og:image" content="https://joshfaber.com/tetherburn/assets/shots/neon.webp">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="30" height="30"><span>Tetherburn</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/tetherburn" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="eyebrow">Wiki</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="Controls.html">Controls</a>
+<a href="Driving.html">Driving</a>
+<a href="Modes-and-courses.html">Modes and courses</a>
+<a href="Story-and-career.html">Story and career</a>
+<a href="Workshop.html">Workshop and pilots</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Settings.html">Settings and backups</a>
+<a href="Linux.html">Linux</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<a href="Architecture.html" aria-current="page">Architecture</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Desktop-preview.html">Desktop preview</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">#</a></h1>
+<p>Kotlin throughout, with no game engine. The renderer talks to OpenGL ES 3 through a small interface, and
+the menus are Jetpack Compose on Android and Compose Multiplatform on Linux.</p>
+<h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/</code></td>
+<td>The game: driving, rivals, courses, renderer, sound, saves. Plain Kotlin with no Android in it, so it builds and tests anywhere.</td>
+</tr>
+<tr>
+<td><code>shared/</code></td>
+<td>The race loop, networking and every screen. A folder of source, not a module: <code>:app</code> and <code>:pc</code> each compile it against their own Compose.</td>
+</tr>
+<tr>
+<td><code>app/</code></td>
+<td>Android: the activity, sensors, sound output, files and installer.</td>
+</tr>
+<tr>
+<td><code>pc/</code></td>
+<td>Linux: the window, keyboard, controllers, sound output, files and self-updater.</td>
+</tr>
+<tr>
+<td><code>desktop/</code></td>
+<td><a href="Desktop-preview.html">Desktop preview</a>, and the OpenGL calls <code>pc/</code> uses too.</td>
+</tr>
+</tbody>
+</table>
+<p>If something could go in <code>core/</code>, it goes there. If it needs Compose or the network, <code>shared/</code>. <code>app/</code> and
+<code>pc/</code> only hold what really differs, behind <code>shared/.../platform/Platform.kt</code>.</p>
+<h2 id="core">core<a class="headerlink" href="#core" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data</code></td>
+<td>Parts, species, courses, leagues, the story, and how a build adds up to stats (<code>Stats.kt</code>)</td>
+</tr>
+<tr>
+<td><code>sim</code></td>
+<td><code>Track</code> builds a course from its control points. <code>Race</code> steps every <code>Racer</code> 60 times a second.</td>
+</tr>
+<tr>
+<td><code>sim/Powers.kt</code></td>
+<td>Items: what the boxes hold, what each does, and how rivals use them. Races without items skip it.</td>
+</tr>
+<tr>
+<td><code>sim/Pieces.kt</code></td>
+<td>The set pieces that give a course its character: loops, mass drivers, mag lanes, waves, traffic. <code>Field</code> is what each one does to a pod</td>
+</tr>
+<tr>
+<td><code>sim/Team.kt</code></td>
+<td>Team races: the two sides and how they're scored</td>
+</tr>
+<tr>
+<td><code>race</code></td>
+<td>What surrounds a race: who's on the grid (<code>RaceSetup</code>), goals, points in a cup (<code>Standings</code>), and what it pays (<code>Payout</code>)</td>
+</tr>
+<tr>
+<td><code>race/School.kt</code></td>
+<td>Flight school: watches what you do, stops the clock, shows steps. The lessons are in <code>Lessons.kt</code>.</td>
+</tr>
+<tr>
+<td><code>gfx</code></td>
+<td><code>Renderer</code>, meshes for pods and pilots, <code>RaceView</code> (camera, particles) and <code>Paddock</code> (behind the menus)</td>
+</tr>
+<tr>
+<td><code>gfx/world</code></td>
+<td>Each course's scenery</td>
+</tr>
+<tr>
+<td><code>audio</code></td>
+<td>Everything you hear is synthesised. <code>Effect</code> has the recipes, <code>Synth</code> mixes.</td>
+</tr>
+<tr>
+<td><code>save</code></td>
+<td>Characters and settings, and the JSON they're saved as</td>
+</tr>
+<tr>
+<td><code>net</code></td>
+<td>The messages in a room (<code>Wire</code>), and a guest's side of the race (<code>Mirror</code>, <code>Reins</code>)</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td><code>Hands</code> turns thumbs, keys, tilt and controllers into steering</td>
+</tr>
+</tbody>
+</table>
+<p>Numbers that decide how driving feels are in <code>sim/Race.kt</code> and <code>data/Stats.kt</code>. Parts and prices are in
+<code>data/Parts.kt</code>.</p>
+<h2 id="a-frame">A frame<a class="headerlink" href="#a-frame" title="Permanent link">#</a></h2>
+<p><code>shared/.../game/Engine.kt</code> runs on the thread that draws: GLSurfaceView's on Android, the main thread on
+Linux. Each frame it</p>
+<ol>
+<li>runs commands the menus posted;</li>
+<li>reads <code>Hands</code> and steps the race as many times as needed to catch up, 1/60 s at a time;</li>
+<li>updates the camera and particles, tells the synth how fast the engine is going, and fills in a new <code>HudFrame</code>;</li>
+<li>draws.</li>
+</ol>
+<p>Events in a race (a near miss, a wall, a takedown) go through <code>RaceListener</code> to <code>Cues.kt</code>, which decides
+on the sound, the words and the buzz, and to <code>RaceView.kt</code> for the sparks.</p>
+<p>The UI thread never touches a running race. It posts commands with <code>engine.post { }</code>, and reads
+<code>engine.hud</code>. A finished race is handed back to it for the results.</p>
+<h2 id="drawing">Drawing<a class="headerlink" href="#drawing" title="Permanent link">#</a></h2>
+<p>Everything is drawn with flat colours into two pictures, colour and a "which surface is this" picture. A
+second pass finds the edges between surfaces and inks them, which gives the comic look, and a third
+smooths and stretches the result to the screen. Shaders are in <code>core/src/main/resources/shaders/</code>.</p>
+<p>Drawing happens at a lower resolution than the screen's, set by Render sharpness, and <code>Engine.keepUp</code>
+lowers it further if frames come slowly.</p>
+<h2 id="screens">Screens<a class="headerlink" href="#screens" title="Permanent link">#</a></h2>
+<p><code>AppModel</code> holds what's going on: the stack of screens, the character being played, the race or room.
+<code>Root.kt</code> shows the screen on top of the stack. <code>AppModel.stage()</code> says what to show behind each one.</p>
+<p>The save is plain Kotlin objects. After changing one, call <code>app.changed()</code>: it refreshes whatever is on
+screen and writes the file a moment later.</p>
+<h2 id="courses">Courses<a class="headerlink" href="#courses" title="Permanent link">#</a></h2>
+<p>A course in <code>data/Courses.kt</code> is a loop of corner points and a list of set pieces. <code>Track</code> turns the points into a
+road, with every bend eased in and out and no corner tighter than a pod can sweep round, and gives each piece its
+share of the lap: straight pieces go where the road bends least. If that crowds two together or leaves one in a
+tight bend, it looks for the best arrangement over the whole lap. <code>Pieces.kt</code> fills them in. Anything that moves is
+worked out from the race time alone, so every player in a room sees the same thing without it being sent.</p>
+<p>A loop is only drawn bent over. To the driving it's a straight road, which is why nobody falls off one.</p>
+<p>To add a set piece:</p>
+<ol>
+<li>Give it a name and a length in <code>Feature</code>, and a road width in <code>widthOf</code>.</li>
+<li>Say what's in it in <code>furnish</code>: obstacles, zones, pads, cells.</li>
+<li>If rivals need to know about it, that's <code>think</code> in <code>Race.kt</code>. They already steer round every obstacle and
+   choose the best ground.</li>
+<li>Draw what stands still in <code>gfx/world/WorldPieces.kt</code> and what moves in <code>gfx/RaceView.kt</code>.</li>
+</ol>
+<p>After changing a road that's already out, raise its <code>layout</code>, so best laps on the old one stop counting.</p>
+<h2 id="rooms">Rooms<a class="headerlink" href="#rooms" title="Permanent link">#</a></h2>
+<p>The host runs the whole race and sends everyone's position 20 times a second. By the time that arrives it is
+old, and whatever a guest does takes as long again to get back. So a guest's race (<code>Mirror</code>) runs ahead by both:
+it drives its own pod straight away, moves everyone else on to where they will be, and eases both towards what
+the host says. Each move a guest sends says which moment of the race it is for, and the host plays it back at
+that moment (<code>Reins</code>), so a well-timed tap counts the same for everyone. Laps, damage, wrecks and items are only
+ever decided by the host. <code>GuestTest</code> checks that a guest wins about as often as someone just as good at the
+host.</p>
+<p><code>Room.kt</code> is the lobby. Bots are members like everyone else, except that they have a <code>skill</code>. The room doesn't
+know how messages travel: <code>Online.kt</code> (WebRTC, introduced by PeerJS) and <code>Lan.kt</code> (TCP, found by UDP broadcast)
+both implement <code>Transport.kt</code>.</p>
+<p>If a change makes two versions disagree about driving or messages, nothing extra is needed: rooms only
+accept the same version.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/tetherburn/edit/main/docs/Architecture.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Tetherburn is free software under the <a href="https://github.com/lionblaze55/tetherburn/blob/main/LICENSE">GPL-3.0</a>.</p>
+    <p><a href="https://github.com/lionblaze55/tetherburn">Source</a> · <a href="https://github.com/lionblaze55/tetherburn/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

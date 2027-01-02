@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplayer · Tetherburn wiki</title>
+<meta name="description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta name="theme-color" content="#ffd23f">
+<!-- The site is dark already. These stop browsers and dark mode add-ons from recolouring it -->
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<meta property="og:title" content="Multiplayer · Tetherburn wiki">
+<meta property="og:description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta property="og:image" content="https://joshfaber.com/tetherburn/assets/shots/neon.webp">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="30" height="30"><span>Tetherburn</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/tetherburn" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="eyebrow">Wiki</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="Controls.html">Controls</a>
+<a href="Driving.html">Driving</a>
+<a href="Modes-and-courses.html">Modes and courses</a>
+<a href="Story-and-career.html">Story and career</a>
+<a href="Workshop.html">Workshop and pilots</a>
+<a href="Multiplayer.html" aria-current="page">Multiplayer</a>
+<a href="Settings.html">Settings and backups</a>
+<a href="Linux.html">Linux</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<a href="Architecture.html">Architecture</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Desktop-preview.html">Desktop preview</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="multiplayer">Multiplayer<a class="headerlink" href="#multiplayer" title="Permanent link">#</a></h1>
+<p>Up to six people can race together, with bots to fill the grid to eight if you want them. Phones and computers can share a room. Everyone needs the same version of the game.</p>
+<h2 id="with-a-room-code">With a room code<a class="headerlink" href="#with-a-room-code" title="Permanent link">#</a></h2>
+<p>One person taps <strong>Host a room</strong> and gets a five-character code. Everyone else types it in and taps <strong>Join</strong>.</p>
+<p>A public server (PeerJS's) introduces the players, then the game talks directly between them. If your
+networks don't allow that, it goes through a public relay instead, which adds a little delay.</p>
+<h2 id="on-the-same-wi-fi">On the same Wi-Fi<a class="headerlink" href="#on-the-same-wi-fi" title="Permanent link">#</a></h2>
+<p><strong>Host on this network</strong> opens a room that works with no internet at all. It shows up by itself on the
+others' Multiplayer screens. If it doesn't, type the address from the host's screen.</p>
+<h2 id="in-the-lobby">In the lobby<a class="headerlink" href="#in-the-lobby" title="Permanent link">#</a></h2>
+<p><strong>Racers</strong> lists everyone who will race. A new room starts with two bots, and the host can change that:</p>
+<ul>
+<li><strong>Add a bot</strong> adds one more, as good as the last one, until there are eight racers.</li>
+<li>Tap a bot to set how good it is, from Relaxed to Brutal. Each bot has its own setting. Better bots drive
+  better, and have better parts if pods aren't even.</li>
+<li>Tap a bot or a player to find the button that removes them from the room.</li>
+</ul>
+<p>If someone joins when all eight places are taken, a bot leaves to make room.</p>
+<p>Under <strong>Match settings</strong> the host picks the course, speed, laps, whether wrecking and items are on, and
+whether pods are <a href="Modes-and-courses.html#quick-race">even</a>, which they are unless the host turns it off. Changing the settings asks everyone to say
+they're ready again; changing the bots doesn't. The race starts when all are ready and the host says so.</p>
+<p>You can go to the Workshop from the lobby; the room sees your changes.</p>
+<h2 id="cups">Cups<a class="headerlink" href="#cups" title="Permanent link">#</a></h2>
+<p>Turn on <strong>Race a whole cup</strong> under Match settings to race all four courses of a cup, with points for every
+place. The lobby shows how many points everyone has between races. After the fourth, the first three get extra
+prize money. Changing the cup starts the points again. In a team cup, the teams' points add up too.</p>
+<h2 id="teams">Teams<a class="headerlink" href="#teams" title="Permanent link">#</a></h2>
+<p>The host can turn on <strong>Teams</strong>, which splits the racers into Blue and Orange. The host can move any player or
+bot to the other team, and players can move themselves. Each team needs at least one racer, but the sizes
+don't have to match.</p>
+<p>Every place is worth points: 10, 8, 6, 5, 4, 3, 2, 1. The team with the most wins, and if it's a tie, the
+winner's team does. When one team is bigger, only its best finishers count, as many as the smaller team has.
+The score so far is in the corner during the race.</p>
+<p>Teammates can't wreck each other, and harpoons and mines leave them alone. Tethers and engine glow are in
+the team's colour, so you can tell who's who. Everyone on the winning team gets an extra 200 cr.</p>
+<h2 id="during-a-race">During a race<a class="headerlink" href="#during-a-race" title="Permanent link">#</a></h2>
+<p>The host's device runs the race, so the host should be whoever has the best connection. The game makes up for
+the time messages take, so a guest sees pods where they really are, and perfectly timed kicks and snaps count just
+as they do for the host. On a very slow connection (more than about 200 ms) others can still seem to slide a little.</p>
+<p>Everyone drives with the steering help from their own settings, whatever the host has.</p>
+<p>Pausing isn't possible; the pause button opens a menu to leave. If someone drops out, the game drives their pod to the end.
+If the host leaves, the room closes.</p>
+<p>Prize money counts, at a lower rate than quick races.</p>
+<h2 id="running-your-own-server">Running your own server<a class="headerlink" href="#running-your-own-server" title="Permanent link">#</a></h2>
+<p>Room codes go through <code>0.peerjs.com</code>. If you run your own
+<a href="https://github.com/peers/peerjs-server">PeerJS server</a>, put its address in
+<strong>Settings › Multiplayer connection</strong> on every device.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/tetherburn/edit/main/docs/Multiplayer.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Tetherburn is free software under the <a href="https://github.com/lionblaze55/tetherburn/blob/main/LICENSE">GPL-3.0</a>.</p>
+    <p><a href="https://github.com/lionblaze55/tetherburn">Source</a> · <a href="https://github.com/lionblaze55/tetherburn/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

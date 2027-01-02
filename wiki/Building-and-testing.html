@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building and testing · Tetherburn wiki</title>
+<meta name="description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta name="theme-color" content="#ffd23f">
+<!-- The site is dark already. These stop browsers and dark mode add-ons from recolouring it -->
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<meta property="og:title" content="Building and testing · Tetherburn wiki">
+<meta property="og:description" content="A free, open-source podracing game for Android and Linux, with a story, a career you can lose, a deep workshop and multiplayer for up to six.">
+<meta property="og:image" content="https://joshfaber.com/tetherburn/assets/shots/neon.webp">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="30" height="30"><span>Tetherburn</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/tetherburn" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="eyebrow">Wiki</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="Controls.html">Controls</a>
+<a href="Driving.html">Driving</a>
+<a href="Modes-and-courses.html">Modes and courses</a>
+<a href="Story-and-career.html">Story and career</a>
+<a href="Workshop.html">Workshop and pilots</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Settings.html">Settings and backups</a>
+<a href="Linux.html">Linux</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<a href="Architecture.html">Architecture</a>
+<a href="Building-and-testing.html" aria-current="page">Building and testing</a>
+<a href="Desktop-preview.html">Desktop preview</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="building-and-testing">Building and testing<a class="headerlink" href="#building-and-testing" title="Permanent link">#</a></h1>
+<h2 id="what-you-need">What you need<a class="headerlink" href="#what-you-need" title="Permanent link">#</a></h2>
+<ul>
+<li>JDK 17 or newer.</li>
+<li>The Android SDK with platform 35 and build-tools 35. Android Studio installs these, or use the
+  command-line tools. Point Gradle at the SDK with <code>ANDROID_HOME</code> or a <code>local.properties</code> file
+  containing <code>sdk.dir=/path/to/sdk</code>.</li>
+</ul>
+<p>Gradle itself comes with the project (<code>./gradlew</code>).</p>
+<h2 id="building">Building<a class="headerlink" href="#building" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Builds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>./gradlew assembleDebug</code></td>
+<td>A debug APK in <code>app/build/outputs/apk/debug/</code></td>
+</tr>
+<tr>
+<td><code>./gradlew assembleRelease</code></td>
+<td>A minified release APK in <code>app/build/outputs/apk/release/</code> (<a href="Releasing.html#signing">signing</a>)</td>
+</tr>
+<tr>
+<td><code>./gradlew installDebug</code></td>
+<td>Builds and installs on a phone connected over USB</td>
+</tr>
+<tr>
+<td><code>./gradlew :pc:run</code></td>
+<td>Builds and runs the Linux version</td>
+</tr>
+<tr>
+<td><code>./gradlew :pc:createDistributable</code></td>
+<td>The Linux version with Java inside it, in <code>pc/build/compose/binaries/main/app/</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>createDistributable</code> packs the Java it was built with, and that decides which systems the result runs
+on. Use <a href="https://adoptium.net">Temurin</a>, which runs on old distributions; a distribution's own Java only runs
+on that release or newer.</p>
+<h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">#</a></h2>
+<p><code>./gradlew test</code> runs every test. They need no phone. <code>./gradlew :core:test</code> runs only the game's own:</p>
+<ul>
+<li><strong>OriginalTest</strong> checks that what came over from version 4 still is what it was. That one was written in JavaScript, and
+  <code>core/src/test/resources/original/</code> holds what it made: random numbers, courses, pods, loose rocks and crates. The
+  courses have been rebuilt since, so it uses the old layouts, kept in <code>OriginalCourses.kt</code>.</li>
+<li><strong>StyleTest</strong> races the four play styles against each other, with simulated people of different skill. Each has to win its
+  share and have courses it likes. Run it after changing <code>data/PlayStyle.kt</code> or anything about how pods drive.</li>
+<li><strong>CourseTest</strong> races every course both ways and checks that rivals get round without falling much, that roads
+  don't run into each other, and that mass drivers and repulsors reach the other side at any speed.</li>
+<li><strong>ClearRoadTest</strong> checks that no scenery sticks into any road, and that nothing on the road is on top of
+  anything else, by a gap or round a tight bend.</li>
+<li><strong>SkillTest</strong> checks that driving well pays. It times simulated people who are better or worse at drifting,
+  timing, steering and tricks, and races them against each other.</li>
+<li><strong>ComebackTest</strong> checks that a decent driver can recover from a mistake, and that it still costs them. Run it
+  after changing anything about speed or Burn.</li>
+<li><strong>CareerTest</strong> does the same for money, wear, bets, debt and who turns up on the grid, and loads an old
+  backup.</li>
+<li><strong>ItemsTest</strong> checks where item boxes stand, what each item does and what it's worth in seconds, and runs
+  the same races with items off and on to see that the best driver wins about as often. After changing an
+  item, run it with <code>-Ptetherburn.races=960</code> and read the numbers it prints.</li>
+<li><strong>EvenTest</strong> checks that no pod wins on parts alone when pods are even, that parts still make a difference to how one
+  drives, and that there is someone to race at every difficulty.</li>
+<li><strong>RoughTest</strong> counts how often rivals hit an ordinary driver. Run it after changing how rivals drive or what a ram does.</li>
+<li><strong>HoverTest</strong> checks what gas, auroras, magnets and waves do to a pod, what snapping a Tetherburn is worth, and that pods
+  bounce off each other.</li>
+<li><strong>VanishTest</strong> checks that nothing pops in or out on the road, and that what one racer breaks is gone for everyone.</li>
+<li><strong>SpeedTest</strong> races every course at each speed and checks that everyone gets round.</li>
+<li><strong>SchoolTest</strong> puts a good pupil and a clumsy one through every lesson in flight school, and checks that each step can
+  be shown and that doing nothing is safe. Run it after changing a lesson or how the game drives.</li>
+<li><strong>SoundTest</strong> compares every effect with the original's, and drives the mixer hard to check it never clips.</li>
+<li><strong>TeamTest</strong> checks how team races are scored, that teammates can't hurt each other, and that each bot keeps
+  its own skill.</li>
+<li><strong>MirrorTest</strong> runs a host and a guest side by side with a slow network between them.</li>
+</ul>
+<p>Those first two are what keeps the handling as it is. If you change how the game drives on purpose, they'll
+fail, and that's right: remove the part of the check that no longer applies.</p>
+<p>In <code>pc/</code>, <strong>RoomTest</strong> and <strong>OnlineTest</strong> open real rooms on this computer, <strong>UpdateTest</strong> runs the
+updater against a pretend GitHub, and <strong>GamepadTest</strong> covers controllers.</p>
+<p><code>./gradlew :core:test -Ptetherburn.audio=/some/folder</code> also writes every sound and tune there as WAV files.</p>
+<h2 id="playing-by-script">Playing by script<a class="headerlink" href="#playing-by-script" title="Permanent link">#</a></h2>
+<p>The Linux version can play itself, for checking a build on a machine with no screen, or for screenshots.
+Set <code>TETHERBURN_SCRIPT</code> to steps separated by semicolons:</p>
+<pre><code>export TETHERBURN_SCRIPT=&quot;wait 20; tap 0.7 0.79; wait 14; shot quick.png; quit&quot;
+xvfb-run pc/build/compose/binaries/main/app/tetherburn/bin/tetherburn
+</code></pre>
+<p><code>Script.kt</code> lists the steps. <code>drive</code> makes the game drive your pod. Set <code>XDG_DATA_HOME</code> to an empty folder to
+leave your own save alone, and <code>TETHERBURN_PHONE=1</code> to see the layout and touch controls a phone gets.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/tetherburn/edit/main/docs/Building-and-testing.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Tetherburn is free software under the <a href="https://github.com/lionblaze55/tetherburn/blob/main/LICENSE">GPL-3.0</a>.</p>
+    <p><a href="https://github.com/lionblaze55/tetherburn">Source</a> · <a href="https://github.com/lionblaze55/tetherburn/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

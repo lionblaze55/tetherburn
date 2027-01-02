@@ -1,0 +1,166 @@
+/*
+ * Tetherburn's website, in the game's look (shared/.../ui/Theme.kt): plum panels with ink outlines and
+ * hard shadows, cream paper, marigold for what matters.
+ */
+@font-face { font-family: Dela; src: url(fonts/DelaGothicOne.ttf); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 500; src: url(fonts/BarlowCondensed-Medium.ttf); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 800; src: url(fonts/BarlowCondensed-ExtraBold.ttf); font-display: swap; }
+:root {
+  --ink: #160b26; --bg: #25173f; --panel: #33225a; --cream: #fff3dc; --muted: #c9bbe2; --yellow: #ffd23f; --teal: #2fd6c8; --orange: #ff8f3c;
+  --loud: Dela, "Arial Black", sans-serif; --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--cream); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16.5px/1.6 var(--text); }
+a { color: var(--teal); }
+a:hover { color: var(--yellow); }
+img { max-width: 100%; display: block; }
+code { overflow-wrap: anywhere; }   /* or a long file name makes the page wider than a phone */
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+.narrow { max-width: 780px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+h1, h2, .brand { font-family: var(--loud); font-weight: 400; line-height: 1.1; }
+h3 { font: 800 21px/1.2 Barlow, var(--text); }
+.eyebrow { font: 800 18px/1.2 Barlow, var(--text); color: var(--yellow); margin: 0 0 10px; }
+
+/* inked panels */
+.feat, .steps li, .support, .release-card { background: var(--panel); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); position: relative; }
+
+/* header and footer */
+.top { position: sticky; top: 0; z-index: 5; background: var(--yellow); border-bottom: 4px solid var(--ink); }
+.top-row { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 20px; text-decoration: none; }
+.brand:hover { color: var(--ink); }
+.brand img { border: 2px solid var(--ink); border-radius: 8px; }
+.top-nav { display: flex; align-items: center; gap: 22px; }
+.top-nav a { color: var(--ink); font: 800 19px/1 Barlow, var(--text); text-decoration: none; padding: 6px 0 3px; border-bottom: 3px solid transparent; }
+.top-nav a[aria-current], .top-nav a:hover { border-bottom-color: var(--ink); }
+.foot a { display: inline-block; padding: 5px 0; }
+.foot { border-top: 4px solid var(--ink); margin-top: 90px; padding: 26px 0 40px; color: var(--muted); font-size: 14px; }
+/* phones: keep Wiki, Download and GitHub in the bar */
+@media (max-width: 640px) {
+  .top-row { height: 52px; }
+  .top-nav { gap: 20px; }
+  .top-nav a { padding: 10px 0 7px; }
+  .top-nav a:nth-child(1), .top-nav a:nth-child(3) { display: none; }
+  .brand { font-size: 17px; }
+}
+@media (max-width: 380px) { .brand span { display: none; } }
+
+/* buttons that sink into their shadow */
+.btn {
+  display: inline-block; padding: 11px 22px 13px; font: 800 20px/1.15 Barlow, var(--text); text-decoration: none; color: var(--ink); background: var(--cream);
+  border: 3px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); transition: transform .07s, box-shadow .07s;
+}
+.btn:hover { color: var(--ink); filter: brightness(1.05); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.primary { background: var(--yellow); }
+.btn.ghost { background: var(--panel); color: var(--cream); }
+.btn small { white-space: nowrap; font-size: 15px; font-weight: 500; margin-left: 5px; }
+
+/* landing page: a race behind the title */
+.hero { position: relative; overflow: hidden; border-bottom: 4px solid var(--ink); }
+.hero > img { position: absolute; top: 0; left: 0; width: 145%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 62%; }   /* wider than the page, so the pod sits beside the card */
+.hero-copy { position: relative; max-width: 540px; margin: 70px 0; background: var(--bg); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 8px 8px 0 var(--ink); padding: 30px 32px 24px; }
+.hero h1 {
+  font-size: clamp(40px, 9.4vw, 78px); line-height: .95; margin: 0 0 20px; transform: rotate(-3deg); transform-origin: 0 100%;
+  -webkit-text-stroke: clamp(8px, 1.8vw, 14px) var(--ink); paint-order: stroke fill; filter: drop-shadow(4px 5px 0 var(--ink)); margin-left: -8px;
+}
+.hero h1 span { display: block; color: var(--yellow); margin-left: .62em; }
+.lede { font-size: 18.5px; margin: 0; }
+.cta { display: flex; gap: 14px; flex-wrap: wrap; margin: 24px 0 14px; }
+.meta { color: var(--muted); font-size: 14px; margin: 0; }
+/* phones: the picture on top with the pod to the right, the title across its lower edge, and no box */
+@media (max-width: 760px) {
+  .hero > img { position: static; width: 100%; height: auto; aspect-ratio: 16 / 10; max-height: 46vh; object-position: 4% 50%; border-bottom: 4px solid var(--ink); }
+  .hero-copy { max-width: none; margin: -40px 0 0; padding: 0 0 26px; background: none; border: 0; box-shadow: none; }
+  .hero h1 { font-size: clamp(46px, 15vw, 78px); margin: 0 0 16px; }
+  .lede { font-size: 17px; line-height: 1.5; }
+  .cta { gap: 12px; margin: 20px 0 14px; }
+}
+@media (max-width: 460px) { .cta { width: 100%; } .cta .btn { flex: 1 1 100%; text-align: center; padding-inline: 10px; } }
+
+section h2 { font-size: 30px; margin: 0 0 20px; }
+.section { padding-top: 64px; }   /* only the top: .wrap gives the sides */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.feat { padding: 18px 20px; }
+.feat h3 { margin: 0 0 5px; color: var(--yellow); }
+.feat p { margin: 0; font-size: 15.5px; line-height: 1.5; }
+@media (max-width: 880px) { .features { grid-template-columns: 1fr 1fr; } }
+/* phones: one panel with a line between features */
+@media (max-width: 560px) {
+  section h2 { font-size: 25px; margin-bottom: 16px; }
+  .section { padding-top: 48px; }
+  .features { display: block; background: var(--panel); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); }
+  .feat { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 14px 17px; }
+  .feat + .feat { border-top: 3px solid var(--ink); }
+}
+
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 22px; }
+.shots figure { margin: 0; }
+.shots .wide { grid-column: span 2; }
+.shots img { width: 100%; height: auto; border: 4px solid var(--ink); border-radius: 14px; }
+.shots figcaption { color: var(--muted); font: 800 18px/1.2 Barlow, var(--text); margin-top: 8px; }
+/* phones: one row to swipe through, with the edge of the next picture showing */
+@media (max-width: 680px) {
+  .shots { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -22px; padding: 0 22px; scroll-padding: 0 22px; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots figure { flex: 0 0 87%; scroll-snap-align: start; }
+  .shots img { aspect-ratio: 16 / 9; object-fit: cover; }
+}
+
+.steps { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.steps li { counter-increment: s; padding: 16px 18px 16px 66px; }
+.steps li::before {
+  content: counter(s); position: absolute; left: 16px; top: 13px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink);
+  background: var(--teal); color: var(--ink); font: 800 19px/1 Barlow, var(--text); display: grid; place-items: center;
+}
+.support { padding: 20px 24px; display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+/* prose pages, release cards, wiki */
+.prose-page { padding-top: 44px; }
+.prose-page > h2 { margin-top: 44px; }
+.prose h1 { font-size: 36px; margin: 0 0 18px; }
+.prose h2 { font-size: 23px; margin: 40px 0 10px; color: var(--yellow); }
+.prose h3 { margin: 26px 0 8px; }
+.prose code { background: var(--ink); border-radius: 5px; padding: 1px 6px; font-size: .9em; overflow-wrap: anywhere; }
+.prose pre { background: var(--ink); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+.prose pre code { padding: 0; }
+.prose table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+.prose th { color: var(--yellow); font: 800 18px/1.2 Barlow, var(--text); }
+.prose th, .prose td { border-bottom: 2px solid var(--ink); padding: 8px 10px 8px 0; text-align: left; vertical-align: top; }
+.prose blockquote { margin: 0; padding: 4px 16px; border-left: 4px solid var(--orange); }
+.prose .headerlink { opacity: 0; margin-left: 6px; color: var(--muted); text-decoration: none; }
+.prose h2:hover .headerlink, .prose h3:hover .headerlink { opacity: 1; }
+.release-card { padding: 18px 22px; margin: 18px 0; }
+.release-card summary { display: flex; justify-content: space-between; cursor: pointer; }
+.release-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.release-head h2 { margin: 0; color: var(--cream); }
+.release-head .cta { margin: 0; }
+.wiki { display: grid; grid-template-columns: 220px 1fr; gap: 44px; padding-top: 40px; }
+.wiki-nav { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; gap: 3px; }
+.wiki-nav .eyebrow { margin-left: 12px; }
+.wiki-nav a { color: var(--muted); padding: 5px 12px 6px; font: 800 18px/1.2 Barlow, var(--text); text-decoration: none; border-radius: 9px; }
+.wiki-nav a[aria-current] { color: var(--ink); background: var(--yellow); }
+.wiki-nav a:hover:not([aria-current]) { color: var(--cream); background: var(--panel); }
+.wiki article { min-width: 0; }
+.edit { margin-top: 40px; font-size: 14px; }
+/* phones: the wiki's page list becomes one row you can swipe along */
+@media (max-width: 780px) {
+  .wiki { grid-template-columns: 1fr; gap: 20px; padding-top: 16px; }
+  .wiki-nav { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 -22px; padding: 0 22px 10px; border-bottom: 3px solid var(--ink); }
+  .wiki-nav::-webkit-scrollbar { display: none; }
+  .wiki-nav .eyebrow { display: none; }
+  .wiki-nav a { white-space: nowrap; }
+  .prose-page { padding-top: 26px; }
+  .prose h1 { font-size: clamp(23px, 7.6vw, 28px); }
+  .prose-page ul, .prose-page ol, .prose ul, .prose ol { padding-left: 22px; }
+  .prose a { overflow-wrap: anywhere; }
+  .release-card { padding: 16px 17px; }
+  .wiki-nav a { padding-block: 9px 10px; }
+  .foot { margin-top: 60px; }
+  .prose table { display: block; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
